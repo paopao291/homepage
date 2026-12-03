@@ -516,6 +516,7 @@ function endSwipe(event: PointerEvent) {
   const { dx, dragging: wasDragging, pointerId, captureEl } = swipe
   swipe = null
   captureEl.classList.remove('is-swiping')
+  document.documentElement.classList.remove('is-grabbing')
 
   if (wasDragging) {
     try {
@@ -764,6 +765,7 @@ app.addEventListener('pointermove', (event) => {
     }
     swipe.dragging = true
     swipe.captureEl.classList.add('is-swiping')
+    document.documentElement.classList.add('is-grabbing')
     try {
       swipe.captureEl.setPointerCapture(event.pointerId)
     } catch {
