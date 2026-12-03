@@ -1027,8 +1027,9 @@ a,
 .footer-left {
   display: flex;
   align-items: center;
-  gap: clamp(1rem, 2.8vw, 2.6rem);
-  padding-top: clamp(1.1rem, 2.8vh, 2.2rem);
+  gap: clamp(0.85rem, 2.5vw, 2.4rem);
+  padding-top: 9%;
+  height: 100%;
   pointer-events: auto;
 }
 
@@ -1036,7 +1037,8 @@ a,
   display: flex;
   justify-content: flex-end;
   align-items: center;
-  padding-top: clamp(1.1rem, 2.8vh, 2.2rem);
+  padding-top: 9%;
+  height: 100%;
   pointer-events: auto;
 }
 
@@ -1162,32 +1164,31 @@ a,
   display: block;
 }
 
-/* Center Valley: Large 7-Segment LCD Clock ABOVE cyan wave + Bold Date BELOW cyan wave */
+/* Center Valley: locked to exact 61% / 39% split of the SVG S-curve (y=122/200) */
 .footer-center {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: flex-end;
-  gap: clamp(1.35rem, 3.6vh, 2.55rem);
+  display: grid;
+  grid-template-rows: 61% 39%;
+  justify-items: center;
   height: 100%;
-  padding-bottom: clamp(0.95rem, 2.5vh, 1.8rem);
 }
 
 .lcd-clock {
+  align-self: end;
   display: inline-flex;
   align-items: center;
-  gap: clamp(0.95rem, 2vw, 1.65rem);
-  transform: skewX(-4deg);
+  gap: clamp(0.45rem, 1vw, 0.85rem);
+  padding-bottom: clamp(0.32rem, 1.1vh, 0.72rem);
+  transform: skewX(-3.5deg);
 }
 
 .lcd-group {
   display: inline-flex;
   align-items: center;
-  gap: clamp(0.3rem, 0.7vw, 0.58rem);
+  gap: clamp(0.24rem, 0.55vw, 0.46rem);
 }
 
 .lcd-digit {
-  width: clamp(1.75rem, 3.2vw, 2.75rem);
+  width: clamp(1.45rem, 2.85vw, 2.55rem);
   height: auto;
   display: block;
 }
@@ -1197,20 +1198,32 @@ a,
 }
 
 .lcd-digit .seg.is-on {
-  fill: #8d9398;
+  fill: #8c9298;
 }
 
-.lcd-gap {
-  width: clamp(0.18rem, 0.45vw, 0.4rem);
+.lcd-colon {
+  display: flex;
+  flex-direction: column;
+  gap: clamp(0.45rem, 0.95vw, 0.82rem);
+  animation: colonBlink 1s steps(1, end) infinite;
+}
+
+.lcd-colon i {
+  display: block;
+  width: clamp(0.28rem, 0.52vw, 0.44rem);
+  height: clamp(0.28rem, 0.52vw, 0.44rem);
+  border-radius: 1px;
+  background: #8c9298;
 }
 
 .clock-date {
+  align-self: center;
   font-family: var(--font-en);
   font-weight: 700;
-  font-size: clamp(1.4rem, 2.85vw, 2.35rem);
+  font-size: clamp(1.2rem, 2.55vw, 2.15rem);
   letter-spacing: 0.03em;
-  color: #747a80;
-  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.62);
+  color: #72787e;
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.65);
   line-height: 1;
 }
 
@@ -2224,34 +2237,128 @@ a,
 /* ==========================================================================
    Responsive Adjustments
    ========================================================================== */
+@media (max-width: 900px) {
+  .wii-footer {
+    height: clamp(7.4rem, 19vh, 10rem);
+  }
+
+  .wii-orb-btn {
+    width: clamp(3.9rem, 9.5vw, 5.4rem);
+    height: clamp(3.9rem, 9.5vw, 5.4rem);
+  }
+
+  .orb-label {
+    font-size: clamp(1.25rem, 3.1vw, 1.8rem);
+  }
+
+  .orb-groove.is-left {
+    padding: 0.32rem 0.36rem 0.32rem clamp(0.85rem, 2.8vw, 1.8rem);
+  }
+
+  .orb-groove.is-right {
+    padding: 0.32rem clamp(0.85rem, 2.8vw, 1.8rem) 0.32rem 0.36rem;
+  }
+
+  .sd-card-btn {
+    width: clamp(2rem, 4.4vw, 2.7rem);
+    margin-top: clamp(0.6rem, 1.8vh, 1.2rem);
+  }
+}
+
 @media (max-width: 720px) {
   .channel-grid {
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 9.75rem), 1fr));
-    gap: 0.55rem;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-rows: repeat(3, auto);
+    gap: 0.5rem;
+  }
+
+  .channel:nth-child(n + 10) {
+    display: none;
   }
 }
 
 @media (max-width: 640px) {
+  .stage {
+    padding-top: 0.9rem;
+    padding-bottom: 0.25rem;
+  }
+
   .channel-grid {
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 8.5rem), 1fr));
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-rows: repeat(4, auto);
+    gap: 0.5rem;
+  }
+
+  .channel:nth-child(n + 9) {
+    display: none;
+  }
+
+  .wii-footer {
+    height: clamp(6.6rem, 16.5vh, 7.8rem);
+  }
+
+  .orb-groove.is-left {
+    padding: 0.24rem 0.28rem 0.24rem 0.65rem;
+  }
+
+  .orb-groove.is-right {
+    padding: 0.24rem 0.65rem 0.24rem 0.28rem;
+  }
+
+  .wii-orb-btn {
+    width: clamp(3.1rem, 13.5vw, 3.85rem);
+    height: clamp(3.1rem, 13.5vw, 3.85rem);
+    border-width: 2px;
+  }
+
+  .orb-label {
+    font-size: clamp(1rem, 4.2vw, 1.28rem);
   }
 
   .sd-card-btn {
     display: none;
   }
 
-  .channel-crt-frame {
-    border-radius: 18px;
+  .lcd-clock {
+    gap: 0.32rem;
+    padding-bottom: 0.28rem;
+  }
+
+  .lcd-group {
+    gap: 0.16rem;
+  }
+
+  .lcd-digit {
+    width: clamp(0.95rem, 4vw, 1.3rem);
+  }
+
+  .lcd-colon {
+    gap: 0.3rem;
+  }
+
+  .lcd-colon i {
+    width: 0.2rem;
+    height: 0.2rem;
+  }
+
+  .clock-date {
+    font-size: clamp(0.92rem, 4vw, 1.22rem);
   }
 
   .channel-stage {
-    padding: 1rem 2.6rem;
+    padding: 0.85rem 2.2rem;
+  }
+
+  .channel-dock {
+    gap: 0.75rem;
+    padding: 0.85rem 1.2rem 1.2rem;
   }
 
   .wii-pill-btn {
-    min-width: 8.2rem;
+    min-width: clamp(7.6rem, 38vw, 10rem);
     height: 3.1rem;
-    font-size: 0.98rem;
+    padding: 0 1.2rem;
+    font-size: 0.96rem;
   }
 }
 

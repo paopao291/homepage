@@ -38,7 +38,7 @@ export function renderSevenSegClock(hours: string, minutes: string): string {
   const m1 = minutes[1] ?? '0'
   return `
     <span class="lcd-group">${renderSevenSegDigit(h0)}${renderSevenSegDigit(h1)}</span>
-    <span class="lcd-gap" aria-hidden="true"></span>
+    <span class="lcd-colon" aria-hidden="true"><i></i><i></i></span>
     <span class="lcd-group">${renderSevenSegDigit(m0)}${renderSevenSegDigit(m1)}</span>
   `
 }
