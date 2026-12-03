@@ -207,6 +207,7 @@ html.is-grabbing * {
 
 /* ========== Stage & fluid channel board ========== */
 .stage {
+  --glow-gutter: clamp(1.25rem, 2.4cqh, 1.75rem);
   position: relative;
   z-index: 2;
   flex: 1 1 auto;
@@ -221,10 +222,11 @@ html.is-grabbing * {
   overflow-x: hidden;
   overflow-y: auto;
   overscroll-behavior: contain;
+  /* Keep enough inset so hover glow/shadow never meets the clip edge */
   padding:
-    clamp(1rem, 2.6vh, 2rem)
-    clamp(1rem, 3vw, 2.2rem)
-    clamp(1rem, 2.2vh, 1.6rem);
+    clamp(1.35rem, 3vh, 2.25rem)
+    clamp(1.35rem, 3.2vw, 2.4rem)
+    clamp(1.25rem, 2.8vh, 2rem);
 }
 
 .channel-board {
@@ -232,15 +234,15 @@ html.is-grabbing * {
     Height-aware width cap keeps ~3 rows on screen for wide layouts.
     Medium widths prefer 4 columns (via smaller minmax) so 11 tiles stay in 3 rows.
   */
-  width: min(100%, 1800px, calc((100cqh - 3.2rem) * 2.15));
+  width: min(100%, 1800px, calc((100cqh - 4.5rem) * 2.1));
   height: auto;
   margin-block: auto;
   display: flex;
   align-items: center;
   justify-content: center;
   overflow: visible;
-  /* Room for hover scale + cyan glow so edge tiles don't clip */
-  padding: clamp(0.55rem, 1.2cqh, 1.1rem);
+  /* Extra pad beyond stage padding — scale(1.04) + ~14px glow needs room */
+  padding: var(--glow-gutter);
 }
 
 .channel-grid {
@@ -374,16 +376,16 @@ html.is-grabbing * {
 .channel:hover,
 .channel:focus-visible {
   z-index: 8;
-  transform: scale(1.04);
+  transform: scale(1.035);
   outline: none;
 }
 
 .channel:hover .channel-bezel,
 .channel:focus-visible .channel-bezel {
   filter:
-    drop-shadow(0 0 6px rgba(48, 184, 246, 0.9))
-    drop-shadow(0 0 14px rgba(56, 182, 255, 0.45))
-    drop-shadow(0 5px 10px rgba(35, 65, 88, 0.2));
+    drop-shadow(0 0 5px rgba(48, 184, 246, 0.88))
+    drop-shadow(0 0 11px rgba(56, 182, 255, 0.4))
+    drop-shadow(0 4px 8px rgba(35, 65, 88, 0.18));
 }
 
 .channel:hover .tile-rim-inner,
@@ -2338,12 +2340,15 @@ html.is-grabbing * {
 
 @media (max-width: 640px) {
   .stage {
-    padding-top: 0.9rem;
-    padding-bottom: 0.7rem;
+    --glow-gutter: 1rem;
+    padding-top: 1.1rem;
+    padding-bottom: 1rem;
+    padding-left: 1rem;
+    padding-right: 1rem;
   }
 
   .channel-board {
-    padding: 0.55rem;
+    padding: var(--glow-gutter);
   }
 
   .channel-grid {
