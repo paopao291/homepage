@@ -1,0 +1,848 @@
+import './style.css'
+import { pages, type Channel } from './data'
+import {
+  crtFrameMaskSvg,
+  mailOrbSvg,
+  renderChannelBanner,
+  renderChannelHeroVisual,
+  renderSevenSegClock,
+  renderWiiArrow,
+  sdCardSvg,
+  wiiTileDefsSvg,
+  wiiTileFrameSvg,
+} from './banners'
+import {
+  isBgmEnabled,
+  isMuted,
+  playBack,
+  playBoot,
+  playChannelOpen,
+  playHover,
+  playSelect,
+  playSwipe,
+  setBgmEnabled,
+  setMuted,
+  startBgm,
+} from './audio'
+
+type View = 'warning' | 'menu'
+type DialogKind = 'options' | 'sd' | 'board' | null
+
+const appEl = document.querySelector<HTMLDivElement>('#app')
+if (!appEl) throw new Error('#app not found')
+const app = appEl
+
+let view: View = 'warning'
+let activeChannel: Channel | null = null
+let channelStarted = false
+let openDialog: DialogKind = null
+let hoveredId: string | null = null
+let channelSwitching = false
+let channelSwitchTimer = 0
+
+type SwipeState = {
+  pointerId: number
+  startX: number
+  startY: number
+  dx: number
+  dy: number
+  tracking: boolean
+  dragging: boolean
+  captureEl: HTMLElement
+}
+
+let swipe: SwipeState | null = null
+let suppressNextClick = false
+const SWIPE_THRESHOLD = 56
+const SWIPE_AXIS_LOCK = 18
+const SWIPE_CLICK_CANCEL = 36
+
+const weekdays = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'] as const
+const allActiveChannels: Channel[] = pages
+  .flat()
+  .filter((c) => c.kind !== 'empty')
+
+function pad(n: number) {
+  return n.toString().padStart(2, '0')
+}
+
+function getClockParts(date: Date) {
+  return {
+    hours: pad(date.getHours()),
+    minutes: pad(date.getMinutes()),
+    dateStr: `${weekdays[date.getDay()]} ${pad(date.getDate())}/${pad(date.getMonth() + 1)}`,
+  }
+}
+
+function renderChannelTile(channel: Channel, index: number): string {
+  if (channel.kind === 'empty') {
+    return `
+      <div class="channel is-empty" aria-hidden="true" style="--i:${index}">
+        <div class="channel-bezel">
+          <div class="channel-screen">
+            <span class="empty-watermark">Wii</span>
+          </div>
+          ${wiiTileFrameSvg}
+        </div>
+      </div>
+    `
+  }
+
+  return `
+    <button
+      class="channel"
+      type="button"
+      data-channel-id="${channel.id}"
+      aria-label="${channel.title}"
+      style="--accent:${channel.accent}; --i:${index}"
+    >
+      <span class="channel-bezel">
+        <span class="channel-screen">
+          ${renderChannelBanner(channel.id)}
+          <span class="channel-gloss" aria-hidden="true"></span>
+        </span>
+        ${wiiTileFrameSvg}
+      </span>
+      <span class="channel-tooltip">${channel.title}</span>
+    </button>
+  `
+}
+
+function renderStagePanel(channel: Channel): string {
+  const isDisc = channel.kind === 'disc'
+  const notes =
+    channel.notes?.map((n) => `<p>${n}</p>`).join('') ?? ''
+
+  if (channelStarted && !isDisc) {
+    return `
+      <div class="channel-app-sheet">
+        <div class="channel-app-header">
+          <span class="channel-app-dot" style="background:${channel.accent}"></span>
+          <h3>${channel.title}</h3>
+          ${channel.subtitle ? `<span class="mock-badge">${channel.subtitle}</span>` : ''}
+        </div>
+        <div class="mock-meta-row">
+          ${channel.genre ? `<span>Genre: <strong>${channel.genre}</strong></span>` : ''}
+          ${channel.players ? `<span>Players: <strong>${channel.players}</strong></span>` : ''}
+          ${channel.year ? `<span>Release: <strong>${channel.year}</strong></span>` : ''}
+        </div>
+        <div class="mock-screen-frame" style="--accent:${channel.accent}">
+          <div class="mock-screen-banner">${renderChannelBanner(channel.id)}</div>
+          <span class="mock-screen-tag">MOCK PREVIEW</span>
+        </div>
+        ${channel.description ? `<p class="channel-app-lead">${channel.description}</p>` : ''}
+        <div class="channel-app-paragraphs">${notes}</div>
+      </div>
+    `
+  }
+
+  if (isDisc) {
+    const heroHtml = renderChannelHeroVisual(channel.id, channel.accent)
+    return `
+      <div class="stage-showcase">
+        <div class="stage-visual-stack">
+          <div class="stage-visual-main">${heroHtml}</div>
+          <div class="stage-visual-reflection" aria-hidden="true">${heroHtml}</div>
+        </div>
+        <p class="stage-caption is-disc-msg">Please insert a disc.</p>
+      </div>
+    `
+  }
+
+  return `
+    <div class="stage-fullbleed">
+      ${renderChannelBanner(channel.id)}
+    </div>
+  `
+}
+
+function renderChannelPreview(channel: Channel): string {
+  const isDisc = channel.kind === 'disc'
+  const canStart = channel.kind === 'game'
+  const canSwitch = allActiveChannels.length > 1
+
+  return `
+    <div class="channel-view is-open" data-channel-view>
+      <div class="channel-crt-frame ${isDisc ? 'is-disc-view' : 'is-game-view'}" role="dialog" aria-modal="true" aria-label="${channel.title}" style="--accent:${channel.accent}">
+        <header class="channel-top-ribbon" data-channel-ribbon>
+          <svg class="ribbon-svg" viewBox="0 0 1000 104" preserveAspectRatio="none" aria-hidden="true">
+            <defs>
+              <linearGradient id="ribbonCyan" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#49c2f4"/>
+                <stop offset="55%" stop-color="#30b3ec"/>
+                <stop offset="100%" stop-color="#22a1e0"/>
+              </linearGradient>
+            </defs>
+            <path
+              d="M0,0 L1000,0 L1000,90 L650,90 C578,90 558,36 486,36 L0,36 Z"
+              fill="url(#ribbonCyan)"
+            />
+            <path
+              d="M0,36 L486,36 C558,36 578,90 650,90 L1000,90"
+              fill="none"
+              stroke="#7e8d97"
+              stroke-width="2.2"
+            />
+          </svg>
+          <h2 class="ribbon-title" data-ribbon-title>${channel.title}</h2>
+        </header>
+
+        <div class="channel-stage ${channelStarted ? 'is-started' : ''} ${!isDisc && !channelStarted ? 'is-fullbleed' : ''}" data-channel-stage>
+          ${
+            canSwitch && !channelStarted
+              ? `<button class="stage-arrow is-prev" type="button" data-action="prev-channel" aria-label="Previous Channel">
+                   ${renderWiiArrow('prev')}
+                 </button>`
+              : ''
+          }
+
+          <div class="stage-panel" data-stage-panel>
+            ${renderStagePanel(channel)}
+          </div>
+
+          ${
+            canSwitch && !channelStarted
+              ? `<button class="stage-arrow is-next" type="button" data-action="next-channel" aria-label="Next Channel">
+                   ${renderWiiArrow('next')}
+                 </button>`
+              : ''
+          }
+        </div>
+
+        <footer class="channel-dock">
+          <button class="wii-pill-btn" type="button" data-action="${channelStarted ? 'back-to-banner' : 'close-detail'}" data-dock-back>
+            <span>${channelStarted ? 'Back' : 'Wii Menu'}</span>
+          </button>
+          <button
+            class="wii-pill-btn"
+            type="button"
+            data-action="start-channel"
+            data-dock-start
+            ${canStart && !channelStarted ? '' : 'disabled'}
+          >
+            <span>Start</span>
+          </button>
+        </footer>
+        ${crtFrameMaskSvg}
+      </div>
+    </div>
+  `
+}
+
+function renderDialog(): string {
+  if (!openDialog) return ''
+
+  if (openDialog === 'sd') {
+    const games = allActiveChannels.filter((c) => c.kind === 'game')
+    return `
+      <div class="dialog-overlay is-open" data-dialog-backdrop>
+        <div class="wii-dialog" role="dialog" aria-modal="true" aria-label="SD Card Menu">
+          <header class="wii-dialog-head">SD Card Menu</header>
+          <div class="wii-dialog-body">
+            <p class="sd-lead"><strong>Saved Channels</strong></p>
+            <p class="sd-sub">${games.length} mock game channels installed across ${pages.length} pages.</p>
+            <div class="sd-quick-list">
+              ${games
+                .map(
+                  (c) =>
+                    `<button type="button" class="sd-chip" data-jump-channel="${c.id}">${c.title}</button>`,
+                )
+                .join('')}
+            </div>
+          </div>
+          <div class="wii-dialog-actions">
+            <button class="wii-pill-btn is-sm" type="button" data-action="close-dialog"><span>Wii Menu</span></button>
+          </div>
+        </div>
+      </div>
+    `
+  }
+
+  if (openDialog === 'board') {
+    const clock = getClockParts(new Date())
+    return `
+      <div class="dialog-overlay is-open" data-dialog-backdrop>
+        <div class="wii-dialog" role="dialog" aria-modal="true" aria-label="Wii Message Board">
+          <header class="wii-dialog-head">Wii Message Board</header>
+          <div class="wii-dialog-body">
+            <p class="sd-lead"><strong>${clock.dateStr}</strong></p>
+            <div class="memo-card">
+              <div class="memo-pin" aria-hidden="true"></div>
+              <p class="memo-title">Today's Play History</p>
+              <p class="memo-text">
+                Select any channel from the Wii Menu to preview its banner and launch the mock game screen.
+              </p>
+            </div>
+          </div>
+          <div class="wii-dialog-actions">
+            <button class="wii-pill-btn is-sm" type="button" data-action="close-dialog"><span>Back</span></button>
+          </div>
+        </div>
+      </div>
+    `
+  }
+
+  return `
+    <div class="dialog-overlay is-open" data-dialog-backdrop>
+      <div class="wii-dialog" role="dialog" aria-modal="true" aria-label="Wii Options">
+        <header class="wii-dialog-head">Wii Options</header>
+        <div class="wii-dialog-body">
+          <p class="opt-name"><strong>Wii Settings</strong></p>
+          <p class="opt-tagline">Adjust system audio and ambient menu music.</p>
+          <div class="opt-toggles">
+            <button class="wii-pill-btn is-sm" type="button" data-action="toggle-mute">
+              <span>Sound: ${isMuted() ? 'OFF' : 'ON'}</span>
+            </button>
+            <button class="wii-pill-btn is-sm" type="button" data-action="toggle-bgm">
+              <span>Menu BGM: ${isBgmEnabled() && !isMuted() ? 'ON' : 'OFF'}</span>
+            </button>
+          </div>
+          <p class="credit">
+            Pointer cursors by
+            <a href="https://primmr.dev/projects/wii-pointer-cursors/" target="_blank" rel="noreferrer">PrimmR</a>
+          </p>
+        </div>
+        <div class="wii-dialog-actions">
+          <button class="wii-pill-btn is-sm" type="button" data-action="close-dialog"><span>Wii Menu</span></button>
+        </div>
+      </div>
+    </div>
+  `
+}
+
+function renderWarning(): string {
+  return `
+    <section class="screen warning" data-view="warning">
+      <div class="warning-inner">
+        <div class="warning-badge">
+          <span class="warning-icon" aria-hidden="true">!</span>
+          <span>WARNING — HEALTH AND SAFETY</span>
+        </div>
+        <p class="warning-lead">
+          BEFORE PLAYING, READ YOUR OPERATIONS MANUAL<br />
+          FOR IMPORTANT INFORMATION ABOUT YOUR HEALTH AND SAFETY.
+        </p>
+        <p class="warning-sub">
+          Also online at www.nintendo.com/healthsafety/
+        </p>
+        <button class="warning-skip" type="button" data-action="enter-menu" aria-label="Press A to continue">
+          <span class="warning-cta">
+            <span>Press</span>
+            <span class="a-button" aria-hidden="true">A</span>
+            <span>to continue.</span>
+          </span>
+        </button>
+      </div>
+    </section>
+  `
+}
+
+function renderMenu(): string {
+  const clock = getClockParts(new Date())
+  const menuChannels = pages.flat().filter((c) => c.kind !== 'empty')
+
+  return `
+    <section class="screen menu is-visible" data-view="menu">
+      ${wiiTileDefsSvg}
+      <main class="stage">
+        <div class="channel-board">
+          <div class="channel-grid">
+            ${menuChannels.map((c, i) => renderChannelTile(c, i)).join('')}
+          </div>
+        </div>
+      </main>
+
+      <footer class="wii-footer">
+        <svg class="footer-wave-svg" viewBox="0 0 1200 200" preserveAspectRatio="none" aria-hidden="true">
+          <defs>
+            <linearGradient id="footerMetal" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#e3e7ea"/>
+              <stop offset="38%" stop-color="#d7dce0"/>
+              <stop offset="100%" stop-color="#c8cfd5"/>
+            </linearGradient>
+            <linearGradient id="cyanRimGrad" x1="0" y1="0" x2="1" y2="0">
+              <stop offset="0%" stop-color="#48c2f3"/>
+              <stop offset="25%" stop-color="#2bb4ee"/>
+              <stop offset="50%" stop-color="#44c3f4"/>
+              <stop offset="75%" stop-color="#2bb4ee"/>
+              <stop offset="100%" stop-color="#48c2f3"/>
+            </linearGradient>
+          </defs>
+          <!-- Smooth matte silver dock body -->
+          <path
+            d="M0,18 L212,18 C288,18 320,122 406,122 L794,122 C880,122 912,18 988,18 L1200,18 L1200,200 L0,200 Z"
+            fill="url(#footerMetal)"
+          />
+          <!-- Soft acrylic cyan-white inner bevel directly below the rim -->
+          <path
+            d="M0,22.5 L212,22.5 C285,22.5 318,126.5 406,126.5 L794,126.5 C882,126.5 915,22.5 988,22.5 L1200,22.5"
+            fill="none"
+            stroke="rgba(180, 232, 255, 0.55)"
+            stroke-width="4"
+          />
+          <path
+            d="M0,21 L212,21 C286,21 319,125 406,125 L794,125 C881,125 914,21 988,21 L1200,21"
+            fill="none"
+            stroke="rgba(255, 255, 255, 0.72)"
+            stroke-width="1.8"
+          />
+          <!-- Crisp signature Wii cyan S-curve rim -->
+          <path
+            d="M0,18 L212,18 C288,18 320,122 406,122 L794,122 C880,122 912,18 988,18 L1200,18"
+            fill="none"
+            stroke="url(#cyanRimGrad)"
+            stroke-width="2.8"
+          />
+        </svg>
+
+        <div class="footer-content">
+          <div class="footer-left">
+            <div class="orb-groove is-left">
+              <button class="wii-orb-btn" type="button" data-action="open-options" aria-label="Wii Options">
+                <span class="orb-label">Wii</span>
+              </button>
+            </div>
+            <button class="sd-card-btn" type="button" data-action="open-sd" aria-label="SD Card Menu">
+              ${sdCardSvg}
+            </button>
+          </div>
+
+          <div class="footer-center">
+            <div class="lcd-clock" data-clock-time aria-label="Current Time">
+              ${renderSevenSegClock(clock.hours, clock.minutes)}
+            </div>
+            <div class="clock-date" data-clock-date>${clock.dateStr}</div>
+          </div>
+
+          <div class="footer-right">
+            <div class="orb-groove is-right">
+              <button class="wii-orb-btn" type="button" data-action="open-board" aria-label="Wii Message Board">
+                ${mailOrbSvg}
+              </button>
+            </div>
+          </div>
+        </div>
+      </footer>
+
+      <div data-overlay-root>
+        ${activeChannel ? renderChannelPreview(activeChannel) : ''}
+        ${renderDialog()}
+      </div>
+    </section>
+  `
+}
+
+function renderFull() {
+  app.innerHTML = view === 'warning' ? renderWarning() : renderMenu()
+}
+
+function renderOverlays() {
+  const root = app.querySelector('[data-overlay-root]')
+  if (!root) {
+    renderFull()
+    return
+  }
+  root.innerHTML = `
+    ${activeChannel ? renderChannelPreview(activeChannel) : ''}
+    ${renderDialog()}
+  `
+}
+
+function findChannel(id: string): Channel | undefined {
+  for (const page of pages) {
+    const found = page.find((c) => c.id === id)
+    if (found) return found
+  }
+  return undefined
+}
+
+function openChannel(channel: Channel) {
+  if (channel.kind === 'empty') return
+  playChannelOpen()
+  activeChannel = channel
+  channelStarted = false
+  openDialog = null
+  renderOverlays()
+}
+
+function blurFocusedControl() {
+  const focused = document.activeElement
+  if (focused instanceof HTMLElement) focused.blur()
+}
+
+function clearStagePanelInlineStyles() {
+  const panel = app.querySelector<HTMLElement>('[data-stage-panel]')
+  if (!panel) return
+  panel.style.transition = ''
+  panel.style.transform = ''
+  panel.style.opacity = ''
+}
+
+function applyChannelChrome(channel: Channel) {
+  const isDisc = channel.kind === 'disc'
+  const frame = app.querySelector<HTMLElement>('.channel-crt-frame')
+  const ribbon = app.querySelector<HTMLElement>('[data-channel-ribbon]')
+  const stage = app.querySelector<HTMLElement>('[data-channel-stage]')
+  const title = app.querySelector<HTMLElement>('[data-ribbon-title]')
+  const panel = app.querySelector<HTMLElement>('[data-stage-panel]')
+  const startBtn = app.querySelector<HTMLButtonElement>('[data-dock-start]')
+
+  if (frame) {
+    frame.style.setProperty('--accent', channel.accent)
+    frame.setAttribute('aria-label', channel.title)
+    frame.classList.toggle('is-disc-view', isDisc)
+    frame.classList.toggle('is-game-view', !isDisc)
+  }
+  if (ribbon) ribbon.hidden = false
+  if (stage) {
+    stage.classList.toggle('is-fullbleed', !isDisc && !channelStarted)
+    stage.classList.toggle('is-started', channelStarted)
+  }
+  if (title) title.textContent = channel.title
+  if (panel) {
+    panel.style.transition = 'none'
+    panel.style.transform = ''
+    panel.style.opacity = ''
+    panel.innerHTML = renderStagePanel(channel)
+  }
+  if (startBtn) {
+    startBtn.disabled = !(channel.kind === 'game' && !channelStarted)
+  }
+}
+
+function endSwipe(event: PointerEvent) {
+  if (!swipe || swipe.pointerId !== event.pointerId) return
+
+  const { dx, dragging: wasDragging, pointerId, captureEl } = swipe
+  swipe = null
+  captureEl.classList.remove('is-swiping')
+
+  if (wasDragging) {
+    try {
+      captureEl.releasePointerCapture(pointerId)
+    } catch {
+      /* already released */
+    }
+  }
+
+  if (!wasDragging) {
+    clearStagePanelInlineStyles()
+    return
+  }
+
+  const committed = Math.abs(dx) >= SWIPE_THRESHOLD
+  // Only block the following click when this was a real drag, not a tiny slip
+  if (committed || Math.abs(dx) >= SWIPE_CLICK_CANCEL) {
+    suppressNextClick = true
+  }
+
+  if (committed && activeChannel && !channelStarted) {
+    clearStagePanelInlineStyles()
+    switchActiveChannel(dx < 0 ? 1 : -1)
+    return
+  }
+
+  const panel = app.querySelector<HTMLElement>('[data-stage-panel]')
+  if (panel) {
+    panel.style.transition = 'transform 0.18s ease, opacity 0.18s ease'
+    panel.style.transform = 'translateX(0)'
+    panel.style.opacity = '1'
+    window.setTimeout(() => clearStagePanelInlineStyles(), 200)
+  }
+}
+
+function switchActiveChannel(delta: number) {
+  if (!activeChannel || channelSwitching || channelStarted) return
+  const idx = allActiveChannels.findIndex((c) => c.id === activeChannel?.id)
+  if (idx === -1) return
+  const nextIdx = (idx + delta + allActiveChannels.length) % allActiveChannels.length
+  if (nextIdx === idx) return
+
+  const dir = delta > 0 ? 'next' : 'prev'
+  const panel = app.querySelector<HTMLElement>('[data-stage-panel]')
+  const title = app.querySelector<HTMLElement>('[data-ribbon-title]')
+  const stage = app.querySelector<HTMLElement>('[data-channel-stage]')
+
+  playSwipe()
+  channelSwitching = true
+  window.clearTimeout(channelSwitchTimer)
+  blurFocusedControl()
+
+  const nextChannel = allActiveChannels[nextIdx]
+
+  if (!panel || !stage) {
+    activeChannel = nextChannel
+    channelStarted = false
+    channelSwitching = false
+    renderOverlays()
+    return
+  }
+
+  stage.dataset.switch = `exit-${dir}`
+  title?.setAttribute('data-switch', `exit-${dir}`)
+
+  channelSwitchTimer = window.setTimeout(() => {
+    activeChannel = nextChannel
+    channelStarted = false
+    applyChannelChrome(nextChannel)
+
+    stage.dataset.switch = `enter-${dir}`
+    title?.setAttribute('data-switch', `enter-${dir}`)
+
+    requestAnimationFrame(() => {
+      stage.dataset.switch = `enter-${dir}-active`
+      title?.setAttribute('data-switch', `enter-${dir}-active`)
+      blurFocusedControl()
+    })
+
+    channelSwitchTimer = window.setTimeout(() => {
+      stage.removeAttribute('data-switch')
+      title?.removeAttribute('data-switch')
+      channelSwitching = false
+    }, 220)
+  }, 140)
+}
+
+function closeDetail() {
+  playBack()
+  activeChannel = null
+  channelStarted = false
+  renderOverlays()
+}
+
+function enterMenu() {
+  playBoot()
+  view = 'menu'
+  renderFull()
+  startBgm()
+}
+
+function tickClock() {
+  const timeEl = app.querySelector('[data-clock-time]')
+  const dateEl = app.querySelector('[data-clock-date]')
+  if (!timeEl || !dateEl) return
+  const clock = getClockParts(new Date())
+  timeEl.innerHTML = renderSevenSegClock(clock.hours, clock.minutes)
+  dateEl.textContent = clock.dateStr
+}
+
+app.addEventListener('click', (event) => {
+  if (suppressNextClick) {
+    event.preventDefault()
+    event.stopPropagation()
+    suppressNextClick = false
+    return
+  }
+
+  const target = (event.target as HTMLElement).closest<HTMLElement>(
+    '[data-action], [data-channel-id], [data-jump-channel], [data-dialog-backdrop]',
+  )
+  if (!target) return
+
+  const jumpId = target.dataset.jumpChannel
+  if (jumpId) {
+    const ch = findChannel(jumpId)
+    if (ch) openChannel(ch)
+    return
+  }
+
+  const action = target.dataset.action
+  if (action === 'enter-menu') {
+    enterMenu()
+    return
+  }
+  if (action === 'open-options') {
+    playSelect()
+    openDialog = 'options'
+    renderOverlays()
+    return
+  }
+  if (action === 'open-sd') {
+    playSelect()
+    openDialog = 'sd'
+    renderOverlays()
+    return
+  }
+  if (action === 'open-board') {
+    playSelect()
+    openDialog = 'board'
+    renderOverlays()
+    return
+  }
+  if (action === 'close-dialog') {
+    playBack()
+    openDialog = null
+    renderOverlays()
+    return
+  }
+  if (action === 'toggle-mute') {
+    setMuted(!isMuted())
+    if (!isMuted()) playSelect()
+    renderOverlays()
+    return
+  }
+  if (action === 'toggle-bgm') {
+    setBgmEnabled(!isBgmEnabled())
+    playSelect()
+    renderOverlays()
+    return
+  }
+  if (action === 'close-detail') {
+    closeDetail()
+    return
+  }
+  if (action === 'back-to-banner') {
+    playBack()
+    channelStarted = false
+    renderOverlays()
+    return
+  }
+  if (action === 'start-channel' && activeChannel && activeChannel.kind === 'game') {
+    playSelect()
+    channelStarted = true
+    renderOverlays()
+    return
+  }
+  if (action === 'prev-channel') {
+    switchActiveChannel(-1)
+    return
+  }
+  if (action === 'next-channel') {
+    switchActiveChannel(1)
+    return
+  }
+
+  const channelId = target.dataset.channelId
+  if (channelId) {
+    const channel = findChannel(channelId)
+    if (channel) openChannel(channel)
+    return
+  }
+
+  if (target.matches('[data-dialog-backdrop]') && event.target === target) {
+    playBack()
+    openDialog = null
+    renderOverlays()
+  }
+})
+
+app.addEventListener('pointerdown', (event) => {
+  if (event.button !== 0) return
+  if (view !== 'menu' || openDialog || !activeChannel) return
+  if (channelStarted || channelSwitching) return
+
+  const target = event.target as HTMLElement
+  const stage = target.closest<HTMLElement>('[data-channel-stage]')
+  if (!stage) return
+  if (target.closest('.stage-arrow, .channel-dock, .wii-pill-btn, a')) return
+
+  // Don't capture yet — wait until a real horizontal drag starts
+  swipe = {
+    pointerId: event.pointerId,
+    startX: event.clientX,
+    startY: event.clientY,
+    dx: 0,
+    dy: 0,
+    tracking: true,
+    dragging: false,
+    captureEl: stage,
+  }
+})
+
+app.addEventListener('pointermove', (event) => {
+  if (!swipe || swipe.pointerId !== event.pointerId || !swipe.tracking) return
+
+  swipe.dx = event.clientX - swipe.startX
+  swipe.dy = event.clientY - swipe.startY
+
+  if (!swipe.dragging) {
+    if (Math.abs(swipe.dx) < SWIPE_AXIS_LOCK && Math.abs(swipe.dy) < SWIPE_AXIS_LOCK) return
+    if (Math.abs(swipe.dy) > Math.abs(swipe.dx)) {
+      swipe.tracking = false
+      clearStagePanelInlineStyles()
+      return
+    }
+    swipe.dragging = true
+    swipe.captureEl.classList.add('is-swiping')
+    try {
+      swipe.captureEl.setPointerCapture(event.pointerId)
+    } catch {
+      /* ignore */
+    }
+  }
+
+  const panel = app.querySelector<HTMLElement>('[data-stage-panel]')
+  if (!panel) return
+  const x = Math.max(-132, Math.min(132, swipe.dx))
+  panel.style.transition = 'none'
+  panel.style.transform = `translateX(${x}px)`
+  panel.style.opacity = String(1 - Math.min(0.28, Math.abs(x) / 320))
+})
+
+app.addEventListener('pointerup', endSwipe)
+app.addEventListener('pointercancel', endSwipe)
+
+app.addEventListener('pointerover', (event) => {
+  const interactive = (event.target as HTMLElement).closest<HTMLElement>(
+    '[data-channel-id], .wii-orb-btn, .sd-card-btn, .wii-pill-btn, .page-arrow, .stage-arrow',
+  )
+  if (!interactive) return
+  const key =
+    interactive.dataset.channelId ??
+    interactive.dataset.action ??
+    interactive.className
+  if (key === hoveredId) return
+  hoveredId = key
+  playHover()
+})
+
+app.addEventListener('pointerout', (event) => {
+  const interactive = (event.target as HTMLElement).closest<HTMLElement>(
+    '[data-channel-id], .wii-orb-btn, .sd-card-btn, .wii-pill-btn, .page-arrow, .stage-arrow',
+  )
+  if (!interactive) return
+  const next = event.relatedTarget as HTMLElement | null
+  if (next && interactive.contains(next)) return
+  hoveredId = null
+})
+
+window.addEventListener('keydown', (event) => {
+  if (
+    view === 'warning' &&
+    (event.key === 'a' || event.key === 'A' || event.key === 'Enter' || event.key === ' ')
+  ) {
+    event.preventDefault()
+    enterMenu()
+    return
+  }
+
+  if (view !== 'menu') return
+
+  if (event.key === 'Escape') {
+    if (openDialog) {
+      playBack()
+      openDialog = null
+      renderOverlays()
+      return
+    }
+    if (channelStarted) {
+      playBack()
+      channelStarted = false
+      renderOverlays()
+      return
+    }
+    if (activeChannel) {
+      closeDetail()
+    }
+    return
+  }
+
+  if (event.key === 'ArrowLeft') {
+    if (activeChannel && !channelStarted) switchActiveChannel(-1)
+  } else if (event.key === 'ArrowRight') {
+    if (activeChannel && !channelStarted) switchActiveChannel(1)
+  }
+})
+
+renderFull()
+window.setInterval(tickClock, 1000)
