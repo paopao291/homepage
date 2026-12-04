@@ -68,6 +68,31 @@ html.is-grabbing * {
   cursor: url('/cursors/pointer-grab.png') 28 24, grabbing !important;
 }
 
+/* DOM-rendered 64×64 Wii cursor keeps the design intact at viewport edges */
+html.has-custom-mouse-cursor,
+html.has-custom-mouse-cursor *,
+html.has-custom-mouse-cursor.is-grabbing,
+html.has-custom-mouse-cursor.is-grabbing * {
+  cursor: none !important;
+}
+
+.mouse-cursor {
+  position: fixed;
+  left: 0;
+  top: 0;
+  width: 64px;
+  height: 64px;
+  pointer-events: none;
+  user-select: none;
+  z-index: 120;
+  opacity: 0;
+  will-change: transform;
+}
+
+.mouse-cursor.is-visible {
+  opacity: 1;
+}
+
 #app,
 .screen {
   position: relative;

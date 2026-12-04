@@ -33,6 +33,7 @@ import {
   setHandPointerEnabled,
   syncWebcamSlot,
 } from './handPointer'
+import { initMouseCursor } from './mouseCursor'
 
 type View = 'warning' | 'menu'
 type DialogKind = 'options' | 'sd' | 'board' | null
@@ -1280,5 +1281,6 @@ onHandPointerChange(() => {
   syncWebcamSlot()
 })
 
+initMouseCursor()
 renderFull()
 window.setInterval(tickClock, 1000)
