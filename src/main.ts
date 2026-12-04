@@ -245,20 +245,27 @@ function renderChannelPreview(channel: Channel): string {
           <svg class="ribbon-svg" viewBox="0 0 1000 104" preserveAspectRatio="none" aria-hidden="true">
             <defs>
               <linearGradient id="ribbonCyan" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stop-color="#49c2f4"/>
-                <stop offset="55%" stop-color="#30b3ec"/>
-                <stop offset="100%" stop-color="#22a1e0"/>
+                <stop offset="0%" stop-color="#3ebcf4"/>
+                <stop offset="48%" stop-color="#2bb1ec"/>
+                <stop offset="100%" stop-color="#45c2f6"/>
               </linearGradient>
             </defs>
             <path
-              d="M0,0 L1000,0 L1000,90 L650,90 C578,90 558,36 486,36 L0,36 Z"
+              d="M0,0 L1000,0 L1000,90 L738,90 C686,90 672,26 608,26 L0,26 Z"
               fill="url(#ribbonCyan)"
             />
             <path
-              d="M0,36 L486,36 C558,36 578,90 650,90 L1000,90"
+              d="M0,26 L608,26 C672,26 686,90 738,90 L1000,90"
               fill="none"
-              stroke="#7e8d97"
-              stroke-width="2.2"
+              stroke="rgba(255, 255, 255, 0.32)"
+              stroke-width="4"
+              transform="translate(0,-2)"
+            />
+            <path
+              d="M0,26 L608,26 C672,26 686,90 738,90 L1000,90"
+              fill="none"
+              stroke="#6c7f8e"
+              stroke-width="2.6"
             />
           </svg>
           <h2 class="ribbon-title" data-ribbon-title>${channel.title}</h2>
