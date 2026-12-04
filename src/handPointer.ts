@@ -66,6 +66,7 @@ let lastVideoTime = -1
 let generation = 0
 
 let rootEl: HTMLDivElement | null = null
+let videoHoldEl: HTMLDivElement | null = null
 let videoEl: HTMLVideoElement | null = null
 let tracks: TrackedHand[] = []
 
@@ -73,10 +74,34 @@ function notify() {
   listeners.forEach((cb) => cb())
 }
 
+function clearWebcamSlotClass() {
+  document.querySelectorAll('.channel.is-webcam-live').forEach((el) => {
+    el.classList.remove('is-webcam-live')
+  })
+}
+
+/** Park the feed in a Wii empty channel when available; otherwise keep it off-screen. */
+export function syncWebcamSlot() {
+  if (!videoEl || !videoHoldEl) return
+
+  clearWebcamSlotClass()
+
+  const live = status === 'loading' || status === 'active'
+  const host = document.querySelector<HTMLElement>('[data-webcam-slot] .channel-screen')
+  if (live && host) {
+    host.appendChild(videoEl)
+    host.closest('.channel')?.classList.add('is-webcam-live')
+    return
+  }
+
+  videoHoldEl.appendChild(videoEl)
+}
+
 function setStatus(next: HandPointerStatus, error: string | null = null) {
   status = next
   lastError = error
   document.documentElement.classList.toggle('is-hand-pointer', next === 'active')
+  syncWebcamSlot()
   notify()
 }
 
@@ -97,16 +122,16 @@ function ensureDom() {
   rootEl.className = 'hand-pointer-root'
   rootEl.setAttribute('aria-hidden', 'true')
 
-  const preview = document.createElement('div')
-  preview.className = 'hand-pointer-preview'
+  videoHoldEl = document.createElement('div')
+  videoHoldEl.className = 'hand-pointer-video-hold'
 
   videoEl = document.createElement('video')
   videoEl.className = 'hand-pointer-video'
   videoEl.playsInline = true
   videoEl.muted = true
   videoEl.autoplay = true
-  preview.appendChild(videoEl)
-  rootEl.appendChild(preview)
+  videoHoldEl.appendChild(videoEl)
+  rootEl.appendChild(videoHoldEl)
 
   tracks = ([0, 1] as const).map((slot) => {
     const el = createCursorEl(slot)
@@ -128,8 +153,10 @@ function ensureDom() {
 }
 
 function teardownDom() {
+  clearWebcamSlotClass()
   rootEl?.remove()
   rootEl = null
+  videoHoldEl = null
   videoEl = null
   tracks = []
 }

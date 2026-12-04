@@ -30,6 +30,7 @@ import {
   isHandPointerEnabled,
   onHandPointerChange,
   setHandPointerEnabled,
+  syncWebcamSlot,
 } from './handPointer'
 
 type View = 'warning' | 'menu'
@@ -100,8 +101,14 @@ function getClockParts(date: Date) {
 
 function renderChannelTile(channel: Channel, index: number): string {
   if (channel.kind === 'empty') {
+    const webcamSlot = channel.id === 'e1'
     return `
-      <div class="channel is-empty" aria-hidden="true" style="--i:${index}">
+      <div
+        class="channel is-empty${webcamSlot ? ' is-webcam-slot' : ''}"
+        aria-hidden="true"
+        style="--i:${index}"
+        ${webcamSlot ? 'data-webcam-slot' : ''}
+      >
         <div class="channel-bezel">
           <div class="channel-screen">
             <span class="empty-watermark">Wii</span>
@@ -503,6 +510,7 @@ function rebuildMenuRail() {
   menuPage = Math.max(0, Math.min(pageCount - 1, menuPage))
   rail.innerHTML = columns.map((col, index) => renderChannelColumn(col, index)).join('')
   syncMenuCarousel(false)
+  syncWebcamSlot()
 }
 
 function bindMenuGrid() {
