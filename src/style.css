@@ -233,6 +233,13 @@ html.has-custom-mouse-cursor.is-grabbing * {
 .menu {
   /* Shared size unit: footer orbs + page arrows stay in lockstep */
   --orb-size: clamp(4.7rem, 8.9vw, 7rem);
+  /*
+   * Menu footer chrome height (pads + groove + orb). Used so channel
+   * stage-arrows share the same viewport Y as .page-arrow.
+   */
+  --wii-footer-chrome-h: calc(
+    var(--orb-size) * 1.6 + clamp(0.35rem, 0.65vw, 0.56rem) * 2 + 3px
+  );
   background: #000;
   overflow: hidden;
   animation: fadeIn 0.5s ease both;
@@ -1474,18 +1481,30 @@ html.has-custom-mouse-cursor.is-grabbing * {
   transition: opacity 0.1s ease-in 0.34s;
 }
 
-/* Disc keeps the cyan ribbon row; games/camera fill the CRT to the top edge */
-.channel-crt-frame.is-disc-view {
+/*
+ * Same row template for Disc and games so stage-arrow Y stays locked.
+ * Games keep an invisible ribbon spacer; the fullbleed panel stretches up over it.
+ */
+.channel-crt-frame {
+  --channel-ribbon-h: clamp(3.6rem, 9.6vh, 5.4rem);
+  /* Keep in sync with .channel-dock vertical padding + pill height */
+  --channel-dock-h: calc(
+    clamp(1.35rem, 3.8vh, 2.5rem) + clamp(4.7rem, 13vh, 7rem) +
+      clamp(1.85rem, 5vh, 3.1rem) + 1.8px
+  );
+}
+
+.channel-crt-frame.is-disc-view,
+.channel-crt-frame.is-game-view {
   grid-template-rows: auto 1fr auto;
 }
 
-.channel-crt-frame.is-game-view {
-  grid-template-rows: 1fr auto;
-}
-
-/* Non-Disc: no invisible spacer — banners should full-bleed under the pillow clip */
+/* Non-Disc: invisible spacer only (preserves Disc arrow Y) */
 .channel-crt-frame.is-game-view .channel-top-ribbon {
-  display: none !important;
+  display: block !important;
+  visibility: hidden;
+  pointer-events: none;
+  background: transparent;
 }
 
 .channel-stage.is-fullbleed {
@@ -1504,6 +1523,22 @@ html.has-custom-mouse-cursor.is-grabbing * {
   height: 100%;
   padding: 0;
   min-height: 100%;
+}
+
+/* Banner paints through the spacer row; arrows still center on the Disc stage band */
+.channel-crt-frame.is-game-view .channel-stage.is-fullbleed {
+  overflow: visible;
+}
+
+.channel-crt-frame.is-game-view .channel-stage.is-fullbleed .stage-panel {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: calc(-1 * var(--channel-ribbon-h));
+  bottom: 0;
+  width: 100%;
+  height: auto;
+  min-height: 0;
 }
 
 .stage-fullbleed {
@@ -1570,7 +1605,7 @@ html.has-custom-mouse-cursor.is-grabbing * {
 /* Top Curved Cyan Ribbon Header */
 .channel-top-ribbon {
   position: relative;
-  height: clamp(3.6rem, 9.6vh, 5.4rem);
+  height: var(--channel-ribbon-h, clamp(3.6rem, 9.6vh, 5.4rem));
   background: #fff;
 }
 
@@ -1766,10 +1801,17 @@ html.has-custom-mouse-cursor.is-grabbing * {
   letter-spacing: 0.01em;
 }
 
-/* Left / Right Channel Switch Arrows — fixed to stage center in every channel */
+/*
+ * Match .page-arrow viewport Y: center of the band above the MENU footer.
+ * Stage is below the ribbon, and the channel dock is taller than the footer,
+ * so compensate both: 50% - ribbon/2 + (dock - footer)/2.
+ */
 .stage-arrow {
   position: absolute;
-  top: 50%;
+  top: calc(
+    50% - (var(--channel-ribbon-h, 0px) / 2) +
+      (var(--channel-dock-h, 0px) - var(--wii-footer-chrome-h, 0px)) / 2
+  );
   left: auto;
   right: auto;
   transform: translateY(-50%);
@@ -2808,9 +2850,7 @@ html.has-custom-mouse-cursor.is-grabbing * {
   transform: scaleX(-1);
 }
 
-.channel-crt-frame.is-camera-view .channel-stage.is-fullbleed .stage-panel {
-  inset: 0;
-}
+/* Camera uses the same upward stretch as other game-view fullbleed panels */
 
 .stage-fullbleed .cam-title {
   font-size: clamp(1.6rem, 4vw, 2.8rem);
