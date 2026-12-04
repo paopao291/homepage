@@ -84,26 +84,27 @@ const TILE_CURVE_SEGMENTS: Array<[number, number, number, number, number, number
 ]
 
 /**
- * Authentic 16:9 Wii Channel Border aperture traced directly from the original
- * Wii Channel Border sprite (normalized 0..1 for objectBoundingBox clipPath).
+ * Authentic 16:9 Wii Channel Border aperture traced from the original sprite,
+ * then expanded toward the edges so the settled black rim stays thin
+ * (~0.6% inset; ref capture reads ~0.4%, raw sprite trace was ~1.4%).
  */
 const CHANNEL_CURVE_SEGMENTS: Array<[number, number, number, number, number, number]> = [
   // Top-right quadrant
-  [0.7125, 0.0133, 0.85625, 0.0167, 0.92, 0.0244],
-  [0.96125, 0.03, 0.97875, 0.0711, 0.9825, 0.1833],
-  [0.985, 0.2833, 0.9856, 0.3944, 0.9856, 0.5],
+  [0.7162, 0.006, 0.8624, 0.0095, 0.9273, 0.0173],
+  [0.9692, 0.023, 0.987, 0.0647, 0.9908, 0.1785],
+  [0.9934, 0.28, 0.994, 0.3928, 0.994, 0.5],
   // Bottom-right quadrant
-  [0.9856, 0.6056, 0.985, 0.7167, 0.9825, 0.8167],
-  [0.97875, 0.9289, 0.96125, 0.97, 0.92, 0.9756],
-  [0.85625, 0.9833, 0.7125, 0.9867, 0.5, 0.9867],
+  [0.994, 0.6072, 0.9934, 0.72, 0.9908, 0.8215],
+  [0.987, 0.9353, 0.9692, 0.977, 0.9273, 0.9827],
+  [0.8624, 0.9905, 0.7162, 0.994, 0.5, 0.994],
   // Bottom-left quadrant
-  [0.2875, 0.9867, 0.14375, 0.9833, 0.08, 0.9756],
-  [0.03875, 0.97, 0.02125, 0.9289, 0.0175, 0.8167],
-  [0.015, 0.7167, 0.0144, 0.6056, 0.0144, 0.5],
+  [0.2838, 0.994, 0.1376, 0.9905, 0.0727, 0.9827],
+  [0.0308, 0.977, 0.013, 0.9353, 0.0092, 0.8215],
+  [0.0066, 0.72, 0.006, 0.6072, 0.006, 0.5],
   // Top-left quadrant
-  [0.0144, 0.3944, 0.015, 0.2833, 0.0175, 0.1833],
-  [0.02125, 0.0711, 0.03875, 0.03, 0.08, 0.0244],
-  [0.14375, 0.0167, 0.2875, 0.0133, 0.5, 0.0133],
+  [0.006, 0.3928, 0.0066, 0.28, 0.0092, 0.1785],
+  [0.013, 0.0647, 0.0308, 0.023, 0.0727, 0.0173],
+  [0.1376, 0.0095, 0.2838, 0.006, 0.5, 0.006],
 ]
 
 function buildNormalizedPath(
@@ -124,7 +125,7 @@ function buildNormalizedPath(
 }
 
 const TILE_CLIP_D = buildNormalizedPath(0.008, TILE_CURVE_SEGMENTS, 1, 1)
-const CHANNEL_CLIP_D = buildNormalizedPath(0.0133, CHANNEL_CURVE_SEGMENTS, 1, 1)
+const CHANNEL_CLIP_D = buildNormalizedPath(0.006, CHANNEL_CURVE_SEGMENTS, 1, 1)
 
 /** Global hidden SVG defs providing the Wii tile & channel CRT pillow clipPaths */
 export const wiiTileDefsSvg = `
