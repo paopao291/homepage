@@ -248,19 +248,21 @@ html.has-custom-mouse-cursor.is-grabbing * {
   background: linear-gradient(180deg, #dde2e6 0%, #f1f4f6 14%, #f4f6f8 68%, #e6ebef 100%);
   transform-origin: var(--menu-origin-x, 50%) var(--menu-origin-y, 50%);
   transform: scale(1);
-  opacity: 1;
   filter: brightness(1);
+  /*
+   * Real Wii zoom keeps the menu visible while dimming it (not opacity→0→black).
+   * Mid-transition shows darkened tiles around the growing CRT — see ref open ~0.3–0.5s.
+   */
   transition:
-    transform 0.44s cubic-bezier(0.45, 0, 0.25, 1),
-    opacity 0.22s ease-out,
-    filter 0.22s ease-out;
-  will-change: transform, opacity;
+    transform 0.46s cubic-bezier(0.4, 0, 0.2, 1),
+    filter 0.46s cubic-bezier(0.4, 0, 0.2, 1);
+  will-change: transform, filter;
 }
 
 .menu-scene.is-channel-open {
-  transform: scale(2.35);
-  opacity: 0;
-  filter: brightness(0.18);
+  transform: scale(2.55);
+  /* ~corner luma 229→13 in the ref ≈ brightness 0.06–0.1 */
+  filter: brightness(0.08);
   pointer-events: none;
 }
 
@@ -1422,12 +1424,12 @@ html.has-custom-mouse-cursor.is-grabbing * {
 }
 
 .channel-crt-frame.is-entering {
-  animation: crtTileZoomIn 0.45s cubic-bezier(0.52, 0, 0.22, 1) both;
+  animation: crtTileZoomIn 0.46s cubic-bezier(0.4, 0, 0.2, 1) both;
 }
 
 /* Live webcam stays on the tile/stage — don't opacity-fade the CRT over it */
 .channel-crt-frame.is-entering.is-webcam-carry {
-  animation: crtTileZoomInOpaque 0.45s cubic-bezier(0.52, 0, 0.22, 1) both;
+  animation: crtTileZoomInOpaque 0.46s cubic-bezier(0.4, 0, 0.2, 1) both;
 }
 
 /* Staggered reveal after the CRT frame lands (measured from real Wii Menu video) */
@@ -1447,28 +1449,29 @@ html.has-custom-mouse-cursor.is-grabbing * {
   animation: arrowSlideInNext 0.2s cubic-bezier(0.22, 0.9, 0.3, 1) 0.58s both;
 }
 
-/* Closing: reverse zoom back into the originating tile */
+/* Closing: reverse zoom — same duration/easing as menu un-zoom + brighten */
 .channel-crt-frame.is-closing {
   pointer-events: none;
-  animation: crtTileZoomOut 0.38s cubic-bezier(0.32, 0, 0.2, 1) forwards;
+  animation: crtTileZoomOut 0.46s cubic-bezier(0.4, 0, 0.2, 1) forwards;
 }
 
 .channel-crt-frame.is-closing.is-webcam-carry {
-  animation: crtTileZoomOutOpaque 0.38s cubic-bezier(0.32, 0, 0.2, 1) forwards;
+  animation: crtTileZoomOutOpaque 0.46s cubic-bezier(0.4, 0, 0.2, 1) forwards;
 }
 
 .channel-crt-frame.is-closing .channel-top-ribbon {
-  animation: ribbonSlideOut 0.14s ease-in forwards;
+  animation: ribbonSlideOut 0.12s ease-in forwards;
 }
 
 .channel-crt-frame.is-closing .stage-arrow {
   opacity: 0;
-  transition: opacity 0.12s ease-out;
+  transition: opacity 0.1s ease-out;
 }
 
+/* Keep stage content until near the tile handoff (ref keeps the white panel readable while shrinking) */
 .channel-crt-frame.is-closing:not(.is-webcam-carry) .stage-panel {
   opacity: 0;
-  transition: opacity 0.16s ease-out;
+  transition: opacity 0.1s ease-in 0.34s;
 }
 
 /* Keep ribbon row height for every channel so stage-arrow Y stays aligned with Disc */
@@ -2344,11 +2347,12 @@ html.has-custom-mouse-cursor.is-grabbing * {
 
 @keyframes crtTileZoomIn {
   0% {
-    opacity: 0.12;
+    /* Ref: selected tile is already solid as it starts expanding */
+    opacity: 0.92;
     transform: translate3d(var(--zoom-dx, 0px), var(--zoom-dy, 0px), 0)
       scale(var(--zoom-sx, 0.24), var(--zoom-sy, 0.24));
   }
-  24% {
+  12% {
     opacity: 1;
   }
   100% {
@@ -2372,8 +2376,9 @@ html.has-custom-mouse-cursor.is-grabbing * {
     opacity: 1;
     transform: translate3d(0, 0, 0) scale(1, 1);
   }
-  74% {
-    opacity: 0.94;
+  /* Stay solid while shrinking; dissolve only as it lands on the tile */
+  82% {
+    opacity: 1;
   }
   100% {
     opacity: 0;
