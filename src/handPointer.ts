@@ -12,17 +12,38 @@ type HandLandmarkerLike = {
   close: () => void
 }
 
+type Landmark = { x: number; y: number; z: number }
+
+type TrackedHand = {
+  slot: 0 | 1
+  x: number
+  y: number
+  pinched: boolean
+  hoveredKey: string | null
+  visible: boolean
+  missFrames: number
+  el: HTMLImageElement
+}
+
 const MODEL_URL =
   'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task'
 const WASM_URL = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@1.3.0/wasm'
 
+/** Mouse stays P1; finger slots are P2 / P3 */
+const MAX_HANDS = 2
 const INDEX_TIP = 8
 const THUMB_TIP = 4
 const PINCH_CLOSE = 0.055
 const PINCH_OPEN = 0.085
-const CURSOR_HOTSPOT_X = 24
-const CURSOR_HOTSPOT_Y = 6
+/** Hotspot for ~88px Wii hand art (scaled from 24,6 @ ~48px) */
+const CURSOR_HOTSPOT_X = 44
+const CURSOR_HOTSPOT_Y = 11
 const SMOOTHING = 0.38
+const MATCH_MAX_DIST = 280
+const MISS_LIMIT = 12
+
+const PLAYER_CURSOR = ['/cursors/pointer-p2.svg', '/cursors/pointer-p3.svg'] as const
+const PLAYER_GRAB = ['/cursors/pointer-grab.png', '/cursors/pointer-grab.png'] as const
 
 const INTERACTIVE_SEL =
   '[data-channel-id], [data-action], [data-jump-channel], .wii-orb-btn, .sd-card-btn, .wii-pill-btn, .page-arrow, .stage-arrow, .sd-chip, .warning-skip, a'
@@ -40,13 +61,7 @@ let generation = 0
 
 let rootEl: HTMLDivElement | null = null
 let videoEl: HTMLVideoElement | null = null
-let cursorEl: HTMLImageElement | null = null
-
-let cursorX = window.innerWidth / 2
-let cursorY = window.innerHeight / 2
-let hasCursor = false
-let pinched = false
-let hoveredKey: string | null = null
+let tracks: TrackedHand[] = []
 
 function notify() {
   listeners.forEach((cb) => cb())
@@ -57,6 +72,16 @@ function setStatus(next: HandPointerStatus, error: string | null = null) {
   lastError = error
   document.documentElement.classList.toggle('is-hand-pointer', next === 'active')
   notify()
+}
+
+function createCursorEl(slot: 0 | 1): HTMLImageElement {
+  const el = document.createElement('img')
+  el.className = `hand-pointer-cursor is-p${slot + 2}`
+  el.src = PLAYER_CURSOR[slot]
+  el.alt = ''
+  el.draggable = false
+  el.dataset.player = String(slot + 2)
+  return el
 }
 
 function ensureDom() {
@@ -74,17 +99,24 @@ function ensureDom() {
   videoEl.playsInline = true
   videoEl.muted = true
   videoEl.autoplay = true
-
   preview.appendChild(videoEl)
-
-  cursorEl = document.createElement('img')
-  cursorEl.className = 'hand-pointer-cursor'
-  cursorEl.src = '/cursors/pointer.png'
-  cursorEl.alt = ''
-  cursorEl.draggable = false
-
   rootEl.appendChild(preview)
-  rootEl.appendChild(cursorEl)
+
+  tracks = ([0, 1] as const).map((slot) => {
+    const el = createCursorEl(slot)
+    rootEl!.appendChild(el)
+    return {
+      slot,
+      x: window.innerWidth * (0.4 + slot * 0.2),
+      y: window.innerHeight * 0.5,
+      pinched: false,
+      hoveredKey: null,
+      visible: false,
+      missFrames: 0,
+      el,
+    }
+  })
+
   document.body.appendChild(rootEl)
 }
 
@@ -92,7 +124,7 @@ function teardownDom() {
   rootEl?.remove()
   rootEl = null
   videoEl = null
-  cursorEl = null
+  tracks = []
 }
 
 function stopCamera() {
@@ -118,25 +150,28 @@ function interactiveKey(el: HTMLElement): string {
 }
 
 function hitTest(x: number, y: number): HTMLElement | null {
-  const prev = cursorEl?.style.visibility
-  if (cursorEl) cursorEl.style.visibility = 'hidden'
+  const hidden: HTMLImageElement[] = []
+  for (const track of tracks) {
+    if (track.el.style.visibility !== 'hidden') {
+      track.el.style.visibility = 'hidden'
+      hidden.push(track.el)
+    }
+  }
   const el = document.elementFromPoint(x, y) as HTMLElement | null
-  if (cursorEl) cursorEl.style.visibility = prev ?? ''
+  for (const node of hidden) node.style.visibility = ''
   if (!el) return null
   return el.closest<HTMLElement>(INTERACTIVE_SEL)
 }
 
-function updateHover(x: number, y: number) {
-  const target = hitTest(x, y)
+function updateHover(track: TrackedHand) {
+  const target = hitTest(track.x, track.y)
   const key = target ? interactiveKey(target) : null
-  if (key && key !== hoveredKey) {
-    hoveredKey = key
+  if (key && key !== track.hoveredKey) {
+    track.hoveredKey = key
     playHover()
   } else if (!key) {
-    hoveredKey = null
+    track.hoveredKey = null
   }
-
-  document.documentElement.classList.toggle('is-hand-hovering', Boolean(target))
 }
 
 function fireClick(x: number, y: number) {
@@ -146,12 +181,113 @@ function fireClick(x: number, y: number) {
   target.click()
 }
 
-function updateCursorVisual(pinching: boolean) {
-  if (!cursorEl) return
-  cursorEl.src = pinching ? '/cursors/pointer-grab.png' : '/cursors/pointer.png'
-  cursorEl.classList.toggle('is-pinching', pinching)
-  cursorEl.style.transform = `translate3d(${cursorX - CURSOR_HOTSPOT_X}px, ${cursorY - CURSOR_HOTSPOT_Y}px, 0)`
-  cursorEl.classList.toggle('is-visible', hasCursor)
+function updateCursorVisual(track: TrackedHand) {
+  const { el, slot, pinched, visible, x, y } = track
+  el.src = pinched ? PLAYER_GRAB[slot] : PLAYER_CURSOR[slot]
+  el.classList.toggle('is-pinching', pinched)
+  el.classList.toggle('is-visible', visible)
+  el.classList.toggle('is-grab-tint', pinched)
+  el.style.transform = `translate3d(${x - CURSOR_HOTSPOT_X}px, ${y - CURSOR_HOTSPOT_Y}px, 0)`
+}
+
+function resetTracks() {
+  for (const track of tracks) {
+    track.visible = false
+    track.pinched = false
+    track.hoveredKey = null
+    track.missFrames = 0
+    updateCursorVisual(track)
+  }
+}
+
+type Detection = { x: number; y: number; tip: Landmark; thumb: Landmark }
+
+function detectionsFromLandmarks(
+  landmarks: Array<Array<Landmark>>,
+): Detection[] {
+  return landmarks.slice(0, MAX_HANDS).map((hand) => {
+    const tip = hand[INDEX_TIP]!
+    const thumb = hand[THUMB_TIP]!
+    return {
+      tip,
+      thumb,
+      x: (1 - tip.x) * window.innerWidth,
+      y: tip.y * window.innerHeight,
+    }
+  })
+}
+
+/** Greedy nearest-neighbor match so P2/P3 colors stay stable across frames */
+function matchDetections(detections: Detection[]): Array<Detection | null> {
+  const assigned: Array<Detection | null> = [null, null]
+  const used = new Set<number>()
+  const visibleTracks = tracks
+    .map((t, i) => ({ t, i }))
+    .filter(({ t }) => t.visible)
+    .sort((a, b) => a.i - b.i)
+
+  for (const { t, i } of visibleTracks) {
+    let best = -1
+    let bestDist = MATCH_MAX_DIST
+    detections.forEach((det, di) => {
+      if (used.has(di)) return
+      const dist = Math.hypot(det.x - t.x, det.y - t.y)
+      if (dist < bestDist) {
+        bestDist = dist
+        best = di
+      }
+    })
+    if (best >= 0) {
+      assigned[i] = detections[best]!
+      used.add(best)
+    }
+  }
+
+  detections.forEach((det, di) => {
+    if (used.has(di)) return
+    const free = assigned.findIndex((slot) => slot == null)
+    if (free >= 0) {
+      assigned[free] = det
+      used.add(di)
+    }
+  })
+
+  return assigned
+}
+
+function applyDetection(track: TrackedHand, det: Detection) {
+  if (!track.visible) {
+    track.x = det.x
+    track.y = det.y
+    track.visible = true
+  } else {
+    track.x += (det.x - track.x) * SMOOTHING
+    track.y += (det.y - track.y) * SMOOTHING
+  }
+  track.missFrames = 0
+
+  const dist = Math.hypot(det.tip.x - det.thumb.x, det.tip.y - det.thumb.y)
+  let nextPinched = track.pinched
+  if (!track.pinched && dist < PINCH_CLOSE) nextPinched = true
+  if (track.pinched && dist > PINCH_OPEN) nextPinched = false
+
+  if (nextPinched && !track.pinched) {
+    fireClick(track.x, track.y)
+  }
+  track.pinched = nextPinched
+
+  updateHover(track)
+  updateCursorVisual(track)
+}
+
+function missTrack(track: TrackedHand) {
+  track.missFrames += 1
+  if (track.missFrames > MISS_LIMIT) {
+    track.visible = false
+    track.pinched = false
+    track.hoveredKey = null
+  }
+  updateCursorVisual(track)
 }
 
 function processFrame() {
@@ -161,41 +297,15 @@ function processFrame() {
   if (videoEl.currentTime !== lastVideoTime && videoEl.readyState >= 2) {
     lastVideoTime = videoEl.currentTime
     const result = landmarker.detectForVideo(videoEl, now)
-    const hand = result.landmarks[0]
+    const detections = detectionsFromLandmarks(result.landmarks)
+    const matched = matchDetections(detections)
 
-    if (hand) {
-      const tip = hand[INDEX_TIP]!
-      const thumb = hand[THUMB_TIP]!
-      const targetX = (1 - tip.x) * window.innerWidth
-      const targetY = tip.y * window.innerHeight
-
-      if (!hasCursor) {
-        cursorX = targetX
-        cursorY = targetY
-        hasCursor = true
-      } else {
-        cursorX += (targetX - cursorX) * SMOOTHING
-        cursorY += (targetY - cursorY) * SMOOTHING
-      }
-
-      const dist = Math.hypot(tip.x - thumb.x, tip.y - thumb.y)
-      let nextPinched = pinched
-      if (!pinched && dist < PINCH_CLOSE) nextPinched = true
-      if (pinched && dist > PINCH_OPEN) nextPinched = false
-
-      if (nextPinched && !pinched) {
-        fireClick(cursorX, cursorY)
-      }
-      pinched = nextPinched
-
-      updateHover(cursorX, cursorY)
-      updateCursorVisual(pinched)
-    } else {
-      hasCursor = false
-      pinched = false
-      hoveredKey = null
-      updateCursorVisual(false)
-    }
+    matched.forEach((det, i) => {
+      const track = tracks[i]
+      if (!track) return
+      if (det) applyDetection(track, det)
+      else missTrack(track)
+    })
   }
 
   rafId = requestAnimationFrame(processFrame)
@@ -217,7 +327,7 @@ async function startHandPointer(gen: number): Promise<void> {
       delegate: 'GPU',
     },
     runningMode: 'VIDEO',
-    numHands: 1,
+    numHands: MAX_HANDS,
   })
   if (gen !== generation) {
     created.close()
@@ -245,9 +355,7 @@ async function startHandPointer(gen: number): Promise<void> {
   await videoEl.play()
   if (gen !== generation) return
 
-  hasCursor = false
-  pinched = false
-  hoveredKey = null
+  resetTracks()
   lastVideoTime = -1
   setStatus('active')
   stopLoop()
@@ -261,10 +369,6 @@ async function stopHandPointer() {
   stopCamera()
   landmarker?.close()
   landmarker = null
-  hasCursor = false
-  pinched = false
-  hoveredKey = null
-  document.documentElement.classList.remove('is-hand-hovering')
   teardownDom()
   setStatus('off')
 }

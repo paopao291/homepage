@@ -68,12 +68,6 @@ html.is-grabbing * {
   cursor: url('/cursors/pointer-grab.png') 28 24, grabbing !important;
 }
 
-/* Finger pointer mode: hide system cursor; virtual Wii hand takes over */
-html.is-hand-pointer,
-html.is-hand-pointer * {
-  cursor: none !important;
-}
-
 #app,
 .screen {
   position: relative;
@@ -2406,6 +2400,7 @@ html.is-hand-pointer * {
 
 /* ==========================================================================
    Finger Pointer (MediaPipe webcam overlay)
+   Mouse = P1 (system Wii cursor). Hands = P2 pink / P3 yellow.
    ========================================================================== */
 .hand-pointer-root {
   position: fixed;
@@ -2442,10 +2437,10 @@ html.is-hand-pointer * {
   position: absolute;
   left: 0;
   top: 0;
-  width: 48px;
+  width: 88px;
   height: auto;
   opacity: 0;
-  filter: drop-shadow(0 2px 4px rgba(30, 50, 70, 0.35));
+  filter: drop-shadow(0 3px 6px rgba(30, 50, 70, 0.4));
   transition: opacity 0.12s ease;
   will-change: transform;
 }
@@ -2455,7 +2450,20 @@ html.is-hand-pointer * {
 }
 
 .hand-pointer-cursor.is-pinching {
-  width: 52px;
+  width: 92px;
+}
+
+/* Grab PNG is cyan/white — tint toward each player color while pinching */
+.hand-pointer-cursor.is-p2.is-grab-tint {
+  filter:
+    hue-rotate(280deg) saturate(1.55)
+    drop-shadow(0 3px 6px rgba(30, 50, 70, 0.4));
+}
+
+.hand-pointer-cursor.is-p3.is-grab-tint {
+  filter:
+    hue-rotate(35deg) saturate(1.7)
+    drop-shadow(0 3px 6px rgba(30, 50, 70, 0.4));
 }
 
 @media (max-width: 640px) {
@@ -2463,5 +2471,13 @@ html.is-hand-pointer * {
     right: 0.65rem;
     bottom: 0.65rem;
     width: 104px;
+  }
+
+  .hand-pointer-cursor {
+    width: 72px;
+  }
+
+  .hand-pointer-cursor.is-pinching {
+    width: 76px;
   }
 }

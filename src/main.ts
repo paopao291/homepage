@@ -338,7 +338,7 @@ function renderDialog(): string {
               <span>Finger Pointer: ${handLabel}</span>
             </button>
           </div>
-          <p class="opt-hint">Point with your index finger. Pinch to click.</p>
+          <p class="opt-hint">Mouse is P1. Up to 2 hands become P2–P3. Pinch to click.</p>
           ${handError ? `<p class="opt-error">${handError}</p>` : ''}
           <p class="credit">
             Pointer cursors by
