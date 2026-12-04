@@ -315,7 +315,12 @@ function renderWarning(): string {
     <section class="screen warning" data-view="warning">
       <div class="warning-inner">
         <div class="warning-badge">
-          <span class="warning-icon" aria-hidden="true">!</span>
+          <svg class="warning-icon" viewBox="0 0 32 28" aria-hidden="true" focusable="false">
+            <path fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linejoin="round"
+              d="M16 2 30 26H2Z" />
+            <path fill="#141008" d="M14 9h4l-.5 10h-3z" />
+            <circle fill="#141008" cx="16" cy="22.5" r="1.65" />
+          </svg>
           <span>WARNING — HEALTH AND SAFETY</span>
         </div>
         <p class="warning-lead">

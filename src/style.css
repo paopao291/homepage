@@ -105,17 +105,10 @@ html.is-grabbing * {
 }
 
 .warning-icon {
-  display: inline-grid;
-  place-items: center;
+  flex-shrink: 0;
   width: 1.85rem;
   height: 1.65rem;
-  padding-top: 0.35rem;
-  clip-path: polygon(50% 0%, 0% 100%, 100% 100%);
-  background: #fff;
-  color: #000;
-  font-weight: 800;
-  font-size: 0.9rem;
-  line-height: 1;
+  color: #ffdf3a;
 }
 
 .warning p {
@@ -179,7 +172,7 @@ html.is-grabbing * {
   font-size: 0.82rem;
   line-height: 1;
   /* optically center with Latin caps */
-  translate: 0 -0.14em;
+  translate: 0 -0.06em;
 }
 
 /* ==========================================================================
@@ -2057,6 +2050,21 @@ html.is-grabbing * {
   transform: scale(0.975);
 }
 
+.channel-dock .wii-pill-btn:focus-visible {
+  outline: 2px solid #176b91;
+  outline-offset: 4px;
+}
+
+.channel-dock .wii-pill-btn:active:not(:disabled) {
+  transform: translateY(2px) scale(0.985);
+  box-shadow:
+    0 1px 2px rgba(45, 65, 82, 0.22),
+    0 0 9px rgba(56, 182, 255, 0.4),
+    inset 0 2px 5px rgba(63, 106, 132, 0.32),
+    inset 0 -1px 2px rgba(255, 255, 255, 0.65);
+  transition-duration: 60ms;
+}
+
 .wii-pill-btn:disabled {
   border-color: #bcc4ca;
   background: linear-gradient(180deg, rgba(235, 239, 242, 0.78), rgba(210, 217, 222, 0.78));
@@ -2428,14 +2436,5 @@ html.is-grabbing * {
     height: 3.1rem;
     padding: 0 1.2rem;
     font-size: 0.96rem;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
-    animation: none !important;
-    transition: none !important;
   }
 }
