@@ -1343,8 +1343,8 @@ html.is-grabbing * {
   display: grid;
   place-items: center;
   padding: 0;
-  background: #000;
-  animation: fadeIn 0.22s ease both;
+  /* Keep the menu (and live webcam tile) visible under the CRT zoom — no black cut */
+  background: transparent;
 }
 
 .channel-crt-frame {
@@ -1356,6 +1356,11 @@ html.is-grabbing * {
   grid-template-rows: auto 1fr auto;
   background: #fff;
   animation: crtZoomIn 0.34s cubic-bezier(0.18, 0.92, 0.28, 1) both;
+}
+
+/* Live webcam is already moved into the stage — don't fade it out during zoom */
+.channel-view.is-webcam-carry .channel-crt-frame {
+  animation: crtZoomInOpaque 0.34s cubic-bezier(0.18, 0.92, 0.28, 1) both;
 }
 
 /* Keep ribbon row height for every channel so stage-arrow Y stays aligned with Disc */
@@ -2226,6 +2231,15 @@ html.is-grabbing * {
   }
   to {
     opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes crtZoomInOpaque {
+  from {
+    transform: scale(0.88);
+  }
+  to {
     transform: scale(1);
   }
 }

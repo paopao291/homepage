@@ -26,6 +26,7 @@ import {
 } from './audio'
 import {
   getHandPointerStatus,
+  hasWebcamStream,
   isHandPointerEnabled,
   onHandPointerChange,
   setHandPointerEnabled,
@@ -207,9 +208,11 @@ function renderChannelPreview(channel: Channel): string {
   const backAction = isCamera || !channelStarted ? 'close-detail' : 'back-to-banner'
   const backLabel = isCamera || !channelStarted ? 'Wii Menu' : 'Back'
   const startLabel = isCamera ? (handOn ? 'Stop' : handLoading ? '…' : 'Start') : 'Start'
+  /* Avoid opacity fade over a live webcam (reads as a black cut before the CRT lands). */
+  const webcamCarry = hasWebcamStream()
 
   return `
-    <div class="channel-view is-open" data-channel-view>
+    <div class="channel-view is-open${webcamCarry ? ' is-webcam-carry' : ''}" data-channel-view>
       <div class="channel-crt-frame ${isDisc ? 'is-disc-view' : 'is-game-view'}${isCamera ? ' is-camera-view' : ''}" role="dialog" aria-modal="true" aria-label="${channel.title}" style="--accent:${channel.accent}">
         <header
           class="channel-top-ribbon${isDisc ? '' : ' is-spacer'}"

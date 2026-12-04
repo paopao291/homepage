@@ -632,6 +632,10 @@ export function isHandPointerEnabled() {
   return enabled
 }
 
+export function hasWebcamStream() {
+  return Boolean(stream)
+}
+
 export function getHandPointerStatus(): HandPointerStatus {
   return status
 }
