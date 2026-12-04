@@ -67,7 +67,7 @@ type ChannelTransitionOrigin = {
 }
 
 let lastChannelOrigin: ChannelTransitionOrigin | null = null
-const CHANNEL_ENTER_CLEANUP_MS = 650
+const CHANNEL_ENTER_CLEANUP_MS = 820
 const CHANNEL_CLOSE_DURATION_MS = 380
 
 const MENU_ROWS = 3
