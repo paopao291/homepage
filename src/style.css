@@ -1349,17 +1349,24 @@ html.is-grabbing * {
   animation: crtZoomIn 0.34s cubic-bezier(0.18, 0.92, 0.28, 1) both;
 }
 
-/* Disc keeps the top ribbon; games/camera omit it entirely (stage + dock only) */
-.channel-crt-frame.is-disc-view {
+/* Keep ribbon row height for every channel so stage-arrow Y stays aligned with Disc */
+.channel-crt-frame.is-disc-view,
+.channel-crt-frame.is-game-view {
   grid-template-rows: auto 1fr auto;
 }
 
-.channel-crt-frame.is-game-view {
-  grid-template-rows: 1fr auto;
+/* Non-Disc: invisible spacer only (no cyan header chrome) */
+.channel-crt-frame.is-game-view .channel-top-ribbon {
+  visibility: hidden;
+  pointer-events: none;
+  background: transparent;
 }
 
-.channel-crt-frame.is-game-view .channel-top-ribbon {
-  display: none !important;
+.channel-crt-frame.is-game-view .channel-top-ribbon[hidden] {
+  /* Keep the grid row even when the hidden attribute is set */
+  display: block !important;
+  visibility: hidden;
+  pointer-events: none;
 }
 
 .channel-stage.is-fullbleed {
