@@ -97,11 +97,20 @@ function clearWebcamLiveClass() {
 }
 
 /**
+ * Move the preview off any stage/tile before DOM that contains it is wiped
+ * (e.g. panel.innerHTML). Stream / MediaPipe keep running.
+ */
+export function parkWebcamPreview() {
+  clearWebcamLiveClass()
+  if (videoEl && videoHoldEl) videoHoldEl.appendChild(videoEl)
+}
+
+/**
  * Prefer the Camera Channel detail stage, then the menu tile while camera/finger mode is on.
  * Otherwise park the video off-screen.
  *
- * Never leave a live <video> on the menu tile under an open channel-view: covered videos
- * often composite as a black rectangle in the gaps around the CRT zoom.
+ * Channel detail uses `display: contents` on .channel-view so the menu tile preview
+ * is not covered by a full-screen layer (which would paint <video> black).
  */
 export function syncWebcamSlot() {
   clearWebcamLiveClass()
@@ -111,7 +120,6 @@ export function syncWebcamSlot() {
   const stage = document.querySelector<HTMLElement>('[data-webcam-stage]')
   const tileScreen = document.querySelector<HTMLElement>('[data-webcam-slot] .channel-screen')
   const handLive = status === 'loading' || status === 'active'
-  const detailOpen = Boolean(document.querySelector('.channel-view.is-open'))
 
   if (hasStream && stage) {
     stage.appendChild(videoEl)
@@ -119,7 +127,7 @@ export function syncWebcamSlot() {
     return
   }
 
-  if (hasStream && tileScreen && handLive && !detailOpen) {
+  if (hasStream && tileScreen && handLive) {
     tileScreen.appendChild(videoEl)
     tileScreen.closest('.channel')?.classList.add('is-webcam-live')
     return

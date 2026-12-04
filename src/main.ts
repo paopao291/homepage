@@ -29,6 +29,7 @@ import {
   hasWebcamStream,
   isHandPointerEnabled,
   onHandPointerChange,
+  parkWebcamPreview,
   setHandPointerEnabled,
   syncWebcamSlot,
 } from './handPointer'
@@ -212,8 +213,8 @@ function renderChannelPreview(channel: Channel): string {
   const webcamCarry = hasWebcamStream()
 
   return `
-    <div class="channel-view is-open${webcamCarry ? ' is-webcam-carry' : ''}" data-channel-view>
-      <div class="channel-crt-frame ${isDisc ? 'is-disc-view' : 'is-game-view'}${isCamera ? ' is-camera-view' : ''}" role="dialog" aria-modal="true" aria-label="${channel.title}" style="--accent:${channel.accent}">
+    <div class="channel-view is-open" data-channel-view>
+      <div class="channel-crt-frame ${isDisc ? 'is-disc-view' : 'is-game-view'}${isCamera ? ' is-camera-view' : ''}${webcamCarry ? ' is-webcam-carry' : ''}" role="dialog" aria-modal="true" aria-label="${channel.title}" style="--accent:${channel.accent}">
         <header
           class="channel-top-ribbon${isDisc ? '' : ' is-spacer'}"
           data-channel-ribbon
@@ -747,6 +748,8 @@ function applyChannelChrome(channel: Channel) {
     panel.style.transition = 'none'
     panel.style.transform = ''
     panel.style.opacity = ''
+    // Don't let innerHTML destroy a live <video> mid-stage (black flash).
+    if (hasWebcamStream()) parkWebcamPreview()
     panel.innerHTML = renderStagePanel(channel)
   }
   if (startBtn) {
