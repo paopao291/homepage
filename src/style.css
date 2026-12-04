@@ -2567,12 +2567,13 @@ html.is-grabbing * {
   transform: scaleX(-1);
 }
 
-.channel.is-webcam-live .channel-screen {
+/* Only blank the banner when the live video is actually mounted in the tile */
+.channel.is-webcam-live:has(.hand-pointer-video) .channel-screen {
   background: #000;
 }
 
-.channel.is-webcam-live .channel-screen .banner-camera,
-.channel.is-webcam-live .channel-screen .channel-gloss {
+.channel.is-webcam-live:has(.hand-pointer-video) .channel-screen .banner-camera,
+.channel.is-webcam-live:has(.hand-pointer-video) .channel-screen .channel-gloss {
   opacity: 0;
 }
 

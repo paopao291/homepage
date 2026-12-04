@@ -99,6 +99,9 @@ function clearWebcamLiveClass() {
 /**
  * Prefer the Camera Channel detail stage, then the menu tile while camera/finger mode is on.
  * Otherwise park the video off-screen.
+ *
+ * Never leave a live <video> on the menu tile under an open channel-view: covered videos
+ * often composite as a black rectangle in the gaps around the CRT zoom.
  */
 export function syncWebcamSlot() {
   clearWebcamLiveClass()
@@ -108,6 +111,7 @@ export function syncWebcamSlot() {
   const stage = document.querySelector<HTMLElement>('[data-webcam-stage]')
   const tileScreen = document.querySelector<HTMLElement>('[data-webcam-slot] .channel-screen')
   const handLive = status === 'loading' || status === 'active'
+  const detailOpen = Boolean(document.querySelector('.channel-view.is-open'))
 
   if (hasStream && stage) {
     stage.appendChild(videoEl)
@@ -115,7 +119,7 @@ export function syncWebcamSlot() {
     return
   }
 
-  if (hasStream && tileScreen && handLive) {
+  if (hasStream && tileScreen && handLive && !detailOpen) {
     tileScreen.appendChild(videoEl)
     tileScreen.closest('.channel')?.classList.add('is-webcam-live')
     return
