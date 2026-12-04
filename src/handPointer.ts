@@ -26,6 +26,7 @@ type TrackedHand = {
   pinchAnchorY: number
   lastClickMs: number
   hoveredKey: string | null
+  hoveredEl: HTMLElement | null
   visible: boolean
   seenSinceMs: number | null
   lastSeenMs: number
@@ -66,6 +67,8 @@ const PLAYER_GRAB = ['/cursors/pointer-grab-p2.png', '/cursors/pointer-grab-p3.p
 
 const INTERACTIVE_SEL =
   '[data-channel-id], [data-action], [data-jump-channel], .wii-orb-btn, .sd-card-btn, .wii-pill-btn, .page-arrow, .stage-arrow, .sd-chip, .warning-skip, a'
+const PADDED_HIT_SEL =
+  '.wii-pill-btn, .stage-arrow, .page-arrow, .wii-orb-btn, .sd-card-btn, .sd-chip'
 
 let enabled = false
 let status: HandPointerStatus = 'off'
@@ -163,6 +166,7 @@ function ensureDom() {
       pinchAnchorY: initialY,
       lastClickMs: 0,
       hoveredKey: null,
+      hoveredEl: null,
       visible: false,
       seenSinceMs: null,
       lastSeenMs: 0,
@@ -174,6 +178,7 @@ function ensureDom() {
 }
 
 function teardownDom() {
+  for (const track of tracks) setHoveredEl(track, null)
   clearWebcamSlotClass()
   rootEl?.remove()
   rootEl = null
@@ -204,6 +209,57 @@ function interactiveKey(el: HTMLElement): string {
   )
 }
 
+function isDisabledControl(el: HTMLElement): boolean {
+  return el instanceof HTMLButtonElement && el.disabled
+}
+
+function getActiveHitScope(): ParentNode {
+  return (
+    document.querySelector('.dialog-overlay.is-open') ??
+    document.querySelector('.channel-view.is-open') ??
+    document
+  )
+}
+
+function hitTestPadded(x: number, y: number): HTMLElement | null {
+  const scope = getActiveHitScope()
+  const candidates = scope.querySelectorAll<HTMLElement>(PADDED_HIT_SEL)
+  let best: HTMLElement | null = null
+  let bestDist = Infinity
+
+  for (const el of candidates) {
+    if (isDisabledControl(el)) continue
+    const rect = el.getBoundingClientRect()
+    if (rect.width <= 0 || rect.height <= 0) continue
+
+    const isDockPill =
+      el.classList.contains('wii-pill-btn') && el.closest('.channel-dock') !== null
+    const isPill = el.classList.contains('wii-pill-btn')
+    const padX = isDockPill ? 32 : isPill ? 24 : 18
+    const padTop = isDockPill ? 28 : isPill ? 20 : 18
+    const padBottom = isDockPill ? 44 : isPill ? 24 : 18
+
+    if (
+      x < rect.left - padX ||
+      x > rect.right + padX ||
+      y < rect.top - padTop ||
+      y > rect.bottom + padBottom
+    ) {
+      continue
+    }
+
+    const dx = Math.max(rect.left - x, 0, x - rect.right)
+    const dy = Math.max(rect.top - y, 0, y - rect.bottom)
+    const dist = Math.hypot(dx, dy)
+    if (dist < bestDist) {
+      bestDist = dist
+      best = el
+    }
+  }
+
+  return best
+}
+
 function hitTest(x: number, y: number): HTMLElement | null {
   const hidden: HTMLImageElement[] = []
   for (const track of tracks) {
@@ -214,12 +270,26 @@ function hitTest(x: number, y: number): HTMLElement | null {
   }
   const el = document.elementFromPoint(x, y) as HTMLElement | null
   for (const node of hidden) node.style.visibility = ''
-  if (!el) return null
-  return el.closest<HTMLElement>(INTERACTIVE_SEL)
+  const direct = el?.closest<HTMLElement>(INTERACTIVE_SEL) ?? null
+  if (direct && !isDisabledControl(direct)) return direct
+  return hitTestPadded(x, y)
+}
+
+function setHoveredEl(track: TrackedHand, next: HTMLElement | null) {
+  if (track.hoveredEl === next) return
+  const prev = track.hoveredEl
+  track.hoveredEl = next
+  if (prev && !tracks.some((t) => t.hoveredEl === prev)) {
+    prev.classList.remove('is-hand-hover')
+  }
+  if (next) {
+    next.classList.add('is-hand-hover')
+  }
 }
 
 function updateHover(track: TrackedHand) {
   const target = hitTest(track.x, track.y)
+  setHoveredEl(track, target)
   const key = target ? interactiveKey(target) : null
   if (key && key !== track.hoveredKey) {
     track.hoveredKey = key
@@ -231,8 +301,7 @@ function updateHover(track: TrackedHand) {
 
 function fireClick(x: number, y: number) {
   const target = hitTest(x, y)
-  if (!target) return
-  if (target instanceof HTMLButtonElement && target.disabled) return
+  if (!target || isDisabledControl(target)) return
   target.click()
 }
 
@@ -246,6 +315,7 @@ function updateCursorVisual(track: TrackedHand) {
 
 function resetTracks() {
   for (const track of tracks) {
+    setHoveredEl(track, null)
     track.visible = false
     track.seenSinceMs = null
     track.pinched = false
@@ -432,6 +502,7 @@ function missTrack(track: TrackedHand, now: number) {
   }
   const graceMs = track.pinched ? LOST_GRACE_PINCH_MS : LOST_GRACE_IDLE_MS
   if (now - track.lastSeenMs > graceMs) {
+    setHoveredEl(track, null)
     track.visible = false
     track.seenSinceMs = null
     track.pinched = false

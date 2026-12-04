@@ -309,7 +309,8 @@ html.is-grabbing * {
   animation: arrowNudgeRight 2.4s ease-in-out infinite;
 }
 
-.page-arrow:hover:not(:disabled) {
+.page-arrow:hover:not(:disabled),
+.page-arrow.is-hand-hover:not(:disabled) {
   animation-play-state: paused;
   transform: translateY(-50%) scale(1.14);
   filter:
@@ -381,6 +382,7 @@ html.is-grabbing * {
 }
 
 .channel:hover,
+.channel.is-hand-hover,
 .channel:focus-visible {
   z-index: 8;
   transform: scale(1.035);
@@ -388,6 +390,7 @@ html.is-grabbing * {
 }
 
 .channel:hover .channel-bezel,
+.channel.is-hand-hover .channel-bezel,
 .channel:focus-visible .channel-bezel {
   filter:
     drop-shadow(0 0 5px rgba(48, 184, 246, 0.75))
@@ -510,6 +513,7 @@ html.is-grabbing * {
 }
 
 .channel:hover .channel-tooltip,
+.channel.is-hand-hover .channel-tooltip,
 .channel:focus-visible .channel-tooltip {
   opacity: 1;
   transform: translateX(-50%) translateY(0) scale(1);
@@ -1177,6 +1181,7 @@ html.is-grabbing * {
 }
 
 .wii-orb-btn:hover,
+.wii-orb-btn.is-hand-hover,
 .wii-orb-btn:focus-visible {
   transform: scale(1.06);
   border-color: #20acf0;
@@ -1226,6 +1231,7 @@ html.is-grabbing * {
 }
 
 .sd-card-btn:hover,
+.sd-card-btn.is-hand-hover,
 .sd-card-btn:focus-visible {
   transform: scale(1.12);
   filter: drop-shadow(0 0 8px rgba(64, 194, 255, 0.88));
@@ -1655,6 +1661,7 @@ html.is-grabbing * {
 .stage-arrow.is-next { right: clamp(1.8rem, 3.8vw, 3rem); left: auto; }
 
 .stage-arrow:hover,
+.stage-arrow.is-hand-hover,
 .stage-arrow:focus-visible {
   outline: none;
   transform: translateY(-50%) scale(1.12);
@@ -2009,6 +2016,7 @@ html.is-grabbing * {
 }
 
 .wii-pill-btn:hover:not(:disabled),
+.wii-pill-btn.is-hand-hover:not(:disabled),
 .wii-pill-btn:focus-visible:not(:disabled) {
   transform: scale(1.035);
   border-color: #24aef0;
@@ -2165,7 +2173,8 @@ html.is-grabbing * {
   transition: transform 0.12s ease, box-shadow 0.14s ease;
 }
 
-.sd-chip:hover {
+.sd-chip:hover,
+.sd-chip.is-hand-hover {
   transform: scale(1.05);
   box-shadow: 0 0 10px rgba(64, 194, 255, 0.55);
 }
