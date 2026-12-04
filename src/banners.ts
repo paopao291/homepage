@@ -217,16 +217,20 @@ export function renderChannelBanner(id: string): string {
 
     case 'game-01':
       return `
-        <div class="banner banner-works">
-          <div class="works-crowd" aria-hidden="true">
-            <span class="mii-card c1"><i></i><b></b></span>
-            <span class="mii-card c2"><i></i><b></b></span>
-            <span class="mii-card c3"><i></i><b></b></span>
-            <span class="mii-card c4"><i></i><b></b></span>
-            <span class="mii-card c5"><i></i><b></b></span>
-            <span class="mii-card c6"><i></i><b></b></span>
+        <div class="banner banner-starlight">
+          <div class="sl-sky" aria-hidden="true">
+            <i class="sl-star s1"></i><i class="sl-star s2"></i><i class="sl-star s3"></i>
+            <i class="sl-star s4"></i><i class="sl-star s5"></i><i class="sl-star s6"></i>
+            <i class="sl-star s7"></i><i class="sl-star s8"></i>
+            <span class="sl-moon"></span>
+            <span class="sl-island a"></span>
+            <span class="sl-island b"></span>
+            <span class="sl-runner"></span>
           </div>
-          <div class="banner-pill-title">STARLIGHT RUN</div>
+          <div class="sl-title">
+            <span class="sl-title-main">STARLIGHT</span>
+            <span class="sl-title-sub">RUN</span>
+          </div>
         </div>
       `
 

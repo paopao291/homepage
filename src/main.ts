@@ -434,16 +434,13 @@ function syncMenuCarousel(animate: boolean) {
   const pageCount = getMenuPageCount()
   menuPage = Math.max(0, Math.min(pageCount - 1, menuPage))
 
-  // Stable sizing on every page — width must not jump on page change (that killed the slide feel).
-  // Ratios from Wii Menu ref + HTML recreation assets (1280×720 / 280×140 tiles / 120 arrows):
-  // page-1 left margin ≈12% without peek; with a thin 見切れ we use ~7% + ~16% peek strip.
-  const edgeInset = Math.round(
-    Math.min(96, Math.max(56, board.clientWidth * 0.07)),
+  // Symmetric centering: the active page's full columns sit dead-center in the viewport,
+  // with equal left/right side margins so adjacent pages peek symmetrically from both edges.
+  const sideMargin = Math.round(
+    Math.min(116, Math.max(56, board.clientWidth * 0.085)),
   )
-  const peekFraction = 0.16
-  const avail = Math.max(0, board.clientWidth - edgeInset)
-  const colWidth =
-    (avail - (colsPerPage - 1 + peekFraction) * gap) / (colsPerPage + peekFraction)
+  const pageWidth = Math.max(0, board.clientWidth - sideMargin * 2)
+  const colWidth = (pageWidth - Math.max(0, colsPerPage - 1) * gap) / colsPerPage
 
   rail.style.transition = animate ? '' : 'none'
   rail.querySelectorAll<HTMLElement>('.channel-col').forEach((colEl) => {
@@ -454,11 +451,10 @@ function syncMenuCarousel(animate: boolean) {
   const stride = colWidth + gap
   const totalCols = Math.max(1, menuTotalCols)
   const railWidth = totalCols * colWidth + Math.max(0, totalCols - 1) * gap
-  // Page snap target: page-0 first column sits at edgeInset
-  const pageX = edgeInset - menuPage * colsPerPage * stride
-  // Last page: clamp so the rail’s right edge keeps inset — left shows previous peek, no flush stick
-  const maxX = edgeInset
-  const minX = Math.min(maxX, board.clientWidth - edgeInset - railWidth)
+  // Center the active page's columns between left sideMargin and right sideMargin
+  const pageX = sideMargin - menuPage * colsPerPage * stride
+  const maxX = sideMargin
+  const minX = Math.min(maxX, board.clientWidth - sideMargin - railWidth)
   const x = Math.max(minX, Math.min(maxX, pageX))
   rail.style.transform = `translate3d(${x}px, 0, 0)`
   if (!animate) {
