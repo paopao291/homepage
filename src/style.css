@@ -1474,24 +1474,18 @@ html.has-custom-mouse-cursor.is-grabbing * {
   transition: opacity 0.1s ease-in 0.34s;
 }
 
-/* Keep ribbon row height for every channel so stage-arrow Y stays aligned with Disc */
-.channel-crt-frame.is-disc-view,
-.channel-crt-frame.is-game-view {
+/* Disc keeps the cyan ribbon row; games/camera fill the CRT to the top edge */
+.channel-crt-frame.is-disc-view {
   grid-template-rows: auto 1fr auto;
 }
 
-/* Non-Disc: invisible spacer only (no cyan header chrome) */
-.channel-crt-frame.is-game-view .channel-top-ribbon {
-  visibility: hidden;
-  pointer-events: none;
-  background: transparent;
+.channel-crt-frame.is-game-view {
+  grid-template-rows: 1fr auto;
 }
 
-.channel-crt-frame.is-game-view .channel-top-ribbon[hidden] {
-  /* Keep the grid row even when the hidden attribute is set */
-  display: block !important;
-  visibility: hidden;
-  pointer-events: none;
+/* Non-Disc: no invisible spacer — banners should full-bleed under the pillow clip */
+.channel-crt-frame.is-game-view .channel-top-ribbon {
+  display: none !important;
 }
 
 .channel-stage.is-fullbleed {
