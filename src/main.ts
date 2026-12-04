@@ -1,7 +1,6 @@
 import './style.css'
 import { pages, type Channel } from './data'
 import {
-  crtFrameMaskSvg,
   mailOrbSvg,
   renderChannelBanner,
   renderChannelHeroVisual,
@@ -236,7 +235,7 @@ function renderChannelPreview(channel: Channel): string {
   const enterClass = animateChannelEnter ? ' is-entering' : ''
 
   return `
-    <div class="channel-view is-open${enterClass}" data-channel-view>
+    <div class="channel-view is-open" data-channel-view>
       <div class="channel-crt-frame ${isDisc ? 'is-disc-view' : 'is-game-view'}${isCamera ? ' is-camera-view' : ''}${webcamCarry ? ' is-webcam-carry' : ''}${enterClass}" role="dialog" aria-modal="true" aria-label="${channel.title}" style="--accent:${channel.accent};${zoomVars}">
         <header
           class="channel-top-ribbon${isDisc ? '' : ' is-spacer'}"
@@ -309,7 +308,6 @@ function renderChannelPreview(channel: Channel): string {
           </button>
         </footer>
       </div>
-      ${crtFrameMaskSvg}
     </div>
   `
 }
@@ -797,7 +795,6 @@ function openChannel(channel: Channel) {
   syncWebcamSlot()
 
   channelEnterTimer = window.setTimeout(() => {
-    app.querySelector('.channel-view.is-entering')?.classList.remove('is-entering')
     app.querySelector('.channel-crt-frame.is-entering')?.classList.remove('is-entering')
   }, CHANNEL_ENTER_CLEANUP_MS)
 }
@@ -982,7 +979,6 @@ function closeDetail() {
   window.clearTimeout(channelSwitchTimer)
   channelSwitching = false
 
-  const channelView = app.querySelector<HTMLElement>('[data-channel-view]')
   const frame = app.querySelector<HTMLElement>('.channel-crt-frame')
   const scene = app.querySelector<HTMLElement>('[data-menu-scene]')
   const targetOrigin = lastChannelOrigin ?? measureChannelOrigin(activeChannel.id)
@@ -1004,8 +1000,6 @@ function closeDetail() {
   frame.style.setProperty('--zoom-sy', targetOrigin.sy.toFixed(4))
   frame.classList.remove('is-entering')
   frame.classList.add('is-closing')
-  channelView?.classList.remove('is-entering')
-  channelView?.classList.add('is-closing')
 
   if (scene) {
     scene.style.setProperty('--menu-origin-x', `${targetOrigin.originX.toFixed(1)}px`)

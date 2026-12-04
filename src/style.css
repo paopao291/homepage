@@ -1416,12 +1416,12 @@ html.has-custom-mouse-cursor.is-grabbing * {
   display: grid;
   grid-template-rows: auto 1fr auto;
   background: #fff;
+  clip-path: url(#wiiChannelClip);
   transform-origin: center center;
   will-change: transform, opacity;
 }
 
 .channel-crt-frame.is-entering {
-  clip-path: url(#wiiTileClip);
   animation: crtTileZoomIn 0.45s cubic-bezier(0.52, 0, 0.22, 1) both;
 }
 
@@ -1450,7 +1450,6 @@ html.has-custom-mouse-cursor.is-grabbing * {
 /* Closing: reverse zoom back into the originating tile */
 .channel-crt-frame.is-closing {
   pointer-events: none;
-  clip-path: url(#wiiTileClip);
   animation: crtTileZoomOut 0.38s cubic-bezier(0.32, 0, 0.2, 1) forwards;
 }
 
@@ -1569,26 +1568,6 @@ html.has-custom-mouse-cursor.is-grabbing * {
 
 .stage-fullbleed .pol-art {
   font-size: clamp(1.6rem, 3.2vw, 2.4rem);
-}
-
-/* Fixed viewport CRT bezel mask — fades in smoothly alongside the menu darken */
-.crt-mask-overlay {
-  position: fixed;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  z-index: 35;
-  pointer-events: none;
-  display: block;
-}
-
-.channel-view.is-entering .crt-mask-overlay {
-  animation: stageRevealIn 0.04s linear 0.23s both;
-}
-
-.channel-view.is-closing .crt-mask-overlay {
-  opacity: 0;
-  transition: opacity 0.05s ease-out;
 }
 
 /* Top Curved Cyan Ribbon Header */

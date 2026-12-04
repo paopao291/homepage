@@ -83,30 +83,64 @@ const TILE_CURVE_SEGMENTS: Array<[number, number, number, number, number, number
   [0.115, 0.011, 0.26, 0.008, 0.5, 0.008],
 ]
 
-function buildTilePath(scaleX: number, scaleY: number): string {
+/**
+ * Authentic 16:9 Wii Channel Border aperture traced directly from the original
+ * Wii Channel Border sprite (normalized 0..1 for objectBoundingBox clipPath).
+ */
+const CHANNEL_CURVE_SEGMENTS: Array<[number, number, number, number, number, number]> = [
+  // Top-right quadrant
+  [0.7125, 0.0133, 0.85625, 0.0167, 0.92, 0.0244],
+  [0.96125, 0.03, 0.97875, 0.0711, 0.9825, 0.1833],
+  [0.985, 0.2833, 0.9856, 0.3944, 0.9856, 0.5],
+  // Bottom-right quadrant
+  [0.9856, 0.6056, 0.985, 0.7167, 0.9825, 0.8167],
+  [0.97875, 0.9289, 0.96125, 0.97, 0.92, 0.9756],
+  [0.85625, 0.9833, 0.7125, 0.9867, 0.5, 0.9867],
+  // Bottom-left quadrant
+  [0.2875, 0.9867, 0.14375, 0.9833, 0.08, 0.9756],
+  [0.03875, 0.97, 0.02125, 0.9289, 0.0175, 0.8167],
+  [0.015, 0.7167, 0.0144, 0.6056, 0.0144, 0.5],
+  // Top-left quadrant
+  [0.0144, 0.3944, 0.015, 0.2833, 0.0175, 0.1833],
+  [0.02125, 0.0711, 0.03875, 0.03, 0.08, 0.0244],
+  [0.14375, 0.0167, 0.2875, 0.0133, 0.5, 0.0133],
+]
+
+function buildNormalizedPath(
+  startY: number,
+  segments: Array<[number, number, number, number, number, number]>,
+  scaleX: number,
+  scaleY: number,
+): string {
   const fmt = (n: number) => Number(n.toFixed(4))
-  const start = `M ${fmt(0.5 * scaleX)},${fmt(0.008 * scaleY)}`
-  const curves = TILE_CURVE_SEGMENTS.map(
-    ([x1, y1, x2, y2, x, y]) =>
-      `C ${fmt(x1 * scaleX)},${fmt(y1 * scaleY)} ${fmt(x2 * scaleX)},${fmt(y2 * scaleY)} ${fmt(x * scaleX)},${fmt(y * scaleY)}`,
-  ).join(' ')
+  const start = `M ${fmt(0.5 * scaleX)},${fmt(startY * scaleY)}`
+  const curves = segments
+    .map(
+      ([x1, y1, x2, y2, x, y]) =>
+        `C ${fmt(x1 * scaleX)},${fmt(y1 * scaleY)} ${fmt(x2 * scaleX)},${fmt(y2 * scaleY)} ${fmt(x * scaleX)},${fmt(y * scaleY)}`,
+    )
+    .join(' ')
   return `${start} ${curves} Z`
 }
 
-const TILE_CLIP_D = buildTilePath(1, 1)
+const TILE_CLIP_D = buildNormalizedPath(0.008, TILE_CURVE_SEGMENTS, 1, 1)
+const CHANNEL_CLIP_D = buildNormalizedPath(0.0133, CHANNEL_CURVE_SEGMENTS, 1, 1)
 
-/** Global hidden SVG defs providing the CRT pillow clipPath */
+/** Global hidden SVG defs providing the Wii tile & channel CRT pillow clipPaths */
 export const wiiTileDefsSvg = `
   <svg class="svg-defs" width="0" height="0" aria-hidden="true">
     <defs>
       <clipPath id="wiiTileClip" clipPathUnits="objectBoundingBox">
         <path d="${TILE_CLIP_D}" />
       </clipPath>
+      <clipPath id="wiiChannelClip" clipPathUnits="objectBoundingBox">
+        <path d="${CHANNEL_CLIP_D}" />
+      </clipPath>
     </defs>
   </svg>
 `
 
-const TILE_FRAME_D = buildTilePath(280, 189)
+const TILE_FRAME_D = buildNormalizedPath(0.008, TILE_CURVE_SEGMENTS, 280, 189)
 
 /**
  * Crisp vector CRT pillow rim matching the Wii Menu reference (transparent corners, subtle silver border).
@@ -124,48 +158,6 @@ export const wiiTileFrameSvg = `
       fill="none"
       stroke="#a8b1b8"
       stroke-width="1.8"
-    />
-  </svg>
-`
-
-/**
- * Authentic 16:9 Wii Channel Border mask traced directly from the original Wii
- * Channel Border sprite (subtle 4-edge black bezel with smooth rounded CRT corners).
- */
-const CRT_APERTURE_D = `
-  M 800,12
-  C 1140,12 1370,15 1472,22
-  C 1538,27 1566,64 1572,165
-  C 1576,255 1577,355 1577,450
-  C 1577,545 1576,645 1572,735
-  C 1566,836 1538,873 1472,878
-  C 1370,885 1140,888 800,888
-  C 460,888 230,885 128,878
-  C 62,873 34,836 28,735
-  C 24,645 23,545 23,450
-  C 23,355 24,255 28,165
-  C 34,64 62,27 128,22
-  C 230,15 460,12 800,12 Z
-`
-
-export const crtFrameMaskSvg = `
-  <svg class="crt-mask-overlay" viewBox="0 0 1600 900" preserveAspectRatio="none" aria-hidden="true">
-    <defs>
-      <filter id="crtRimFeather" x="-2%" y="-2%" width="104%" height="104%">
-        <feGaussianBlur stdDeviation="1.5" />
-      </filter>
-    </defs>
-    <path
-      fill="none"
-      stroke="rgba(0,0,0,0.28)"
-      stroke-width="4"
-      filter="url(#crtRimFeather)"
-      d="${CRT_APERTURE_D}"
-    />
-    <path
-      fill="#000000"
-      fill-rule="evenodd"
-      d="M -8,-8 H 1608 V 908 H -8 Z ${CRT_APERTURE_D}"
     />
   </svg>
 `
