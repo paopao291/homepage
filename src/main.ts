@@ -48,9 +48,26 @@ let openDialog: DialogKind = null
 let hoveredId: string | null = null
 let channelSwitching = false
 let channelSwitchTimer = 0
+let channelClosing = false
+let channelCloseTimer = 0
+let channelEnterTimer = 0
+let animateChannelEnter = false
 let menuPage = 0
 let menuColsPerPage = 4
 let menuTotalCols = 0
+
+type ChannelTransitionOrigin = {
+  dx: number
+  dy: number
+  sx: number
+  sy: number
+  originX: number
+  originY: number
+}
+
+let lastChannelOrigin: ChannelTransitionOrigin | null = null
+const CHANNEL_ENTER_CLEANUP_MS = 650
+const CHANNEL_CLOSE_DURATION_MS = 380
 
 const MENU_ROWS = 3
 
@@ -211,10 +228,15 @@ function renderChannelPreview(channel: Channel): string {
   const startLabel = isCamera ? (handOn ? 'Stop' : handLoading ? '…' : 'Start') : 'Start'
   /* Avoid opacity fade over a live webcam (reads as a black cut before the CRT lands). */
   const webcamCarry = hasWebcamStream()
+  const origin = lastChannelOrigin
+  const zoomVars = origin
+    ? `--zoom-dx:${origin.dx.toFixed(1)}px;--zoom-dy:${origin.dy.toFixed(1)}px;--zoom-sx:${origin.sx.toFixed(4)};--zoom-sy:${origin.sy.toFixed(4)};`
+    : ''
+  const enterClass = animateChannelEnter ? ' is-entering' : ''
 
   return `
     <div class="channel-view is-open" data-channel-view>
-      <div class="channel-crt-frame ${isDisc ? 'is-disc-view' : 'is-game-view'}${isCamera ? ' is-camera-view' : ''}${webcamCarry ? ' is-webcam-carry' : ''}" role="dialog" aria-modal="true" aria-label="${channel.title}" style="--accent:${channel.accent}">
+      <div class="channel-crt-frame ${isDisc ? 'is-disc-view' : 'is-game-view'}${isCamera ? ' is-camera-view' : ''}${webcamCarry ? ' is-webcam-carry' : ''}${enterClass}" role="dialog" aria-modal="true" aria-label="${channel.title}" style="--accent:${channel.accent};${zoomVars}">
         <header
           class="channel-top-ribbon${isDisc ? '' : ' is-spacer'}"
           data-channel-ribbon
@@ -544,31 +566,32 @@ function renderMenu(): string {
   return `
     <section class="screen menu is-visible" data-view="menu">
       ${wiiTileDefsSvg}
-      <main class="stage">
-        <button
-          class="page-arrow is-prev"
-          type="button"
-          data-action="prev-page"
-          aria-label="Previous Page"
-          ${canPrev ? '' : 'disabled'}
-        >
-          ${renderWiiArrow('prev')}
-        </button>
-        <div class="channel-board" data-channel-board>
-          <div class="channel-rail" data-channel-rail></div>
-        </div>
-        <button
-          class="page-arrow is-next"
-          type="button"
-          data-action="next-page"
-          aria-label="Next Page"
-          ${canNext ? '' : 'disabled'}
-        >
-          ${renderWiiArrow('next')}
-        </button>
-      </main>
+      <div class="menu-scene${activeChannel && !channelClosing ? ' is-channel-open' : ''}" data-menu-scene>
+        <main class="stage">
+          <button
+            class="page-arrow is-prev"
+            type="button"
+            data-action="prev-page"
+            aria-label="Previous Page"
+            ${canPrev ? '' : 'disabled'}
+          >
+            ${renderWiiArrow('prev')}
+          </button>
+          <div class="channel-board" data-channel-board>
+            <div class="channel-rail" data-channel-rail></div>
+          </div>
+          <button
+            class="page-arrow is-next"
+            type="button"
+            data-action="next-page"
+            aria-label="Next Page"
+            ${canNext ? '' : 'disabled'}
+          >
+            ${renderWiiArrow('next')}
+          </button>
+        </main>
 
-      <footer class="wii-footer">
+        <footer class="wii-footer">
         <svg class="footer-wave-svg" viewBox="0 0 1200 200" preserveAspectRatio="none" aria-hidden="true">
           <defs>
             <linearGradient id="footerMetal" x1="0" y1="0" x2="0" y2="1">
@@ -639,6 +662,7 @@ function renderMenu(): string {
           </div>
         </div>
       </footer>
+      </div>
 
       <div data-overlay-root>
         ${activeChannel ? renderChannelPreview(activeChannel) : ''}
@@ -690,14 +714,83 @@ function findChannel(id: string): Channel | undefined {
   return undefined
 }
 
+function measureChannelOrigin(
+  channelId: string,
+  fallback?: ChannelTransitionOrigin | null,
+): ChannelTransitionOrigin {
+  const vw = Math.max(1, window.innerWidth)
+  const vh = Math.max(1, window.innerHeight)
+  const scene = app.querySelector<HTMLElement>('[data-menu-scene]')
+  const tile = app.querySelector<HTMLElement>(`[data-channel-id="${channelId}"]`)
+
+  // Only read live tile rect when the menu scene is not currently zoomed/scaled
+  if (tile && (!scene || !scene.classList.contains('is-channel-open'))) {
+    const rect = tile.getBoundingClientRect()
+    const visible =
+      rect.width > 16 &&
+      rect.height > 16 &&
+      rect.right > 0 &&
+      rect.left < vw &&
+      rect.bottom > 0 &&
+      rect.top < vh
+    if (visible) {
+      const originX = rect.left + rect.width / 2
+      const originY = rect.top + rect.height / 2
+      return {
+        dx: originX - vw / 2,
+        dy: originY - vh / 2,
+        sx: Math.max(0.12, Math.min(0.92, rect.width / vw)),
+        sy: Math.max(0.12, Math.min(0.92, rect.height / vh)),
+        originX,
+        originY,
+      }
+    }
+  }
+
+  if (fallback) return fallback
+
+  return {
+    dx: 0,
+    dy: 0,
+    sx: 0.24,
+    sy: 0.24,
+    originX: vw / 2,
+    originY: vh / 2,
+  }
+}
+
+function setMenuSceneZoom(open: boolean, origin: ChannelTransitionOrigin | null) {
+  const scene = app.querySelector<HTMLElement>('[data-menu-scene]')
+  if (!scene) return
+  if (origin) {
+    scene.style.setProperty('--menu-origin-x', `${origin.originX.toFixed(1)}px`)
+    scene.style.setProperty('--menu-origin-y', `${origin.originY.toFixed(1)}px`)
+  }
+  scene.classList.toggle('is-channel-open', open)
+}
+
 function openChannel(channel: Channel) {
   if (channel.kind === 'empty') return
+  window.clearTimeout(channelCloseTimer)
+  window.clearTimeout(channelEnterTimer)
+  channelClosing = false
   playChannelOpen()
+
+  const origin = measureChannelOrigin(channel.id)
+  lastChannelOrigin = origin
   activeChannel = channel
   channelStarted = false
   openDialog = null
+  animateChannelEnter = true
+
+  setMenuSceneZoom(true, origin)
   renderOverlays()
+  animateChannelEnter = false
   syncWebcamSlot()
+
+  channelEnterTimer = window.setTimeout(() => {
+    app.querySelector('.channel-crt-frame.is-entering')?.classList.remove('is-entering')
+  }, CHANNEL_ENTER_CLEANUP_MS)
 }
 
 function blurFocusedControl() {
@@ -872,11 +965,50 @@ function switchActiveChannel(delta: number) {
 }
 
 function closeDetail() {
+  if (!activeChannel || channelClosing) return
   playBack()
-  activeChannel = null
-  channelStarted = false
-  renderOverlays()
-  syncWebcamSlot()
+  channelClosing = true
+  window.clearTimeout(channelCloseTimer)
+  window.clearTimeout(channelEnterTimer)
+  window.clearTimeout(channelSwitchTimer)
+  channelSwitching = false
+
+  const frame = app.querySelector<HTMLElement>('.channel-crt-frame')
+  const scene = app.querySelector<HTMLElement>('[data-menu-scene]')
+  const targetOrigin = lastChannelOrigin ?? measureChannelOrigin(activeChannel.id)
+
+  if (!frame) {
+    setMenuSceneZoom(false, targetOrigin)
+    if (hasWebcamStream()) parkWebcamPreview()
+    activeChannel = null
+    channelStarted = false
+    channelClosing = false
+    renderOverlays()
+    syncWebcamSlot()
+    return
+  }
+
+  frame.style.setProperty('--zoom-dx', `${targetOrigin.dx.toFixed(1)}px`)
+  frame.style.setProperty('--zoom-dy', `${targetOrigin.dy.toFixed(1)}px`)
+  frame.style.setProperty('--zoom-sx', targetOrigin.sx.toFixed(4))
+  frame.style.setProperty('--zoom-sy', targetOrigin.sy.toFixed(4))
+  frame.classList.remove('is-entering')
+  frame.classList.add('is-closing')
+
+  if (scene) {
+    scene.style.setProperty('--menu-origin-x', `${targetOrigin.originX.toFixed(1)}px`)
+    scene.style.setProperty('--menu-origin-y', `${targetOrigin.originY.toFixed(1)}px`)
+    scene.classList.remove('is-channel-open')
+  }
+
+  channelCloseTimer = window.setTimeout(() => {
+    if (hasWebcamStream()) parkWebcamPreview()
+    activeChannel = null
+    channelStarted = false
+    channelClosing = false
+    renderOverlays()
+    syncWebcamSlot()
+  }, CHANNEL_CLOSE_DURATION_MS)
 }
 
 function enterMenu() {
