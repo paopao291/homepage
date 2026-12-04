@@ -2429,7 +2429,7 @@ html.is-grabbing * {
 }
 
 .channel.is-webcam-live .channel-screen {
-  background: #0b1520;
+  background: #000;
 }
 
 .channel.is-webcam-live .channel-screen::before,
@@ -2443,10 +2443,9 @@ html.is-grabbing * {
   z-index: 1;
 }
 
-.channel.is-webcam-live .channel-bezel {
-  box-shadow:
-    0 0 0 1px rgba(85, 195, 243, 0.55),
-    0 0 14px rgba(72, 198, 255, 0.35);
+/* Dark webcam makes the usual white tile highlight look like an extra frame — mute it */
+.channel.is-webcam-live .tile-frame-img path:first-of-type {
+  stroke: transparent;
 }
 
 .hand-pointer-cursor {
