@@ -19,6 +19,7 @@ type TrackedHand = {
   x: number
   y: number
   pinched: boolean
+  pinchCloseFrames: number
   hoveredKey: string | null
   visible: boolean
   missFrames: number
@@ -33,8 +34,12 @@ const WASM_URL = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@1.3.0/was
 const MAX_HANDS = 2
 const INDEX_TIP = 8
 const THUMB_TIP = 4
-const PINCH_CLOSE = 0.055
-const PINCH_OPEN = 0.085
+const INDEX_MCP = 5
+const PINKY_MCP = 17
+// Distances are fractions of the detected palm width.
+const PINCH_CLOSE = 0.30
+const PINCH_OPEN = 0.48
+const PINCH_CLOSE_FRAMES = 3
 /** Same hotspot as CSS `cursor: url('/cursors/pointer.png') 24 6` */
 const CURSOR_HOTSPOT_X = 24
 const CURSOR_HOTSPOT_Y = 6
@@ -111,6 +116,7 @@ function ensureDom() {
       x: window.innerWidth * (0.4 + slot * 0.2),
       y: window.innerHeight * 0.5,
       pinched: false,
+      pinchCloseFrames: 0,
       hoveredKey: null,
       visible: false,
       missFrames: 0,
@@ -194,23 +200,30 @@ function resetTracks() {
   for (const track of tracks) {
     track.visible = false
     track.pinched = false
+    track.pinchCloseFrames = 0
     track.hoveredKey = null
     track.missFrames = 0
     updateCursorVisual(track)
   }
 }
 
-type Detection = { x: number; y: number; tip: Landmark; thumb: Landmark }
+type Detection = { x: number; y: number; pinchRatio: number | null }
+
+function imageDistance(a: Landmark, b: Landmark, aspectRatio: number): number {
+  return Math.hypot((a.x - b.x) * aspectRatio, a.y - b.y)
+}
 
 function detectionsFromLandmarks(
   landmarks: Array<Array<Landmark>>,
+  aspectRatio: number,
 ): Detection[] {
   return landmarks.slice(0, MAX_HANDS).map((hand) => {
     const tip = hand[INDEX_TIP]!
     const thumb = hand[THUMB_TIP]!
+    const palmWidth = imageDistance(hand[INDEX_MCP]!, hand[PINKY_MCP]!, aspectRatio)
+    const pinchRatio = imageDistance(tip, thumb, aspectRatio) / palmWidth
     return {
-      tip,
-      thumb,
+      pinchRatio: Number.isFinite(pinchRatio) ? pinchRatio : null,
       x: (1 - tip.x) * window.innerWidth,
       y: tip.y * window.innerHeight,
     }
@@ -266,21 +279,26 @@ function applyDetection(track: TrackedHand, det: Detection) {
   }
   track.missFrames = 0
 
-  const dist = Math.hypot(det.tip.x - det.thumb.x, det.tip.y - det.thumb.y)
-  let nextPinched = track.pinched
-  if (!track.pinched && dist < PINCH_CLOSE) nextPinched = true
-  if (track.pinched && dist > PINCH_OPEN) nextPinched = false
-
-  if (nextPinched && !track.pinched) {
-    fireClick(track.x, track.y)
+  const { pinchRatio } = det
+  if (track.pinched) {
+    if (pinchRatio !== null && pinchRatio > PINCH_OPEN) track.pinched = false
+  } else if (pinchRatio !== null && pinchRatio < PINCH_CLOSE) {
+    track.pinchCloseFrames += 1
+    if (track.pinchCloseFrames >= PINCH_CLOSE_FRAMES) {
+      track.pinchCloseFrames = 0
+      track.pinched = true
+      fireClick(track.x, track.y)
+    }
+  } else {
+    track.pinchCloseFrames = 0
   }
-  track.pinched = nextPinched
 
   updateHover(track)
   updateCursorVisual(track)
 }
 
 function missTrack(track: TrackedHand) {
+  track.pinchCloseFrames = 0
   track.missFrames += 1
   if (track.missFrames > MISS_LIMIT) {
     track.visible = false
@@ -297,7 +315,8 @@ function processFrame() {
   if (videoEl.currentTime !== lastVideoTime && videoEl.readyState >= 2) {
     lastVideoTime = videoEl.currentTime
     const result = landmarker.detectForVideo(videoEl, now)
-    const detections = detectionsFromLandmarks(result.landmarks)
+    const aspectRatio = videoEl.videoWidth / videoEl.videoHeight
+    const detections = detectionsFromLandmarks(result.landmarks, aspectRatio)
     const matched = matchDetections(detections)
 
     matched.forEach((det, i) => {
