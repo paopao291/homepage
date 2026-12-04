@@ -257,6 +257,8 @@ function isDisabledControl(el: HTMLElement): boolean {
 function getActiveHitScope(): ParentNode {
   return (
     document.querySelector('.dialog-overlay.is-open') ??
+    // Prefer the CRT frame: .channel-view is display:contents (no box).
+    document.querySelector('.channel-crt-frame') ??
     document.querySelector('.channel-view.is-open') ??
     document
   )
@@ -276,9 +278,12 @@ function hitTestPadded(x: number, y: number): HTMLElement | null {
     const isDockPill =
       el.classList.contains('wii-pill-btn') && el.closest('.channel-dock') !== null
     const isPill = el.classList.contains('wii-pill-btn')
-    const padX = isDockPill ? 32 : isPill ? 24 : 18
-    const padTop = isDockPill ? 28 : isPill ? 20 : 18
-    const padBottom = isDockPill ? 44 : isPill ? 24 : 18
+    const isArrow =
+      el.classList.contains('stage-arrow') || el.classList.contains('page-arrow')
+    // Arrows are small side targets — give them a wider magnet than generic controls.
+    const padX = isDockPill ? 32 : isPill ? 24 : isArrow ? 36 : 18
+    const padTop = isDockPill ? 28 : isPill ? 20 : isArrow ? 32 : 18
+    const padBottom = isDockPill ? 44 : isPill ? 24 : isArrow ? 32 : 18
 
     if (
       x < rect.left - padX ||
