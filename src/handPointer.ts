@@ -52,7 +52,7 @@ const PINCH_RATIO_SMOOTHING = 0.45
 const PINCH_CLOSE_HOLD_MS = 65
 const PINCH_OPEN_HOLD_MS = 50
 const CLICK_COOLDOWN_MS = 260
-/** Hotspot for the 64px DOM cursors (P2/P3). CSS mouse cursor uses 32px / image-set. */
+/** Same hotspot as CSS `cursor: url('/cursors/pointer.png') 24 6` */
 const CURSOR_HOTSPOT_X = 24
 const CURSOR_HOTSPOT_Y = 6
 const SMOOTHING = 0.38
