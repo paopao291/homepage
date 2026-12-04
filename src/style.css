@@ -2437,10 +2437,10 @@ html.is-grabbing * {
   position: absolute;
   left: 0;
   top: 0;
-  width: 88px;
-  height: auto;
+  /* Match system cursor asset: pointer.png is 64×64 with hotspot 24,6 */
+  width: 64px;
+  height: 64px;
   opacity: 0;
-  filter: drop-shadow(0 3px 6px rgba(30, 50, 70, 0.4));
   transition: opacity 0.12s ease;
   will-change: transform;
 }
@@ -2449,35 +2449,10 @@ html.is-grabbing * {
   opacity: 1;
 }
 
-.hand-pointer-cursor.is-pinching {
-  width: 92px;
-}
-
-/* Grab PNG is cyan/white — tint toward each player color while pinching */
-.hand-pointer-cursor.is-p2.is-grab-tint {
-  filter:
-    hue-rotate(280deg) saturate(1.55)
-    drop-shadow(0 3px 6px rgba(30, 50, 70, 0.4));
-}
-
-.hand-pointer-cursor.is-p3.is-grab-tint {
-  filter:
-    hue-rotate(35deg) saturate(1.7)
-    drop-shadow(0 3px 6px rgba(30, 50, 70, 0.4));
-}
-
 @media (max-width: 640px) {
   .hand-pointer-preview {
     right: 0.65rem;
     bottom: 0.65rem;
     width: 104px;
-  }
-
-  .hand-pointer-cursor {
-    width: 72px;
-  }
-
-  .hand-pointer-cursor.is-pinching {
-    width: 76px;
   }
 }

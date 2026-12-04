@@ -35,15 +35,16 @@ const INDEX_TIP = 8
 const THUMB_TIP = 4
 const PINCH_CLOSE = 0.055
 const PINCH_OPEN = 0.085
-/** Hotspot for ~88px Wii hand art (scaled from 24,6 @ ~48px) */
-const CURSOR_HOTSPOT_X = 44
-const CURSOR_HOTSPOT_Y = 11
+/** Same hotspot as CSS `cursor: url('/cursors/pointer.png') 24 6` */
+const CURSOR_HOTSPOT_X = 24
+const CURSOR_HOTSPOT_Y = 6
 const SMOOTHING = 0.38
 const MATCH_MAX_DIST = 280
 const MISS_LIMIT = 12
 
-const PLAYER_CURSOR = ['/cursors/pointer-p2.svg', '/cursors/pointer-p3.svg'] as const
-const PLAYER_GRAB = ['/cursors/pointer-grab.png', '/cursors/pointer-grab.png'] as const
+/** Official PrimmR Wii pointers: P2 red / P3 green (mouse stays P1) */
+const PLAYER_CURSOR = ['/cursors/pointer-p2.png', '/cursors/pointer-p3.png'] as const
+const PLAYER_GRAB = ['/cursors/pointer-grab-p2.png', '/cursors/pointer-grab-p3.png'] as const
 
 const INTERACTIVE_SEL =
   '[data-channel-id], [data-action], [data-jump-channel], .wii-orb-btn, .sd-card-btn, .wii-pill-btn, .page-arrow, .stage-arrow, .sd-chip, .warning-skip, a'
@@ -186,7 +187,6 @@ function updateCursorVisual(track: TrackedHand) {
   el.src = pinched ? PLAYER_GRAB[slot] : PLAYER_CURSOR[slot]
   el.classList.toggle('is-pinching', pinched)
   el.classList.toggle('is-visible', visible)
-  el.classList.toggle('is-grab-tint', pinched)
   el.style.transform = `translate3d(${x - CURSOR_HOTSPOT_X}px, ${y - CURSOR_HOTSPOT_Y}px, 0)`
 }
 
