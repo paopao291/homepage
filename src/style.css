@@ -1430,10 +1430,6 @@ html.has-custom-mouse-cursor.is-grabbing * {
 }
 
 /* Staggered reveal after the CRT frame lands (matches real Wii Menu) */
-.channel-crt-frame.is-entering .crt-mask-overlay {
-  animation: stageRevealIn 0.14s ease-out 0.34s both;
-}
-
 .channel-crt-frame.is-entering:not(.is-webcam-carry) .stage-panel {
   animation: stageRevealIn 0.24s ease-out 0.28s both;
 }
@@ -1458,11 +1454,6 @@ html.has-custom-mouse-cursor.is-grabbing * {
 
 .channel-crt-frame.is-closing.is-webcam-carry {
   animation: crtTileZoomOutOpaque 0.38s cubic-bezier(0.32, 0, 0.2, 1) forwards;
-}
-
-.channel-crt-frame.is-closing .crt-mask-overlay {
-  opacity: 0;
-  transition: opacity 0.06s ease-out;
 }
 
 .channel-crt-frame.is-closing .channel-top-ribbon {
@@ -1578,14 +1569,24 @@ html.has-custom-mouse-cursor.is-grabbing * {
   font-size: clamp(1.6rem, 3.2vw, 2.4rem);
 }
 
+/* Fixed viewport CRT bezel mask — fades in smoothly alongside the menu darken */
 .crt-mask-overlay {
-  position: absolute;
+  position: fixed;
   inset: 0;
   width: 100%;
   height: 100%;
-  z-index: 20;
+  z-index: 35;
   pointer-events: none;
   display: block;
+}
+
+.channel-view.is-entering .crt-mask-overlay {
+  animation: stageRevealIn 0.28s ease-out both;
+}
+
+.channel-view.is-closing .crt-mask-overlay {
+  opacity: 0;
+  transition: opacity 0.24s ease-out;
 }
 
 /* Top Curved Cyan Ribbon Header */
@@ -2373,7 +2374,7 @@ html.has-custom-mouse-cursor.is-grabbing * {
   100% {
     opacity: 1;
     transform: translate3d(0, 0, 0) scale(1, 1);
-    border-radius: 36px;
+    border-radius: 0px;
   }
 }
 
@@ -2385,7 +2386,7 @@ html.has-custom-mouse-cursor.is-grabbing * {
   }
   100% {
     transform: translate3d(0, 0, 0) scale(1, 1);
-    border-radius: 36px;
+    border-radius: 0px;
   }
 }
 
@@ -2393,7 +2394,7 @@ html.has-custom-mouse-cursor.is-grabbing * {
   0% {
     opacity: 1;
     transform: translate3d(0, 0, 0) scale(1, 1);
-    border-radius: 36px;
+    border-radius: 0px;
   }
   74% {
     opacity: 0.94;
@@ -2409,7 +2410,7 @@ html.has-custom-mouse-cursor.is-grabbing * {
 @keyframes crtTileZoomOutOpaque {
   0% {
     transform: translate3d(0, 0, 0) scale(1, 1);
-    border-radius: 36px;
+    border-radius: 0px;
   }
   100% {
     transform: translate3d(var(--zoom-dx, 0px), var(--zoom-dy, 0px), 0)

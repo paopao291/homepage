@@ -129,37 +129,36 @@ export const wiiTileFrameSvg = `
 `
 
 /**
- * Authentic 16:9 Wii Channel Preview CRT barrel-curved black bezel mask.
- * All 4 edges bow gently outward and sweep smoothly into deep organic CRT corners,
- * with a soft feathered inner rim shadow matching real Wii hardware output.
+ * Authentic 16:9 Wii Channel Border mask traced directly from the original Wii
+ * Channel Border sprite (subtle 4-edge black bezel with smooth rounded CRT corners).
  */
 const CRT_APERTURE_D = `
-  M 800,6
-  C 1200,6 1468,10 1534,26
-  C 1572,36 1586,78 1591,158
-  C 1595,240 1596,345 1596,450
-  C 1596,555 1595,660 1591,742
-  C 1586,822 1572,864 1534,874
-  C 1468,890 1200,894 800,894
-  C 400,894 132,890 66,874
-  C 28,864 14,822 9,742
-  C 5,660 4,555 4,450
-  C 4,345 5,240 9,158
-  C 14,78 28,36 66,26
-  C 132,10 400,6 800,6 Z
+  M 800,12
+  C 1140,12 1370,15 1472,22
+  C 1538,27 1566,64 1572,165
+  C 1576,255 1577,355 1577,450
+  C 1577,545 1576,645 1572,735
+  C 1566,836 1538,873 1472,878
+  C 1370,885 1140,888 800,888
+  C 460,888 230,885 128,878
+  C 62,873 34,836 28,735
+  C 24,645 23,545 23,450
+  C 23,355 24,255 28,165
+  C 34,64 62,27 128,22
+  C 230,15 460,12 800,12 Z
 `
 
 export const crtFrameMaskSvg = `
   <svg class="crt-mask-overlay" viewBox="0 0 1600 900" preserveAspectRatio="none" aria-hidden="true">
     <defs>
-      <filter id="crtRimFeather" x="-4%" y="-4%" width="108%" height="108%">
-        <feGaussianBlur stdDeviation="4.5" />
+      <filter id="crtRimFeather" x="-2%" y="-2%" width="104%" height="104%">
+        <feGaussianBlur stdDeviation="1.5" />
       </filter>
     </defs>
     <path
       fill="none"
-      stroke="rgba(0,0,0,0.42)"
-      stroke-width="11"
+      stroke="rgba(0,0,0,0.28)"
+      stroke-width="4"
       filter="url(#crtRimFeather)"
       d="${CRT_APERTURE_D}"
     />
@@ -167,12 +166,6 @@ export const crtFrameMaskSvg = `
       fill="#000000"
       fill-rule="evenodd"
       d="M -8,-8 H 1608 V 908 H -8 Z ${CRT_APERTURE_D}"
-    />
-    <path
-      fill="none"
-      stroke="rgba(0,0,0,0.75)"
-      stroke-width="2.5"
-      d="${CRT_APERTURE_D}"
     />
   </svg>
 `
