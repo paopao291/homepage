@@ -27,6 +27,7 @@ type TrackedHand = {
   lastClickMs: number
   hoveredKey: string | null
   visible: boolean
+  seenSinceMs: number | null
   lastSeenMs: number
   el: HTMLImageElement
 }
@@ -55,8 +56,9 @@ const CURSOR_HOTSPOT_X = 24
 const CURSOR_HOTSPOT_Y = 6
 const SMOOTHING = 0.38
 const SMOOTHING_PINCHING = 0.14
-const MATCH_MAX_DIST = 280
-const LOST_GRACE_MS = 350
+const SPAWN_HOLD_MS = 80
+const LOST_GRACE_IDLE_MS = 120
+const LOST_GRACE_PINCH_MS = 350
 
 /** Official PrimmR Wii pointers: P2 red / P3 green (mouse stays P1) */
 const PLAYER_CURSOR = ['/cursors/pointer-p2.png', '/cursors/pointer-p3.png'] as const
@@ -162,6 +164,7 @@ function ensureDom() {
       lastClickMs: 0,
       hoveredKey: null,
       visible: false,
+      seenSinceMs: null,
       lastSeenMs: 0,
       el,
     }
@@ -244,6 +247,7 @@ function updateCursorVisual(track: TrackedHand) {
 function resetTracks() {
   for (const track of tracks) {
     track.visible = false
+    track.seenSinceMs = null
     track.pinched = false
     track.smoothPinchRatio = null
     track.pinchCloseSinceMs = null
@@ -281,18 +285,46 @@ function detectionsFromLandmarks(
   })
 }
 
-/** Greedy nearest-neighbor match so P2/P3 colors stay stable across frames */
+/** Keep P2/P3 slots stable without dropping fast-moving hands to a second slot */
 function matchDetections(detections: Detection[]): Array<Detection | null> {
   const assigned: Array<Detection | null> = [null, null]
-  const used = new Set<number>()
-  const visibleTracks = tracks
-    .map((t, i) => ({ t, i }))
-    .filter(({ t }) => t.visible)
-    .sort((a, b) => a.i - b.i)
+  if (detections.length === 0) return assigned
 
-  for (const { t, i } of visibleTracks) {
+  const activeIndices = tracks
+    .map((t, i) => (t.visible || t.seenSinceMs !== null ? i : -1))
+    .filter((i) => i >= 0)
+
+  // Single active track + single detection: always keep the same slot regardless of speed.
+  if (activeIndices.length === 1 && detections.length === 1) {
+    assigned[activeIndices[0]!] = detections[0]!
+    return assigned
+  }
+
+  // Two active tracks + two detections: optimal minimum-distance pairing.
+  if (activeIndices.length === 2 && detections.length === 2) {
+    const t0 = tracks[0]!
+    const t1 = tracks[1]!
+    const d0 = detections[0]!
+    const d1 = detections[1]!
+    const direct =
+      Math.hypot(d0.x - t0.x, d0.y - t0.y) + Math.hypot(d1.x - t1.x, d1.y - t1.y)
+    const swapped =
+      Math.hypot(d1.x - t0.x, d1.y - t0.y) + Math.hypot(d0.x - t1.x, d0.y - t1.y)
+    if (direct <= swapped) {
+      assigned[0] = d0
+      assigned[1] = d1
+    } else {
+      assigned[0] = d1
+      assigned[1] = d0
+    }
+    return assigned
+  }
+
+  const used = new Set<number>()
+  for (const i of activeIndices) {
+    const t = tracks[i]!
     let best = -1
-    let bestDist = MATCH_MAX_DIST
+    let bestDist = Infinity
     detections.forEach((det, di) => {
       if (used.has(di)) return
       const dist = Math.hypot(det.x - t.x, det.y - t.y)
@@ -329,20 +361,32 @@ function applyDetection(track: TrackedHand, det: Detection, now: number) {
           (pinchRatio - track.smoothPinchRatio) * PINCH_RATIO_SMOOTHING
   }
 
-  const ratio = track.smoothPinchRatio
-  const isNearPinch = track.pinched || (ratio !== null && ratio < PINCH_OPEN)
+  track.lastSeenMs = now
 
+  // Require brief continuous presence before showing a newly detected hand to filter motion-blur ghosts.
   if (!track.visible) {
     track.x = det.x
     track.y = det.y
+    if (track.seenSinceMs === null) {
+      track.seenSinceMs = now
+      updateCursorVisual(track)
+      return
+    }
+    if (now - track.seenSinceMs < SPAWN_HOLD_MS) {
+      updateCursorVisual(track)
+      return
+    }
     track.visible = true
   } else {
+    const ratio = track.smoothPinchRatio
+    const isNearPinch = track.pinched || (ratio !== null && ratio < PINCH_OPEN)
     // Damp cursor movement while closing/holding a pinch so index dip doesn't miss targets.
     const alpha = isNearPinch ? SMOOTHING_PINCHING : SMOOTHING
     track.x += (det.x - track.x) * alpha
     track.y += (det.y - track.y) * alpha
   }
-  track.lastSeenMs = now
+
+  const ratio = track.smoothPinchRatio
 
   if (track.pinched) {
     track.pinchCloseSinceMs = null
@@ -381,8 +425,15 @@ function applyDetection(track: TrackedHand, det: Detection, now: number) {
 function missTrack(track: TrackedHand, now: number) {
   track.pinchCloseSinceMs = null
   track.pinchOpenSinceMs = null
-  if (track.visible && now - track.lastSeenMs > LOST_GRACE_MS) {
+  if (!track.visible) {
+    track.seenSinceMs = null
+    track.smoothPinchRatio = null
+    return
+  }
+  const graceMs = track.pinched ? LOST_GRACE_PINCH_MS : LOST_GRACE_IDLE_MS
+  if (now - track.lastSeenMs > graceMs) {
     track.visible = false
+    track.seenSinceMs = null
     track.pinched = false
     track.smoothPinchRatio = null
     track.hoveredKey = null
