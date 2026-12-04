@@ -2083,7 +2083,7 @@ html.is-grabbing * {
   appearance: none;
   min-width: min(40vw, clamp(14rem, 30vw, 27rem));
   height: clamp(4.7rem, 13vh, 7rem);
-  padding: 0 2.6rem;
+  padding: 0 2rem;
   border-radius: 999px;
   border: 2.8px solid #48b8eb;
   background:
@@ -2098,9 +2098,10 @@ html.is-grabbing * {
     );
   color: #32373c;
   font-family: var(--font-en);
-  font-size: clamp(1.45rem, min(2.9vw, 4.6vh), 2.35rem);
+  font-size: clamp(1.85rem, min(4.2vw, 5.8vh), 3.1rem);
   font-weight: 500;
   letter-spacing: 0.01em;
+  white-space: nowrap;
   box-shadow:
     0 4px 10px rgba(45, 62, 76, 0.2),
     0 0 0 1px rgba(255, 255, 255, 0.6),
