@@ -358,6 +358,18 @@ export function renderChannelBanner(id: string): string {
         </div>
       `
 
+    case 'camera':
+      return `
+        <div class="banner banner-camera">
+          <div class="cam-lens" aria-hidden="true">
+            <span class="cam-ring"></span>
+            <span class="cam-core"></span>
+          </div>
+          <div class="cam-title">CAMERA</div>
+          <div class="cam-sub">Finger Pointer</div>
+        </div>
+      `
+
     default:
       return `<div class="banner banner-default"></div>`
   }

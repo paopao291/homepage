@@ -2408,10 +2408,59 @@ html.is-grabbing * {
 }
 
 /* ==========================================================================
-   Finger Pointer (MediaPipe)
+   Camera Channel + Finger Pointer (MediaPipe)
    Mouse = P1 blue. Hands = P2 red / P3 green.
-   Webcam lives inside empty channel slot e1 while active.
    ========================================================================== */
+.banner-camera {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 0.35rem;
+  background:
+    radial-gradient(circle at 50% 42%, #3a4650 0%, #1b2228 58%, #12171c 100%);
+}
+
+.cam-lens {
+  position: relative;
+  width: 3.1rem;
+  height: 3.1rem;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #6a7680, #243039 70%);
+  box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.18);
+}
+
+.cam-ring {
+  position: absolute;
+  inset: 0.35rem;
+  border-radius: 50%;
+  border: 2px solid rgba(120, 210, 245, 0.55);
+}
+
+.cam-core {
+  position: absolute;
+  inset: 0.95rem;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #7fd0f5, #1d8ec0 55%, #0c3d55 100%);
+}
+
+.cam-title {
+  font-family: var(--font-en);
+  font-weight: 800;
+  font-size: 0.78rem;
+  letter-spacing: 0.08em;
+  color: #e8f4fb;
+}
+
+.cam-sub {
+  font-family: var(--font-en);
+  font-weight: 600;
+  font-size: 0.58rem;
+  letter-spacing: 0.04em;
+  color: rgba(190, 214, 226, 0.85);
+}
+
 .hand-pointer-root {
   position: fixed;
   inset: 0;
@@ -2441,9 +2490,9 @@ html.is-grabbing * {
   background: #000;
 }
 
-.channel.is-webcam-live .channel-screen::before,
-.channel.is-webcam-live .channel-screen::after {
-  display: none;
+.channel.is-webcam-live .channel-screen .banner-camera,
+.channel.is-webcam-live .channel-screen .channel-gloss {
+  opacity: 0;
 }
 
 .channel.is-webcam-live .hand-pointer-video {
@@ -2455,6 +2504,60 @@ html.is-grabbing * {
 /* Dark webcam makes the usual white tile highlight look like an extra frame — mute it */
 .channel.is-webcam-live .tile-frame-img path:first-of-type {
   stroke: transparent;
+}
+
+.camera-stage-panel {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  background: #000;
+  overflow: hidden;
+}
+
+.camera-stage-feed {
+  position: absolute;
+  inset: 0;
+}
+
+.camera-stage-feed.is-webcam-live .hand-pointer-video,
+.camera-stage-feed .hand-pointer-video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transform: scaleX(-1);
+}
+
+.camera-stage-caption {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 2;
+  padding: 1.1rem 1.35rem 1rem;
+  background: linear-gradient(180deg, transparent 0%, rgba(8, 14, 20, 0.72) 38%, rgba(8, 14, 20, 0.88) 100%);
+  color: #e7eef3;
+  pointer-events: none;
+}
+
+.camera-stage-lead {
+  margin: 0 0 0.35rem;
+  font-family: var(--font-en);
+  font-weight: 700;
+  font-size: 0.98rem;
+}
+
+.camera-stage-desc,
+.camera-stage-notes p {
+  margin: 0.2rem 0 0;
+  font-size: 0.78rem;
+  line-height: 1.45;
+  color: rgba(210, 222, 230, 0.88);
+}
+
+.channel-crt-frame.is-camera-view .channel-stage.is-fullbleed .stage-panel {
+  inset: 0;
 }
 
 .hand-pointer-cursor {

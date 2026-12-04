@@ -1,4 +1,4 @@
-export type ChannelKind = 'disc' | 'game' | 'empty'
+export type ChannelKind = 'disc' | 'game' | 'camera' | 'empty'
 
 export type Channel = {
   id: string
@@ -131,7 +131,21 @@ export const pages: Channel[][] = [
       ],
       tags: ['Minimal', 'Puzzle', 'Mock'],
     },
-    { id: 'e1', title: '', kind: 'empty', accent: '' },
+    {
+      id: 'camera',
+      title: 'Camera Channel',
+      subtitle: 'Finger Pointer',
+      kind: 'camera',
+      accent: '#39b5ec',
+      genre: 'System',
+      players: '1-3 Players',
+      description: 'Use the webcam for Wii-style finger pointers. Start enables hand tracking on the menu.',
+      notes: [
+        'Mouse stays Player 1. Up to two hands become Player 2 (red) and Player 3 (green).',
+        'Pinch thumb and index finger to click.',
+      ],
+      tags: ['Camera', 'Pointer', 'System'],
+    },
     { id: 'e2', title: '', kind: 'empty', accent: '' },
     { id: 'e3', title: '', kind: 'empty', accent: '' },
     { id: 'e4', title: '', kind: 'empty', accent: '' },

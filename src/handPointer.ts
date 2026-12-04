@@ -74,6 +74,8 @@ let enabled = false
 let status: HandPointerStatus = 'off'
 let lastError: string | null = null
 let listeners = new Set<() => void>()
+/** Camera Channel detail holds the stream without requiring finger tracking yet */
+let previewHeld = false
 
 let landmarker: HandLandmarkerLike | null = null
 let stream: MediaStream | null = null
@@ -90,27 +92,80 @@ function notify() {
   listeners.forEach((cb) => cb())
 }
 
-function clearWebcamSlotClass() {
-  document.querySelectorAll('.channel.is-webcam-live').forEach((el) => {
+function clearWebcamLiveClass() {
+  document.querySelectorAll('.is-webcam-live').forEach((el) => {
     el.classList.remove('is-webcam-live')
   })
 }
 
-/** Park the feed in a Wii empty channel when available; otherwise keep it off-screen. */
+/**
+ * Prefer the Camera Channel detail stage, then the menu tile while finger pointer is on.
+ * Otherwise park the video off-screen.
+ */
 export function syncWebcamSlot() {
   if (!videoEl || !videoHoldEl) return
 
-  clearWebcamSlotClass()
+  clearWebcamLiveClass()
 
-  const live = status === 'loading' || status === 'active'
-  const host = document.querySelector<HTMLElement>('[data-webcam-slot] .channel-screen')
-  if (live && host) {
-    host.appendChild(videoEl)
-    host.closest('.channel')?.classList.add('is-webcam-live')
+  const hasStream = Boolean(stream)
+  const stage = document.querySelector<HTMLElement>('[data-webcam-stage]')
+  const tileScreen = document.querySelector<HTMLElement>('[data-webcam-slot] .channel-screen')
+  const handLive = status === 'loading' || status === 'active'
+
+  if (hasStream && stage) {
+    stage.appendChild(videoEl)
+    stage.classList.add('is-webcam-live')
+    return
+  }
+
+  if (hasStream && tileScreen && handLive) {
+    tileScreen.appendChild(videoEl)
+    tileScreen.closest('.channel')?.classList.add('is-webcam-live')
     return
   }
 
   videoHoldEl.appendChild(videoEl)
+}
+
+async function acquireCameraStream(): Promise<void> {
+  if (stream) return
+  if (!navigator.mediaDevices?.getUserMedia) {
+    throw new Error('Camera is not available in this browser.')
+  }
+  stream = await navigator.mediaDevices.getUserMedia({
+    video: {
+      facingMode: 'user',
+      width: { ideal: 640 },
+      height: { ideal: 480 },
+    },
+    audio: false,
+  })
+  if (!videoEl) throw new Error('Preview video missing')
+  videoEl.srcObject = stream
+  await videoEl.play()
+}
+
+/** Open Camera Channel preview without enabling finger tracking. */
+export async function ensureWebcamPreview(): Promise<void> {
+  ensureDom()
+  previewHeld = true
+  await acquireCameraStream()
+  syncWebcamSlot()
+}
+
+/** Drop preview hold; stop the camera unless finger tracking still needs it. */
+export function releaseWebcamPreview() {
+  previewHeld = false
+  if (enabled && (status === 'active' || status === 'loading')) {
+    syncWebcamSlot()
+    return
+  }
+  stopCamera()
+  if (!enabled) {
+    teardownDom()
+  } else {
+    syncWebcamSlot()
+  }
 }
 
 function setStatus(next: HandPointerStatus, error: string | null = null) {
@@ -179,7 +234,7 @@ function ensureDom() {
 
 function teardownDom() {
   for (const track of tracks) setHoveredEl(track, null)
-  clearWebcamSlotClass()
+  clearWebcamLiveClass()
   rootEl?.remove()
   rootEl = null
   videoHoldEl = null
@@ -566,25 +621,19 @@ async function startHandPointer(gen: number): Promise<void> {
   }
   landmarker = created
 
-  stream = await navigator.mediaDevices.getUserMedia({
-    video: {
-      facingMode: 'user',
-      width: { ideal: 640 },
-      height: { ideal: 480 },
-    },
-    audio: false,
-  })
+  try {
+    await acquireCameraStream()
+  } catch (err) {
+    landmarker.close()
+    landmarker = null
+    throw err
+  }
   if (gen !== generation) {
-    stopCamera()
+    if (!previewHeld) stopCamera()
     landmarker.close()
     landmarker = null
     return
   }
-
-  if (!videoEl) throw new Error('Preview video missing')
-  videoEl.srcObject = stream
-  await videoEl.play()
-  if (gen !== generation) return
 
   resetTracks()
   lastVideoTime = -1
@@ -597,10 +646,13 @@ async function stopHandPointer() {
   generation += 1
   enabled = false
   stopLoop()
-  stopCamera()
   landmarker?.close()
   landmarker = null
-  teardownDom()
+  if (tracks.length) resetTracks()
+  if (!previewHeld) {
+    stopCamera()
+    teardownDom()
+  }
   setStatus('off')
 }
 
@@ -647,10 +699,12 @@ export async function setHandPointerEnabled(value: boolean): Promise<void> {
     if (gen !== generation) return
     enabled = false
     stopLoop()
-    stopCamera()
     landmarker?.close()
     landmarker = null
-    teardownDom()
+    if (!previewHeld) {
+      stopCamera()
+      teardownDom()
+    }
     const message =
       err instanceof DOMException && err.name === 'NotAllowedError'
         ? 'Camera permission was denied.'
