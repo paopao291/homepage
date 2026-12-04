@@ -24,6 +24,13 @@ import {
   setMuted,
   startBgm,
 } from './audio'
+import {
+  getHandPointerError,
+  getHandPointerStatus,
+  isHandPointerEnabled,
+  onHandPointerChange,
+  setHandPointerEnabled,
+} from './handPointer'
 
 type View = 'warning' | 'menu'
 type DialogKind = 'options' | 'sd' | 'board' | null
@@ -299,13 +306,22 @@ function renderDialog(): string {
     `
   }
 
+  const handStatus = getHandPointerStatus()
+  const handError = getHandPointerError()
+  const handLabel =
+    handStatus === 'loading'
+      ? '…'
+      : isHandPointerEnabled() && handStatus === 'active'
+        ? 'ON'
+        : 'OFF'
+
   return `
     <div class="dialog-overlay is-open" data-dialog-backdrop>
       <div class="wii-dialog" role="dialog" aria-modal="true" aria-label="Wii Options">
         <header class="wii-dialog-head">Wii Options</header>
         <div class="wii-dialog-body">
           <p class="opt-name"><strong>Wii Settings</strong></p>
-          <p class="opt-tagline">Adjust system audio and ambient menu music.</p>
+          <p class="opt-tagline">Adjust audio, menu music, and optional finger pointer.</p>
           <div class="opt-toggles">
             <button class="wii-pill-btn is-sm" type="button" data-action="toggle-mute">
               <span>Sound: ${isMuted() ? 'OFF' : 'ON'}</span>
@@ -313,7 +329,17 @@ function renderDialog(): string {
             <button class="wii-pill-btn is-sm" type="button" data-action="toggle-bgm">
               <span>Menu BGM: ${isBgmEnabled() && !isMuted() ? 'ON' : 'OFF'}</span>
             </button>
+            <button
+              class="wii-pill-btn is-sm"
+              type="button"
+              data-action="toggle-hand-pointer"
+              ${handStatus === 'loading' ? 'disabled' : ''}
+            >
+              <span>Finger Pointer: ${handLabel}</span>
+            </button>
           </div>
+          <p class="opt-hint">Point with your index finger. Pinch to click.</p>
+          ${handError ? `<p class="opt-error">${handError}</p>` : ''}
           <p class="credit">
             Pointer cursors by
             <a href="https://primmr.dev/projects/wii-pointer-cursors/" target="_blank" rel="noreferrer">PrimmR</a>
@@ -866,6 +892,15 @@ app.addEventListener('click', (event) => {
     renderOverlays()
     return
   }
+  if (action === 'toggle-hand-pointer') {
+    playSelect()
+    const next = !(isHandPointerEnabled() && getHandPointerStatus() === 'active')
+    void setHandPointerEnabled(next).then(() => {
+      if (openDialog === 'options') renderOverlays()
+    })
+    renderOverlays()
+    return
+  }
   if (action === 'close-detail') {
     closeDetail()
     return
@@ -1032,6 +1067,10 @@ window.addEventListener('keydown', (event) => {
     if (activeChannel && !channelStarted) switchActiveChannel(1)
     else if (!activeChannel && !openDialog) setMenuPage(menuPage + 1)
   }
+})
+
+onHandPointerChange(() => {
+  if (openDialog === 'options') renderOverlays()
 })
 
 renderFull()
