@@ -660,6 +660,47 @@ function renderOverlays() {
   `
 }
 
+/** Update Finger Pointer controls without remounting the Options dialog (avoids replaying crtZoomIn). */
+function patchOptionsHandUi() {
+  if (openDialog !== 'options') return
+
+  const btn = app.querySelector<HTMLButtonElement>('[data-action="toggle-hand-pointer"]')
+  if (!btn) {
+    renderOverlays()
+    return
+  }
+
+  const handStatus = getHandPointerStatus()
+  const handError = getHandPointerError()
+  const handLabel =
+    handStatus === 'loading'
+      ? '…'
+      : isHandPointerEnabled() && handStatus === 'active'
+        ? 'ON'
+        : 'OFF'
+
+  btn.disabled = handStatus === 'loading'
+  const label = btn.querySelector('span')
+  if (label) label.textContent = `Finger Pointer: ${handLabel}`
+
+  const body = app.querySelector('.wii-dialog-body')
+  if (!body) return
+
+  let err = body.querySelector<HTMLParagraphElement>('.opt-error')
+  if (handError) {
+    if (!err) {
+      err = document.createElement('p')
+      err.className = 'opt-error'
+      const hint = body.querySelector('.opt-hint')
+      if (hint) hint.after(err)
+      else body.appendChild(err)
+    }
+    err.textContent = handError
+  } else {
+    err?.remove()
+  }
+}
+
 function findChannel(id: string): Channel | undefined {
   for (const page of pages) {
     const found = page.find((c) => c.id === id)
@@ -903,10 +944,8 @@ app.addEventListener('click', (event) => {
   if (action === 'toggle-hand-pointer') {
     playSelect()
     const next = !(isHandPointerEnabled() && getHandPointerStatus() === 'active')
-    void setHandPointerEnabled(next).then(() => {
-      if (openDialog === 'options') renderOverlays()
-    })
-    renderOverlays()
+    void setHandPointerEnabled(next)
+    patchOptionsHandUi()
     return
   }
   if (action === 'close-detail') {
@@ -1078,7 +1117,7 @@ window.addEventListener('keydown', (event) => {
 })
 
 onHandPointerChange(() => {
-  if (openDialog === 'options') renderOverlays()
+  patchOptionsHandUi()
 })
 
 renderFull()

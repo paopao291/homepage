@@ -19,10 +19,15 @@ type TrackedHand = {
   x: number
   y: number
   pinched: boolean
-  pinchCloseFrames: number
+  smoothPinchRatio: number | null
+  pinchCloseSinceMs: number | null
+  pinchOpenSinceMs: number | null
+  pinchAnchorX: number
+  pinchAnchorY: number
+  lastClickMs: number
   hoveredKey: string | null
   visible: boolean
-  missFrames: number
+  lastSeenMs: number
   el: HTMLImageElement
 }
 
@@ -32,20 +37,26 @@ const WASM_URL = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@1.3.0/was
 
 /** Mouse stays P1; finger slots are P2 / P3 */
 const MAX_HANDS = 2
-const INDEX_TIP = 8
+const WRIST = 0
 const THUMB_TIP = 4
 const INDEX_MCP = 5
+const INDEX_TIP = 8
+const MIDDLE_MCP = 9
 const PINKY_MCP = 17
-// Distances are fractions of the detected palm width.
-const PINCH_CLOSE = 0.30
-const PINCH_OPEN = 0.48
-const PINCH_CLOSE_FRAMES = 3
+// Distances are fractions of max(palmWidth, palmHeight) so tilted hands stay stable.
+const PINCH_CLOSE = 0.26
+const PINCH_OPEN = 0.40
+const PINCH_RATIO_SMOOTHING = 0.45
+const PINCH_CLOSE_HOLD_MS = 65
+const PINCH_OPEN_HOLD_MS = 50
+const CLICK_COOLDOWN_MS = 260
 /** Same hotspot as CSS `cursor: url('/cursors/pointer.png') 24 6` */
 const CURSOR_HOTSPOT_X = 24
 const CURSOR_HOTSPOT_Y = 6
 const SMOOTHING = 0.38
+const SMOOTHING_PINCHING = 0.14
 const MATCH_MAX_DIST = 280
-const MISS_LIMIT = 12
+const LOST_GRACE_MS = 350
 
 /** Official PrimmR Wii pointers: P2 red / P3 green (mouse stays P1) */
 const PLAYER_CURSOR = ['/cursors/pointer-p2.png', '/cursors/pointer-p3.png'] as const
@@ -136,15 +147,22 @@ function ensureDom() {
   tracks = ([0, 1] as const).map((slot) => {
     const el = createCursorEl(slot)
     rootEl!.appendChild(el)
+    const initialX = window.innerWidth * (0.4 + slot * 0.2)
+    const initialY = window.innerHeight * 0.5
     return {
       slot,
-      x: window.innerWidth * (0.4 + slot * 0.2),
-      y: window.innerHeight * 0.5,
+      x: initialX,
+      y: initialY,
       pinched: false,
-      pinchCloseFrames: 0,
+      smoothPinchRatio: null,
+      pinchCloseSinceMs: null,
+      pinchOpenSinceMs: null,
+      pinchAnchorX: initialX,
+      pinchAnchorY: initialY,
+      lastClickMs: 0,
       hoveredKey: null,
       visible: false,
-      missFrames: 0,
+      lastSeenMs: 0,
       el,
     }
   })
@@ -227,9 +245,12 @@ function resetTracks() {
   for (const track of tracks) {
     track.visible = false
     track.pinched = false
-    track.pinchCloseFrames = 0
+    track.smoothPinchRatio = null
+    track.pinchCloseSinceMs = null
+    track.pinchOpenSinceMs = null
+    track.lastClickMs = 0
     track.hoveredKey = null
-    track.missFrames = 0
+    track.lastSeenMs = 0
     updateCursorVisual(track)
   }
 }
@@ -248,9 +269,12 @@ function detectionsFromLandmarks(
     const tip = hand[INDEX_TIP]!
     const thumb = hand[THUMB_TIP]!
     const palmWidth = imageDistance(hand[INDEX_MCP]!, hand[PINKY_MCP]!, aspectRatio)
-    const pinchRatio = imageDistance(tip, thumb, aspectRatio) / palmWidth
+    const palmHeight = imageDistance(hand[WRIST]!, hand[MIDDLE_MCP]!, aspectRatio)
+    const palmScale = Math.max(palmWidth, palmHeight)
+    const pinchRatio =
+      palmScale > 1e-4 ? imageDistance(tip, thumb, aspectRatio) / palmScale : null
     return {
-      pinchRatio: Number.isFinite(pinchRatio) ? pinchRatio : null,
+      pinchRatio: pinchRatio !== null && Number.isFinite(pinchRatio) ? pinchRatio : null,
       x: (1 - tip.x) * window.innerWidth,
       y: tip.y * window.innerHeight,
     }
@@ -295,41 +319,72 @@ function matchDetections(detections: Detection[]): Array<Detection | null> {
   return assigned
 }
 
-function applyDetection(track: TrackedHand, det: Detection) {
+function applyDetection(track: TrackedHand, det: Detection, now: number) {
+  const { pinchRatio } = det
+  if (pinchRatio !== null) {
+    track.smoothPinchRatio =
+      track.smoothPinchRatio === null
+        ? pinchRatio
+        : track.smoothPinchRatio +
+          (pinchRatio - track.smoothPinchRatio) * PINCH_RATIO_SMOOTHING
+  }
+
+  const ratio = track.smoothPinchRatio
+  const isNearPinch = track.pinched || (ratio !== null && ratio < PINCH_OPEN)
+
   if (!track.visible) {
     track.x = det.x
     track.y = det.y
     track.visible = true
   } else {
-    track.x += (det.x - track.x) * SMOOTHING
-    track.y += (det.y - track.y) * SMOOTHING
+    // Damp cursor movement while closing/holding a pinch so index dip doesn't miss targets.
+    const alpha = isNearPinch ? SMOOTHING_PINCHING : SMOOTHING
+    track.x += (det.x - track.x) * alpha
+    track.y += (det.y - track.y) * alpha
   }
-  track.missFrames = 0
+  track.lastSeenMs = now
 
-  const { pinchRatio } = det
   if (track.pinched) {
-    if (pinchRatio !== null && pinchRatio > PINCH_OPEN) track.pinched = false
-  } else if (pinchRatio !== null && pinchRatio < PINCH_CLOSE) {
-    track.pinchCloseFrames += 1
-    if (track.pinchCloseFrames >= PINCH_CLOSE_FRAMES) {
-      track.pinchCloseFrames = 0
+    track.pinchCloseSinceMs = null
+    if (ratio !== null && ratio > PINCH_OPEN) {
+      if (track.pinchOpenSinceMs === null) {
+        track.pinchOpenSinceMs = now
+      } else if (now - track.pinchOpenSinceMs >= PINCH_OPEN_HOLD_MS) {
+        track.pinched = false
+        track.pinchOpenSinceMs = null
+      }
+    } else {
+      track.pinchOpenSinceMs = null
+    }
+  } else if (ratio !== null && ratio < PINCH_CLOSE) {
+    track.pinchOpenSinceMs = null
+    if (track.pinchCloseSinceMs === null) {
+      track.pinchCloseSinceMs = now
+      track.pinchAnchorX = track.x
+      track.pinchAnchorY = track.y
+    } else if (now - track.pinchCloseSinceMs >= PINCH_CLOSE_HOLD_MS) {
+      track.pinchCloseSinceMs = null
       track.pinched = true
-      fireClick(track.x, track.y)
+      if (now - track.lastClickMs >= CLICK_COOLDOWN_MS) {
+        track.lastClickMs = now
+        fireClick(track.pinchAnchorX, track.pinchAnchorY)
+      }
     }
   } else {
-    track.pinchCloseFrames = 0
+    track.pinchCloseSinceMs = null
   }
 
   updateHover(track)
   updateCursorVisual(track)
 }
 
-function missTrack(track: TrackedHand) {
-  track.pinchCloseFrames = 0
-  track.missFrames += 1
-  if (track.missFrames > MISS_LIMIT) {
+function missTrack(track: TrackedHand, now: number) {
+  track.pinchCloseSinceMs = null
+  track.pinchOpenSinceMs = null
+  if (track.visible && now - track.lastSeenMs > LOST_GRACE_MS) {
     track.visible = false
     track.pinched = false
+    track.smoothPinchRatio = null
     track.hoveredKey = null
   }
   updateCursorVisual(track)
@@ -339,7 +394,12 @@ function processFrame() {
   if (!enabled || !landmarker || !videoEl) return
 
   const now = performance.now()
-  if (videoEl.currentTime !== lastVideoTime && videoEl.readyState >= 2) {
+  if (
+    videoEl.currentTime !== lastVideoTime &&
+    videoEl.readyState >= 2 &&
+    videoEl.videoWidth > 0 &&
+    videoEl.videoHeight > 0
+  ) {
     lastVideoTime = videoEl.currentTime
     const result = landmarker.detectForVideo(videoEl, now)
     const aspectRatio = videoEl.videoWidth / videoEl.videoHeight
@@ -349,8 +409,8 @@ function processFrame() {
     matched.forEach((det, i) => {
       const track = tracks[i]
       if (!track) return
-      if (det) applyDetection(track, det)
-      else missTrack(track)
+      if (det) applyDetection(track, det, now)
+      else missTrack(track, now)
     })
   }
 
@@ -374,6 +434,9 @@ async function startHandPointer(gen: number): Promise<void> {
     },
     runningMode: 'VIDEO',
     numHands: MAX_HANDS,
+    minHandDetectionConfidence: 0.6,
+    minHandPresenceConfidence: 0.6,
+    minTrackingConfidence: 0.6,
   })
   if (gen !== generation) {
     created.close()
