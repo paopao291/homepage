@@ -2445,22 +2445,6 @@ html.is-grabbing * {
   background: radial-gradient(circle at 35% 30%, #7fd0f5, #1d8ec0 55%, #0c3d55 100%);
 }
 
-.cam-title {
-  font-family: var(--font-en);
-  font-weight: 800;
-  font-size: 0.78rem;
-  letter-spacing: 0.08em;
-  color: #e8f4fb;
-}
-
-.cam-sub {
-  font-family: var(--font-en);
-  font-weight: 600;
-  font-size: 0.58rem;
-  letter-spacing: 0.04em;
-  color: rgba(190, 214, 226, 0.85);
-}
-
 .hand-pointer-root {
   position: fixed;
   inset: 0;
@@ -2519,6 +2503,15 @@ html.is-grabbing * {
   inset: 0;
 }
 
+.camera-stage-idle {
+  position: absolute;
+  inset: 0;
+}
+
+.camera-stage-feed.is-webcam-live .camera-stage-idle {
+  opacity: 0;
+}
+
 .camera-stage-feed.is-webcam-live .hand-pointer-video,
 .camera-stage-feed .hand-pointer-video {
   position: absolute;
@@ -2529,31 +2522,8 @@ html.is-grabbing * {
   transform: scaleX(-1);
 }
 
-.camera-stage-caption {
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  z-index: 2;
-  padding: 1.1rem 1.35rem 1rem;
-  background: linear-gradient(180deg, transparent 0%, rgba(8, 14, 20, 0.72) 38%, rgba(8, 14, 20, 0.88) 100%);
-  color: #e7eef3;
-  pointer-events: none;
-}
-
-.camera-stage-lead {
-  margin: 0 0 0.35rem;
-  font-family: var(--font-en);
-  font-weight: 700;
-  font-size: 0.98rem;
-}
-
-.camera-stage-desc,
-.camera-stage-notes p {
-  margin: 0.2rem 0 0;
-  font-size: 0.78rem;
-  line-height: 1.45;
-  color: rgba(210, 222, 230, 0.88);
+.channel-crt-frame.is-camera-view .channel-top-ribbon {
+  display: none;
 }
 
 .channel-crt-frame.is-camera-view .channel-stage.is-fullbleed .stage-panel {

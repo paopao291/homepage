@@ -74,8 +74,6 @@ let enabled = false
 let status: HandPointerStatus = 'off'
 let lastError: string | null = null
 let listeners = new Set<() => void>()
-/** Camera Channel detail holds the stream without requiring finger tracking yet */
-let previewHeld = false
 
 let landmarker: HandLandmarkerLike | null = null
 let stream: MediaStream | null = null
@@ -99,13 +97,12 @@ function clearWebcamLiveClass() {
 }
 
 /**
- * Prefer the Camera Channel detail stage, then the menu tile while finger pointer is on.
+ * Prefer the Camera Channel detail stage, then the menu tile while camera/finger mode is on.
  * Otherwise park the video off-screen.
  */
 export function syncWebcamSlot() {
-  if (!videoEl || !videoHoldEl) return
-
   clearWebcamLiveClass()
+  if (!videoEl || !videoHoldEl) return
 
   const hasStream = Boolean(stream)
   const stage = document.querySelector<HTMLElement>('[data-webcam-stage]')
@@ -143,29 +140,6 @@ async function acquireCameraStream(): Promise<void> {
   if (!videoEl) throw new Error('Preview video missing')
   videoEl.srcObject = stream
   await videoEl.play()
-}
-
-/** Open Camera Channel preview without enabling finger tracking. */
-export async function ensureWebcamPreview(): Promise<void> {
-  ensureDom()
-  previewHeld = true
-  await acquireCameraStream()
-  syncWebcamSlot()
-}
-
-/** Drop preview hold; stop the camera unless finger tracking still needs it. */
-export function releaseWebcamPreview() {
-  previewHeld = false
-  if (enabled && (status === 'active' || status === 'loading')) {
-    syncWebcamSlot()
-    return
-  }
-  stopCamera()
-  if (!enabled) {
-    teardownDom()
-  } else {
-    syncWebcamSlot()
-  }
 }
 
 function setStatus(next: HandPointerStatus, error: string | null = null) {
@@ -629,7 +603,7 @@ async function startHandPointer(gen: number): Promise<void> {
     throw err
   }
   if (gen !== generation) {
-    if (!previewHeld) stopCamera()
+    stopCamera()
     landmarker.close()
     landmarker = null
     return
@@ -649,10 +623,8 @@ async function stopHandPointer() {
   landmarker?.close()
   landmarker = null
   if (tracks.length) resetTracks()
-  if (!previewHeld) {
-    stopCamera()
-    teardownDom()
-  }
+  stopCamera()
+  teardownDom()
   setStatus('off')
 }
 
@@ -701,10 +673,8 @@ export async function setHandPointerEnabled(value: boolean): Promise<void> {
     stopLoop()
     landmarker?.close()
     landmarker = null
-    if (!previewHeld) {
-      stopCamera()
-      teardownDom()
-    }
+    stopCamera()
+    teardownDom()
     const message =
       err instanceof DOMException && err.name === 'NotAllowedError'
         ? 'Camera permission was denied.'

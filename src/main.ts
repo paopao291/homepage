@@ -25,12 +25,10 @@ import {
   startBgm,
 } from './audio'
 import {
-  ensureWebcamPreview,
   getHandPointerError,
   getHandPointerStatus,
   isHandPointerEnabled,
   onHandPointerChange,
-  releaseWebcamPreview,
   setHandPointerEnabled,
   syncWebcamSlot,
 } from './handPointer'
@@ -145,18 +143,10 @@ function renderStagePanel(channel: Channel): string {
     channel.notes?.map((n) => `<p>${n}</p>`).join('') ?? ''
 
   if (isCamera) {
-    const handOn = isHandPointerEnabled() && getHandPointerStatus() === 'active'
     return `
       <div class="stage-fullbleed camera-stage-panel">
-        <div class="camera-stage-feed" data-webcam-stage></div>
-        <div class="camera-stage-caption">
-          <p class="camera-stage-lead">${
-            handOn
-              ? 'Finger Pointer is ON. Pinch to click.'
-              : 'Webcam preview. Press Start to enable Finger Pointer.'
-          }</p>
-          ${channel.description ? `<p class="camera-stage-desc">${channel.description}</p>` : ''}
-          <div class="camera-stage-notes">${notes}</div>
+        <div class="camera-stage-feed" data-webcam-stage>
+          <div class="camera-stage-idle">${renderChannelBanner('camera')}</div>
         </div>
       </div>
     `
@@ -208,19 +198,21 @@ function renderStagePanel(channel: Channel): string {
 function renderChannelPreview(channel: Channel): string {
   const isDisc = channel.kind === 'disc'
   const isCamera = channel.kind === 'camera'
-  const handOn = isHandPointerEnabled() && getHandPointerStatus() === 'active'
+  const handStatus = getHandPointerStatus()
+  const handOn = isHandPointerEnabled() && handStatus === 'active'
+  const handLoading = handStatus === 'loading'
   const canStart =
-    (channel.kind === 'game' && !channelStarted) || (isCamera && !handOn)
+    (channel.kind === 'game' && !channelStarted) || (isCamera && !handLoading)
   const canSwitch = allActiveChannels.length > 1 && (isCamera || !channelStarted)
   const stageFullbleed = isCamera || (!isDisc && !channelStarted)
   const backAction = isCamera || !channelStarted ? 'close-detail' : 'back-to-banner'
   const backLabel = isCamera || !channelStarted ? 'Wii Menu' : 'Back'
-  const startLabel = isCamera ? (handOn ? 'ON' : 'Start') : 'Start'
+  const startLabel = isCamera ? (handOn ? 'Stop' : handLoading ? '…' : 'Start') : 'Start'
 
   return `
     <div class="channel-view is-open" data-channel-view>
       <div class="channel-crt-frame ${isDisc ? 'is-disc-view' : 'is-game-view'}${isCamera ? ' is-camera-view' : ''}" role="dialog" aria-modal="true" aria-label="${channel.title}" style="--accent:${channel.accent}">
-        <header class="channel-top-ribbon" data-channel-ribbon>
+        <header class="channel-top-ribbon" data-channel-ribbon ${isCamera ? 'hidden' : ''}>
           <svg class="ribbon-svg" viewBox="0 0 1000 104" preserveAspectRatio="none" aria-hidden="true">
             <defs>
               <linearGradient id="ribbonCyan" x1="0" y1="0" x2="0" y2="1">
@@ -370,7 +362,7 @@ function renderDialog(): string {
               <span>Finger Pointer: ${handLabel}</span>
             </button>
           </div>
-          <p class="opt-hint">Or open Camera Channel and press Start. Mouse is P1; hands are P2–P3.</p>
+          <p class="opt-hint">Camera Channel Start/Stop toggles camera + finger control. Mouse is P1; hands are P2–P3.</p>
           ${handError ? `<p class="opt-error">${handError}</p>` : ''}
           <p class="credit">
             Pointer cursors by
@@ -726,6 +718,23 @@ function patchOptionsHandUi() {
   }
 }
 
+/** Update Camera Channel Start/Stop without remounting the CRT detail (avoids a close flash). */
+function patchCameraDockUi() {
+  if (activeChannel?.kind !== 'camera') return
+
+  const startBtn = app.querySelector<HTMLButtonElement>('[data-dock-start]')
+  if (!startBtn) return
+
+  const handStatus = getHandPointerStatus()
+  const handOn = isHandPointerEnabled() && handStatus === 'active'
+  const handLoading = handStatus === 'loading'
+  startBtn.disabled = handLoading
+  const label = startBtn.querySelector('span')
+  if (label) {
+    label.textContent = handOn ? 'Stop' : handLoading ? '…' : 'Start'
+  }
+}
+
 function findChannel(id: string): Channel | undefined {
   for (const page of pages) {
     const found = page.find((c) => c.id === id)
@@ -734,31 +743,14 @@ function findChannel(id: string): Channel | undefined {
   return undefined
 }
 
-async function openChannel(channel: Channel) {
+function openChannel(channel: Channel) {
   if (channel.kind === 'empty') return
   playChannelOpen()
   activeChannel = channel
   channelStarted = false
   openDialog = null
   renderOverlays()
-
-  if (channel.kind === 'camera') {
-    try {
-      await ensureWebcamPreview()
-      syncWebcamSlot()
-    } catch (err) {
-      const message =
-        err instanceof DOMException && err.name === 'NotAllowedError'
-          ? 'Camera permission was denied.'
-          : err instanceof Error
-            ? err.message
-            : 'Failed to open camera.'
-      const lead = app.querySelector('.camera-stage-lead')
-      if (lead) lead.textContent = message
-    }
-  } else {
-    releaseWebcamPreview()
-  }
+  syncWebcamSlot()
 }
 
 function blurFocusedControl() {
@@ -777,7 +769,9 @@ function clearStagePanelInlineStyles() {
 function applyChannelChrome(channel: Channel) {
   const isDisc = channel.kind === 'disc'
   const isCamera = channel.kind === 'camera'
-  const handOn = isHandPointerEnabled() && getHandPointerStatus() === 'active'
+  const handStatus = getHandPointerStatus()
+  const handOn = isHandPointerEnabled() && handStatus === 'active'
+  const handLoading = handStatus === 'loading'
   const frame = app.querySelector<HTMLElement>('.channel-crt-frame')
   const ribbon = app.querySelector<HTMLElement>('[data-channel-ribbon]')
   const stage = app.querySelector<HTMLElement>('[data-channel-stage]')
@@ -793,7 +787,7 @@ function applyChannelChrome(channel: Channel) {
     frame.classList.toggle('is-game-view', !isDisc)
     frame.classList.toggle('is-camera-view', isCamera)
   }
-  if (ribbon) ribbon.hidden = false
+  if (ribbon) ribbon.hidden = isCamera
   if (stage) {
     stage.classList.toggle('is-fullbleed', isCamera || (!isDisc && !channelStarted))
     stage.classList.toggle('is-started', channelStarted && !isCamera)
@@ -807,10 +801,18 @@ function applyChannelChrome(channel: Channel) {
   }
   if (startBtn) {
     const canStart =
-      (channel.kind === 'game' && !channelStarted) || (isCamera && !handOn)
+      (channel.kind === 'game' && !channelStarted) || (isCamera && !handLoading)
     startBtn.disabled = !canStart
     const label = startBtn.querySelector('span')
-    if (label) label.textContent = isCamera ? (handOn ? 'ON' : 'Start') : 'Start'
+    if (label) {
+      label.textContent = isCamera
+        ? handOn
+          ? 'Stop'
+          : handLoading
+            ? '…'
+            : 'Start'
+        : 'Start'
+    }
   }
   if (backBtn) {
     const backAction = isCamera || !channelStarted ? 'close-detail' : 'back-to-banner'
@@ -819,15 +821,7 @@ function applyChannelChrome(channel: Channel) {
     if (label) label.textContent = isCamera || !channelStarted ? 'Wii Menu' : 'Back'
   }
 
-  if (isCamera) {
-    void ensureWebcamPreview()
-      .then(() => syncWebcamSlot())
-      .catch(() => {
-        /* permission errors surface via caption when opened directly */
-      })
-  } else {
-    releaseWebcamPreview()
-  }
+  syncWebcamSlot()
 }
 
 function endSwipe(event: PointerEvent) {
@@ -928,7 +922,6 @@ function closeDetail() {
   playBack()
   activeChannel = null
   channelStarted = false
-  releaseWebcamPreview()
   renderOverlays()
   syncWebcamSlot()
 }
@@ -965,7 +958,7 @@ app.addEventListener('click', (event) => {
   const jumpId = target.dataset.jumpChannel
   if (jumpId) {
     const ch = findChannel(jumpId)
-    if (ch) void openChannel(ch)
+    if (ch) openChannel(ch)
     return
   }
 
@@ -1030,8 +1023,10 @@ app.addEventListener('click', (event) => {
   if (action === 'start-channel' && activeChannel) {
     if (activeChannel.kind === 'camera') {
       playSelect()
-      void setHandPointerEnabled(true).then(() => {
-        if (activeChannel?.kind === 'camera') renderOverlays()
+      const next = !(isHandPointerEnabled() && getHandPointerStatus() === 'active')
+      patchCameraDockUi()
+      void setHandPointerEnabled(next).then(() => {
+        patchCameraDockUi()
         syncWebcamSlot()
       })
       return
@@ -1063,7 +1058,7 @@ app.addEventListener('click', (event) => {
   const channelId = target.dataset.channelId
   if (channelId) {
     const channel = findChannel(channelId)
-    if (channel) void openChannel(channel)
+    if (channel) openChannel(channel)
     return
   }
 
@@ -1197,9 +1192,7 @@ window.addEventListener('keydown', (event) => {
 
 onHandPointerChange(() => {
   patchOptionsHandUi()
-  if (activeChannel?.kind === 'camera' && !openDialog) {
-    renderOverlays()
-  }
+  patchCameraDockUi()
   syncWebcamSlot()
 })
 

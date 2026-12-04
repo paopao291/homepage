@@ -365,8 +365,6 @@ export function renderChannelBanner(id: string): string {
             <span class="cam-ring"></span>
             <span class="cam-core"></span>
           </div>
-          <div class="cam-title">CAMERA</div>
-          <div class="cam-sub">Finger Pointer</div>
         </div>
       `
 
