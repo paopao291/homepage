@@ -39,6 +39,23 @@ let openDialog: DialogKind = null
 let hoveredId: string | null = null
 let channelSwitching = false
 let channelSwitchTimer = 0
+let menuPage = 0
+let menuColsPerPage = 4
+let menuTotalCols = 0
+
+const MENU_ROWS = 3
+
+const menuGridObserver = new ResizeObserver(() => {
+  if (view !== 'menu') return
+  const board = app.querySelector<HTMLElement>('[data-channel-board]')
+  if (!board) return
+  const nextCols = estimateMenuColsPerPage(board.clientWidth)
+  if (nextCols !== menuColsPerPage) {
+    rebuildMenuRail()
+    return
+  }
+  syncMenuCarousel(false)
+})
 
 type SwipeState = {
   pointerId: number
@@ -314,22 +331,23 @@ function renderWarning(): string {
   return `
     <section class="screen warning" data-view="warning">
       <div class="warning-inner">
-        <div class="warning-badge">
-          <svg class="warning-icon" viewBox="0 0 32 28" aria-hidden="true" focusable="false">
-            <path fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linejoin="round"
-              d="M16 2 30 26H2Z" />
-            <path fill="#141008" d="M14 9h4l-.5 10h-3z" />
-            <circle fill="#141008" cx="16" cy="22.5" r="1.65" />
-          </svg>
-          <span>WARNING — HEALTH AND SAFETY</span>
+        <div class="warning-copy">
+          <div class="warning-badge">
+            <svg class="warning-icon" viewBox="0 0 36 32" aria-hidden="true" focusable="false">
+              <path fill="#f0d000" d="M18 2.2 34.2 30H1.8L18 2.2z" />
+              <path fill="#111" d="M16.6 11h2.8l-.4 11.2h-2z" />
+              <circle fill="#111" cx="18" cy="25.8" r="1.55" />
+            </svg>
+            <span>WARNING—HEALTH AND SAFETY</span>
+          </div>
+          <p class="warning-lead">
+            BEFORE PLAYING, READ YOUR OPERATIONS<br />
+            MANUAL FOR IMPORTANT INFORMATION<br />
+            ABOUT YOUR HEALTH AND SAFETY.
+          </p>
+          <p class="warning-online">Also online at</p>
+          <p class="warning-url">www.nintendo.com/healthsafety/</p>
         </div>
-        <p class="warning-lead">
-          BEFORE PLAYING, READ YOUR OPERATIONS MANUAL<br />
-          FOR IMPORTANT INFORMATION ABOUT YOUR HEALTH AND SAFETY.
-        </p>
-        <p class="warning-sub">
-          Also online at www.nintendo.com/healthsafety/
-        </p>
         <button class="warning-skip" type="button" data-action="enter-menu" aria-label="Press A to continue">
           <span class="warning-cta">
             <span>Press</span>
@@ -342,19 +360,177 @@ function renderWarning(): string {
   `
 }
 
+function makeEmptySlot(id: string): Channel {
+  return { id, title: '', kind: 'empty', accent: '' }
+}
+
+function padChannelsToRectangle(channels: Channel[], cols: number, rows: number, pageIndex: number): Channel[] {
+  const needed = cols * rows
+  const list = channels.slice(0, needed)
+  while (list.length < needed) {
+    list.push(makeEmptySlot(`grid-pad-${pageIndex}-${list.length}`))
+  }
+  return list
+}
+
+function estimateMenuColsPerPage(boardWidth: number): number {
+  if (boardWidth >= 1100) return 5
+  if (boardWidth >= 720) return 4
+  if (boardWidth >= 520) return 3
+  return 2
+}
+
+function getMenuPageCount(): number {
+  if (menuColsPerPage <= 0) return 1
+  return Math.max(1, Math.ceil(menuTotalCols / menuColsPerPage))
+}
+
+/** Row-major page data → vertical columns for a continuous horizontal rail */
+function buildMenuColumns(colsPerPage: number): Channel[][] {
+  const columns: Channel[][] = []
+  pages.forEach((page, pageIndex) => {
+    const cells = padChannelsToRectangle(page, colsPerPage, MENU_ROWS, pageIndex)
+    for (let c = 0; c < colsPerPage; c++) {
+      const col: Channel[] = []
+      for (let r = 0; r < MENU_ROWS; r++) {
+        col.push(cells[r * colsPerPage + c]!)
+      }
+      columns.push(col)
+    }
+  })
+  return columns
+}
+
+function renderChannelColumn(col: Channel[], colIndex: number): string {
+  return `
+    <div class="channel-col" data-col-index="${colIndex}">
+      ${col.map((channel, row) => renderChannelTile(channel, colIndex * MENU_ROWS + row)).join('')}
+    </div>
+  `
+}
+
+function updateMenuPageArrows() {
+  const prev = app.querySelector<HTMLButtonElement>('[data-action="prev-page"]')
+  const next = app.querySelector<HTMLButtonElement>('[data-action="next-page"]')
+  const pageCount = getMenuPageCount()
+  if (prev) prev.disabled = menuPage <= 0
+  if (next) next.disabled = menuPage >= pageCount - 1
+}
+
+function getMenuColGap(rail: HTMLElement): number {
+  const raw = getComputedStyle(rail).columnGap || getComputedStyle(rail).gap
+  const value = Number.parseFloat(raw)
+  return Number.isFinite(value) ? value : 12
+}
+
+function syncMenuCarousel(animate: boolean) {
+  if (view !== 'menu') return
+  const board = app.querySelector<HTMLElement>('[data-channel-board]')
+  const rail = app.querySelector<HTMLElement>('[data-channel-rail]')
+  if (!board || !rail) return
+
+  const gap = getMenuColGap(rail)
+  const colsPerPage = menuColsPerPage
+  const pageCount = getMenuPageCount()
+  menuPage = Math.max(0, Math.min(pageCount - 1, menuPage))
+
+  // Stable sizing on every page — width must not jump on page change (that killed the slide feel).
+  // Ratios from Wii Menu ref + HTML recreation assets (1280×720 / 280×140 tiles / 120 arrows):
+  // page-1 left margin ≈12% without peek; with a thin 見切れ we use ~7% + ~16% peek strip.
+  const edgeInset = Math.round(
+    Math.min(96, Math.max(56, board.clientWidth * 0.07)),
+  )
+  const peekFraction = 0.16
+  const avail = Math.max(0, board.clientWidth - edgeInset)
+  const colWidth =
+    (avail - (colsPerPage - 1 + peekFraction) * gap) / (colsPerPage + peekFraction)
+
+  rail.style.transition = animate ? '' : 'none'
+  rail.querySelectorAll<HTMLElement>('.channel-col').forEach((colEl) => {
+    colEl.style.flexBasis = `${colWidth}px`
+    colEl.style.width = `${colWidth}px`
+  })
+
+  const stride = colWidth + gap
+  const totalCols = Math.max(1, menuTotalCols)
+  const railWidth = totalCols * colWidth + Math.max(0, totalCols - 1) * gap
+  // Page snap target: page-0 first column sits at edgeInset
+  const pageX = edgeInset - menuPage * colsPerPage * stride
+  // Last page: clamp so the rail’s right edge keeps inset — left shows previous peek, no flush stick
+  const maxX = edgeInset
+  const minX = Math.min(maxX, board.clientWidth - edgeInset - railWidth)
+  const x = Math.max(minX, Math.min(maxX, pageX))
+  rail.style.transform = `translate3d(${x}px, 0, 0)`
+  if (!animate) {
+    void rail.offsetWidth
+    rail.style.transition = ''
+  }
+  updateMenuPageArrows()
+}
+
+function rebuildMenuRail() {
+  if (view !== 'menu') return
+  const board = app.querySelector<HTMLElement>('[data-channel-board]')
+  const rail = app.querySelector('[data-channel-rail]')
+  if (!board || !rail) return
+
+  menuColsPerPage = estimateMenuColsPerPage(board.clientWidth)
+  const columns = buildMenuColumns(menuColsPerPage)
+  menuTotalCols = columns.length
+  const pageCount = getMenuPageCount()
+  menuPage = Math.max(0, Math.min(pageCount - 1, menuPage))
+  rail.innerHTML = columns.map((col, index) => renderChannelColumn(col, index)).join('')
+  syncMenuCarousel(false)
+}
+
+function bindMenuGrid() {
+  menuGridObserver.disconnect()
+  const board = app.querySelector('[data-channel-board]')
+  if (!board) return
+  menuGridObserver.observe(board)
+  rebuildMenuRail()
+}
+
+function setMenuPage(next: number) {
+  const pageCount = getMenuPageCount()
+  const clamped = Math.max(0, Math.min(pageCount - 1, next))
+  if (clamped === menuPage) return
+  menuPage = clamped
+  playSwipe()
+  syncMenuCarousel(true)
+}
+
 function renderMenu(): string {
   const clock = getClockParts(new Date())
-  const menuChannels = pages.flat().filter((c) => c.kind !== 'empty')
+  const pageCount = getMenuPageCount()
+  const canPrev = menuPage > 0
+  const canNext = menuPage < pageCount - 1
 
   return `
     <section class="screen menu is-visible" data-view="menu">
       ${wiiTileDefsSvg}
       <main class="stage">
-        <div class="channel-board">
-          <div class="channel-grid">
-            ${menuChannels.map((c, i) => renderChannelTile(c, i)).join('')}
-          </div>
+        <button
+          class="page-arrow is-prev"
+          type="button"
+          data-action="prev-page"
+          aria-label="Previous Page"
+          ${canPrev ? '' : 'disabled'}
+        >
+          ${renderWiiArrow('prev')}
+        </button>
+        <div class="channel-board" data-channel-board>
+          <div class="channel-rail" data-channel-rail></div>
         </div>
+        <button
+          class="page-arrow is-next"
+          type="button"
+          data-action="next-page"
+          aria-label="Next Page"
+          ${canNext ? '' : 'disabled'}
+        >
+          ${renderWiiArrow('next')}
+        </button>
       </main>
 
       <footer class="wii-footer">
@@ -439,6 +615,7 @@ function renderMenu(): string {
 
 function renderFull() {
   app.innerHTML = view === 'warning' ? renderWarning() : renderMenu()
+  if (view === 'menu') bindMenuGrid()
 }
 
 function renderOverlays() {
@@ -717,6 +894,14 @@ app.addEventListener('click', (event) => {
     switchActiveChannel(1)
     return
   }
+  if (action === 'prev-page') {
+    setMenuPage(menuPage - 1)
+    return
+  }
+  if (action === 'next-page') {
+    setMenuPage(menuPage + 1)
+    return
+  }
 
   const channelId = target.dataset.channelId
   if (channelId) {
@@ -846,8 +1031,10 @@ window.addEventListener('keydown', (event) => {
 
   if (event.key === 'ArrowLeft') {
     if (activeChannel && !channelStarted) switchActiveChannel(-1)
+    else if (!activeChannel && !openDialog) setMenuPage(menuPage - 1)
   } else if (event.key === 'ArrowRight') {
     if (activeChannel && !channelStarted) switchActiveChannel(1)
+    else if (!activeChannel && !openDialog) setMenuPage(menuPage + 1)
   }
 })
 

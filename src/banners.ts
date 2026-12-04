@@ -1,5 +1,6 @@
 /**
- * 7-segment LCD digit renderer for the authentic Wii Menu clock (e.g. "19 52").
+ * 7-segment LCD digit renderer matched to the authentic Wii Menu Clock Numbers sheet
+ * (upright hexagonal segments, hooked '7', circular colon dots).
  */
 const DIGIT_MAP: Record<string, string> = {
   '0': 'abcdef',
@@ -9,7 +10,7 @@ const DIGIT_MAP: Record<string, string> = {
   '4': 'bcfg',
   '5': 'acdfg',
   '6': 'acdefg',
-  '7': 'abc',
+  '7': 'abcf',
   '8': 'abcdefg',
   '9': 'abcdfg',
 }
@@ -17,16 +18,16 @@ const DIGIT_MAP: Record<string, string> = {
 function renderSevenSegDigit(digit: string): string {
   const on = DIGIT_MAP[digit] ?? ''
   const cls = (seg: string) => (on.includes(seg) ? 'seg is-on' : 'seg')
-  // Authentic Wii LCD geometry: sleek vertical proportions with crisp mitered gaps
+  // Authentic Wii Clock Numbers geometry (28x44 upright, plump 45-deg mitered hexagonal bars)
   return `
-    <svg class="lcd-digit" viewBox="0 0 28 50" aria-hidden="true">
-      <polygon class="${cls('a')}" points="6,2.5 22,2.5 19,7.5 9,7.5" />
-      <polygon class="${cls('b')}" points="24,4.5 26.5,7 25,22.5 22.5,24 20.2,21.5 21.4,8.8" />
-      <polygon class="${cls('c')}" points="22.5,26 24.8,27.5 23.2,43 20.8,45.5 18.4,41.2 19.8,28.5" />
-      <polygon class="${cls('d')}" points="4.5,47.5 19.5,47.5 17,42.5 7.5,42.5" />
-      <polygon class="${cls('e')}" points="5.2,26 7.8,28.5 6.6,41.2 3.8,45.5 1.8,43 3.2,27.5" />
-      <polygon class="${cls('f')}" points="5.8,4.5 8.8,8.8 7.6,21.5 5,24 2.8,22.5 4.2,7" />
-      <polygon class="${cls('g')}" points="6.8,25 9.2,22.2 19.2,22.2 21.2,25 18.8,27.8 8.8,27.8" />
+    <svg class="lcd-digit" viewBox="0 0 28 44" aria-hidden="true">
+      <polygon class="${cls('a')}" points="7.5,1.5 20.5,1.5 23,4 20.5,6.5 7.5,6.5 5,4" />
+      <polygon class="${cls('b')}" points="24,5.2 26.5,7.7 26.5,18.3 24,20.8 21.5,18.3 21.5,7.7" />
+      <polygon class="${cls('c')}" points="24,23.2 26.5,25.7 26.5,36.3 24,38.8 21.5,36.3 21.5,25.7" />
+      <polygon class="${cls('d')}" points="7.5,37.5 20.5,37.5 23,40 20.5,42.5 7.5,42.5 5,40" />
+      <polygon class="${cls('e')}" points="4,23.2 6.5,25.7 6.5,36.3 4,38.8 1.5,36.3 1.5,25.7" />
+      <polygon class="${cls('f')}" points="4,5.2 6.5,7.7 6.5,18.3 4,20.8 1.5,18.3 1.5,7.7" />
+      <polygon class="${cls('g')}" points="7.5,19.5 20.5,19.5 23,22 20.5,24.5 7.5,24.5 5,22" />
     </svg>
   `
 }
@@ -44,105 +45,19 @@ export function renderSevenSegClock(hours: string, minutes: string): string {
 }
 
 /**
- * Glossy Wii-style ice-blue page/channel navigation arrow
+ * Wii Menu page arrow — cropped from Spriters Resource "Buttons & Miscellaneous"
+ * (https://www.spriters-resource.com/wii/wiimenu/asset/68370/), ~33×52 ice-blue kite.
  */
 export function renderWiiArrow(dir: 'prev' | 'next'): string {
-  const gradId = `wiiArrowGrad-${dir}`
-  const shineId = `wiiArrowShine-${dir}`
-  if (dir === 'prev') {
-    return `
-      <svg class="wii-arrow-svg" viewBox="0 0 38 64" aria-hidden="true">
-        <defs>
-          <linearGradient id="${gradId}" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stop-color="#e8f9ff"/>
-            <stop offset="44%" stop-color="#a2e3ff"/>
-            <stop offset="52%" stop-color="#5ccaf6"/>
-            <stop offset="100%" stop-color="#b4ebff"/>
-          </linearGradient>
-          <linearGradient id="${shineId}" x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0%" stop-color="rgba(255,255,255,0.9)"/>
-            <stop offset="100%" stop-color="rgba(255,255,255,0.08)"/>
-          </linearGradient>
-        </defs>
-        <path
-          d="M32 6 L7 32 L32 58 L26.5 32 Z"
-          fill="url(#${gradId})"
-          stroke="#185d94"
-          stroke-width="2.4"
-          stroke-linejoin="round"
-        />
-        <path
-          d="M28.5 11.5 L11 32 L24 32 L26.5 21 Z"
-          fill="url(#${shineId})"
-        />
-      </svg>
-    `
-  }
-  return `
-    <svg class="wii-arrow-svg" viewBox="0 0 38 64" aria-hidden="true">
-      <defs>
-        <linearGradient id="${gradId}" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stop-color="#e8f9ff"/>
-          <stop offset="44%" stop-color="#a2e3ff"/>
-          <stop offset="52%" stop-color="#5ccaf6"/>
-          <stop offset="100%" stop-color="#b4ebff"/>
-        </linearGradient>
-        <linearGradient id="${shineId}" x1="1" y1="0" x2="0" y2="1">
-          <stop offset="0%" stop-color="rgba(255,255,255,0.9)"/>
-          <stop offset="100%" stop-color="rgba(255,255,255,0.08)"/>
-        </linearGradient>
-      </defs>
-      <path
-        d="M6 6 L31 32 L6 58 L11.5 32 Z"
-        fill="url(#${gradId})"
-        stroke="#185d94"
-        stroke-width="2.4"
-        stroke-linejoin="round"
-      />
-      <path
-        d="M9.5 11.5 L27 32 L14 32 L11.5 21 Z"
-        fill="url(#${shineId})"
-      />
-    </svg>
-  `
+  const src = dir === 'prev' ? '/ui/arrow-prev.png' : '/ui/arrow-next.png'
+  return `<img class="wii-arrow-img" src="${src}" alt="" draggable="false" />`
 }
 
 /**
- * Glossy Wii SD Card button SVG — faithful to real Wii Menu bottom-left SD icon
+ * Glossy Wii SD Card button — high-res remaster of real Wii Menu bottom-left SD icon
  */
 export const sdCardSvg = `
-  <svg class="sd-svg" viewBox="0 0 42 54" aria-hidden="true">
-    <defs>
-      <linearGradient id="sdBody" x1="0" y1="0" x2="0" y2="1">
-        <stop offset="0%" stop-color="#ffffff"/>
-        <stop offset="48%" stop-color="#eef5fa"/>
-        <stop offset="100%" stop-color="#d4e4ef"/>
-      </linearGradient>
-      <linearGradient id="sdTopGloss" x1="0" y1="0" x2="0" y2="1">
-        <stop offset="0%" stop-color="rgba(255,255,255,0.95)"/>
-        <stop offset="100%" stop-color="rgba(255,255,255,0.1)"/>
-      </linearGradient>
-    </defs>
-    <path
-      d="M14 5 H35 C37.2 5 39 6.8 39 9 V47 C39 49.2 37.2 51 35 51 H9 C6.8 51 5 49.2 5 47 V16 L14 5 Z"
-      fill="rgba(75, 110, 135, 0.22)"
-      transform="translate(1.2, 1.8)"
-    />
-    <path
-      d="M13 3.5 H35 C37.2 3.5 39 5.3 39 7.5 V46.5 C39 48.7 37.2 50.5 35 50.5 H8 C5.8 50.5 4 48.7 4 46.5 V15 L13 3.5 Z"
-      fill="url(#sdBody)"
-      stroke="#49bce9"
-      stroke-width="2.4"
-      stroke-linejoin="round"
-    />
-    <path
-      d="M13.5 5.5 H34.5 C35.8 5.5 37 6.7 37 8 V22 H6 V15.5 L13.5 5.5 Z"
-      fill="url(#sdTopGloss)"
-    />
-    <rect x="8.5" y="19" width="25" height="23" rx="2.5" fill="#2aa3dc" opacity="0.12"/>
-    <text x="21" y="34.5" text-anchor="middle" font-family="'Nunito', sans-serif" font-weight="800" font-size="13.5" fill="#1d93cf" letter-spacing="-0.6">SD</text>
-    <path d="M16.5 8.5 V13.5 M21.5 8.5 V13.5 M26.5 8.5 V13.5 M31.5 8.5 V13.5" stroke="#8ecde8" stroke-width="1.8" stroke-linecap="round"/>
-  </svg>
+  <img class="sd-svg" src="/ui/sd-card.png" alt="" draggable="false" />
 `
 
 /**
@@ -179,34 +94,37 @@ function buildTilePath(scaleX: number, scaleY: number): string {
 }
 
 const TILE_CLIP_D = buildTilePath(1, 1)
-const TILE_STROKE_D = buildTilePath(240, 162)
 
-/** Global hidden SVG defs providing the CRT pillow clipPath & bevel gradients */
+/** Global hidden SVG defs providing the CRT pillow clipPath */
 export const wiiTileDefsSvg = `
   <svg class="svg-defs" width="0" height="0" aria-hidden="true">
     <defs>
       <clipPath id="wiiTileClip" clipPathUnits="objectBoundingBox">
         <path d="${TILE_CLIP_D}" />
       </clipPath>
-      <linearGradient id="wiiBezelIdle" x1="0" y1="0" x2="0" y2="1">
-        <stop offset="0%" stop-color="#8f989f"/>
-        <stop offset="50%" stop-color="#a5aeb5"/>
-        <stop offset="100%" stop-color="#c3cbd1"/>
-      </linearGradient>
-      <linearGradient id="wiiBezelHover" x1="0" y1="0" x2="0" y2="1">
-        <stop offset="0%" stop-color="#6dd6ff"/>
-        <stop offset="50%" stop-color="#2bb5f4"/>
-        <stop offset="100%" stop-color="#58ceff"/>
-      </linearGradient>
     </defs>
   </svg>
 `
 
-/** Vector bezel overlay matching the exact CRT pillow silhouette of each tile */
+const TILE_FRAME_D = buildTilePath(280, 189)
+
+/**
+ * Crisp vector CRT pillow rim matching the Wii Menu reference (transparent corners, subtle silver border).
+ */
 export const wiiTileFrameSvg = `
-  <svg class="tile-frame-svg" viewBox="0 0 240 162" preserveAspectRatio="none" aria-hidden="true">
-    <path class="tile-rim-inner" d="${TILE_STROKE_D}" fill="none" />
-    <path class="tile-rim-outer" d="${TILE_STROKE_D}" fill="none" />
+  <svg class="tile-frame-img" viewBox="0 0 280 189" preserveAspectRatio="none" aria-hidden="true">
+    <path
+      d="${TILE_FRAME_D}"
+      fill="none"
+      stroke="rgba(255, 255, 255, 0.72)"
+      stroke-width="3.2"
+    />
+    <path
+      d="${TILE_FRAME_D}"
+      fill="none"
+      stroke="#a8b1b8"
+      stroke-width="1.8"
+    />
   </svg>
 `
 
@@ -260,13 +178,24 @@ export const crtFrameMaskSvg = `
 `
 
 /**
- * Envelope icon for the right Wii Message Board orb
+ * Clean flat-grey envelope silhouette matching the real Wii Menu bottom-right Message Board orb.
  */
 export const mailOrbSvg = `
-  <svg class="orb-mail-svg" viewBox="0 0 56 42" aria-hidden="true">
-    <rect x="4" y="4" width="48" height="34" rx="4" fill="#8b959c"/>
-    <path d="M6 7 L28 24 L50 7" fill="none" stroke="#eef3f6" stroke-width="3.6" stroke-linejoin="round" stroke-linecap="round"/>
-    <path d="M6 36 L21 22 M50 36 L35 22" stroke="#eef3f6" stroke-width="2.4" stroke-linecap="round" opacity="0.65"/>
+  <svg class="orb-mail-svg" viewBox="0 0 58 40" aria-hidden="true">
+    <defs>
+      <mask id="wiiMailCutout">
+        <rect x="0" y="0" width="58" height="40" fill="#ffffff"/>
+        <path
+          d="M-1 2 L29 22.5 L59 2"
+          fill="none"
+          stroke="#000000"
+          stroke-width="4.2"
+          stroke-linejoin="miter"
+          stroke-linecap="square"
+        />
+      </mask>
+    </defs>
+    <rect x="2" y="2" width="54" height="36" rx="1.6" fill="#8c939a" mask="url(#wiiMailCutout)"/>
   </svg>
 `
 
@@ -277,13 +206,11 @@ export const mailOrbSvg = `
 export function renderChannelBanner(id: string): string {
   switch (id) {
     case 'disc':
+      // Metallic silver empty disc matching the Wii Menu reference
       return `
         <div class="banner banner-disc">
           <div class="disc-spin-wrap">
-            <div class="mini-wii-disc">
-              <div class="mini-disc-ring"></div>
-              <div class="mini-disc-hole"></div>
-            </div>
+            <img class="mini-wii-disc" src="/ui/wii-silver-disc.png" alt="" draggable="false" />
           </div>
         </div>
       `
@@ -437,19 +364,11 @@ export function renderChannelBanner(id: string): string {
  */
 export function renderChannelHeroVisual(id: string, accent: string): string {
   if (id === 'disc') {
+    // Authentic Disc Channel hero: large Wii Disc + smaller GameCube Disc side-by-side
     return `
       <div class="hero-discs">
-        <div class="hero-wii-disc">
-          <div class="disc-gloss"></div>
-          <span class="disc-logo-wii">Wii</span>
-          <span class="disc-logo-sub">Nintendo</span>
-          <div class="disc-center-ring"><div class="disc-center-hole"></div></div>
-        </div>
-        <div class="hero-gc-disc">
-          <div class="disc-gloss"></div>
-          <div class="gc-bottom-band">GAMECUBE</div>
-          <div class="disc-center-ring is-sm"><div class="disc-center-hole"></div></div>
-        </div>
+        <img class="hero-wii-disc" src="/ui/wii-disc.png" alt="" draggable="false" />
+        <img class="hero-gc-disc" src="/ui/gc-disc.png" alt="" draggable="false" />
       </div>
     `
   }
