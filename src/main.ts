@@ -245,9 +245,9 @@ function renderChannelPreview(channel: Channel): string {
           <svg class="ribbon-svg" viewBox="0 0 1000 104" preserveAspectRatio="none" aria-hidden="true">
             <defs>
               <linearGradient id="ribbonCyan" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stop-color="#3ebcf4"/>
-                <stop offset="48%" stop-color="#2bb1ec"/>
-                <stop offset="100%" stop-color="#45c2f6"/>
+                <stop offset="0%" stop-color="#5ecaf7"/>
+                <stop offset="42%" stop-color="#3eb8f0"/>
+                <stop offset="100%" stop-color="#2ca6e4"/>
               </linearGradient>
             </defs>
             <path
