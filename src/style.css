@@ -2145,19 +2145,6 @@ html.is-grabbing * {
   color: #7c8992;
 }
 
-.opt-hint {
-  margin: 0 0 0.45rem;
-  font-size: 0.78rem;
-  color: #88949c;
-}
-
-.opt-error {
-  margin: 0 0 0.55rem;
-  font-size: 0.8rem;
-  font-weight: 700;
-  color: #c04545;
-}
-
 .opt-toggles {
   display: flex;
   flex-wrap: wrap;

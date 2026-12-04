@@ -25,7 +25,6 @@ import {
   startBgm,
 } from './audio'
 import {
-  getHandPointerError,
   getHandPointerStatus,
   isHandPointerEnabled,
   onHandPointerChange,
@@ -334,22 +333,13 @@ function renderDialog(): string {
     `
   }
 
-  const handStatus = getHandPointerStatus()
-  const handError = getHandPointerError()
-  const handLabel =
-    handStatus === 'loading'
-      ? '…'
-      : isHandPointerEnabled() && handStatus === 'active'
-        ? 'ON'
-        : 'OFF'
-
   return `
     <div class="dialog-overlay is-open" data-dialog-backdrop>
       <div class="wii-dialog" role="dialog" aria-modal="true" aria-label="Wii Options">
         <header class="wii-dialog-head">Wii Options</header>
         <div class="wii-dialog-body">
           <p class="opt-name"><strong>Wii Settings</strong></p>
-          <p class="opt-tagline">Adjust audio, menu music, and optional finger pointer.</p>
+          <p class="opt-tagline">Adjust system audio and ambient menu music.</p>
           <div class="opt-toggles">
             <button class="wii-pill-btn is-sm" type="button" data-action="toggle-mute">
               <span>Sound: ${isMuted() ? 'OFF' : 'ON'}</span>
@@ -357,17 +347,7 @@ function renderDialog(): string {
             <button class="wii-pill-btn is-sm" type="button" data-action="toggle-bgm">
               <span>Menu BGM: ${isBgmEnabled() && !isMuted() ? 'ON' : 'OFF'}</span>
             </button>
-            <button
-              class="wii-pill-btn is-sm"
-              type="button"
-              data-action="toggle-hand-pointer"
-              ${handStatus === 'loading' ? 'disabled' : ''}
-            >
-              <span>Finger Pointer: ${handLabel}</span>
-            </button>
           </div>
-          <p class="opt-hint">Camera Channel Start/Stop toggles camera + finger control. Mouse is P1; hands are P2–P3.</p>
-          ${handError ? `<p class="opt-error">${handError}</p>` : ''}
           <p class="credit">
             Pointer cursors by
             <a href="https://primmr.dev/projects/wii-pointer-cursors/" target="_blank" rel="noreferrer">PrimmR</a>
@@ -681,47 +661,6 @@ function renderOverlays() {
   `
 }
 
-/** Update Finger Pointer controls without remounting the Options dialog (avoids replaying crtZoomIn). */
-function patchOptionsHandUi() {
-  if (openDialog !== 'options') return
-
-  const btn = app.querySelector<HTMLButtonElement>('[data-action="toggle-hand-pointer"]')
-  if (!btn) {
-    renderOverlays()
-    return
-  }
-
-  const handStatus = getHandPointerStatus()
-  const handError = getHandPointerError()
-  const handLabel =
-    handStatus === 'loading'
-      ? '…'
-      : isHandPointerEnabled() && handStatus === 'active'
-        ? 'ON'
-        : 'OFF'
-
-  btn.disabled = handStatus === 'loading'
-  const label = btn.querySelector('span')
-  if (label) label.textContent = `Finger Pointer: ${handLabel}`
-
-  const body = app.querySelector('.wii-dialog-body')
-  if (!body) return
-
-  let err = body.querySelector<HTMLParagraphElement>('.opt-error')
-  if (handError) {
-    if (!err) {
-      err = document.createElement('p')
-      err.className = 'opt-error'
-      const hint = body.querySelector('.opt-hint')
-      if (hint) hint.after(err)
-      else body.appendChild(err)
-    }
-    err.textContent = handError
-  } else {
-    err?.remove()
-  }
-}
-
 /** Update Camera Channel Start/Stop without remounting the CRT detail (avoids a close flash). */
 function patchCameraDockUi() {
   if (activeChannel?.kind !== 'camera') return
@@ -1011,13 +950,6 @@ app.addEventListener('click', (event) => {
     renderOverlays()
     return
   }
-  if (action === 'toggle-hand-pointer') {
-    playSelect()
-    const next = !(isHandPointerEnabled() && getHandPointerStatus() === 'active')
-    void setHandPointerEnabled(next)
-    patchOptionsHandUi()
-    return
-  }
   if (action === 'close-detail') {
     closeDetail()
     return
@@ -1199,7 +1131,6 @@ window.addEventListener('keydown', (event) => {
 })
 
 onHandPointerChange(() => {
-  patchOptionsHandUi()
   patchCameraDockUi()
   syncWebcamSlot()
 })
