@@ -1430,6 +1430,10 @@ html.has-custom-mouse-cursor.is-grabbing * {
 }
 
 /* Staggered reveal after the CRT frame lands (matches real Wii Menu) */
+.channel-crt-frame.is-entering .crt-mask-overlay {
+  animation: stageRevealIn 0.14s ease-out 0.34s both;
+}
+
 .channel-crt-frame.is-entering:not(.is-webcam-carry) .stage-panel {
   animation: stageRevealIn 0.24s ease-out 0.28s both;
 }
@@ -1454,6 +1458,11 @@ html.has-custom-mouse-cursor.is-grabbing * {
 
 .channel-crt-frame.is-closing.is-webcam-carry {
   animation: crtTileZoomOutOpaque 0.38s cubic-bezier(0.32, 0, 0.2, 1) forwards;
+}
+
+.channel-crt-frame.is-closing .crt-mask-overlay {
+  opacity: 0;
+  transition: opacity 0.06s ease-out;
 }
 
 .channel-crt-frame.is-closing .channel-top-ribbon {
@@ -2364,7 +2373,7 @@ html.has-custom-mouse-cursor.is-grabbing * {
   100% {
     opacity: 1;
     transform: translate3d(0, 0, 0) scale(1, 1);
-    border-radius: 0px;
+    border-radius: 36px;
   }
 }
 
@@ -2376,7 +2385,7 @@ html.has-custom-mouse-cursor.is-grabbing * {
   }
   100% {
     transform: translate3d(0, 0, 0) scale(1, 1);
-    border-radius: 0px;
+    border-radius: 36px;
   }
 }
 
@@ -2384,7 +2393,7 @@ html.has-custom-mouse-cursor.is-grabbing * {
   0% {
     opacity: 1;
     transform: translate3d(0, 0, 0) scale(1, 1);
-    border-radius: 0px;
+    border-radius: 36px;
   }
   74% {
     opacity: 0.94;
@@ -2400,7 +2409,7 @@ html.has-custom-mouse-cursor.is-grabbing * {
 @keyframes crtTileZoomOutOpaque {
   0% {
     transform: translate3d(0, 0, 0) scale(1, 1);
-    border-radius: 0px;
+    border-radius: 36px;
   }
   100% {
     transform: translate3d(var(--zoom-dx, 0px), var(--zoom-dy, 0px), 0)
