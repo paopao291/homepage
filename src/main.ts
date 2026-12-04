@@ -212,7 +212,7 @@ function renderChannelPreview(channel: Channel): string {
   return `
     <div class="channel-view is-open" data-channel-view>
       <div class="channel-crt-frame ${isDisc ? 'is-disc-view' : 'is-game-view'}${isCamera ? ' is-camera-view' : ''}" role="dialog" aria-modal="true" aria-label="${channel.title}" style="--accent:${channel.accent}">
-        <header class="channel-top-ribbon" data-channel-ribbon ${isCamera ? 'hidden' : ''}>
+        <header class="channel-top-ribbon" data-channel-ribbon ${isDisc ? '' : 'hidden'}>
           <svg class="ribbon-svg" viewBox="0 0 1000 104" preserveAspectRatio="none" aria-hidden="true">
             <defs>
               <linearGradient id="ribbonCyan" x1="0" y1="0" x2="0" y2="1">
@@ -787,7 +787,7 @@ function applyChannelChrome(channel: Channel) {
     frame.classList.toggle('is-game-view', !isDisc)
     frame.classList.toggle('is-camera-view', isCamera)
   }
-  if (ribbon) ribbon.hidden = isCamera
+  if (ribbon) ribbon.hidden = !isDisc
   if (stage) {
     stage.classList.toggle('is-fullbleed', isCamera || (!isDisc && !channelStarted))
     stage.classList.toggle('is-started', channelStarted && !isCamera)

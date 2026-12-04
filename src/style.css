@@ -1349,10 +1349,17 @@ html.is-grabbing * {
   animation: crtZoomIn 0.34s cubic-bezier(0.18, 0.92, 0.28, 1) both;
 }
 
-/* Keep ribbon + stage + dock for every channel so arrow Y stays consistent */
-.channel-crt-frame.is-disc-view,
-.channel-crt-frame.is-game-view {
+/* Disc keeps the top ribbon; games/camera omit it entirely (stage + dock only) */
+.channel-crt-frame.is-disc-view {
   grid-template-rows: auto 1fr auto;
+}
+
+.channel-crt-frame.is-game-view {
+  grid-template-rows: 1fr auto;
+}
+
+.channel-crt-frame.is-game-view .channel-top-ribbon {
+  display: none !important;
 }
 
 .channel-stage.is-fullbleed {
@@ -2590,12 +2597,17 @@ html.is-grabbing * {
   transform: scaleX(-1);
 }
 
-.channel-crt-frame.is-camera-view .channel-top-ribbon {
-  display: none;
-}
-
 .channel-crt-frame.is-camera-view .channel-stage.is-fullbleed .stage-panel {
   inset: 0;
+}
+
+.stage-fullbleed .cam-title {
+  font-size: clamp(1.6rem, 4vw, 2.8rem);
+}
+
+.stage-fullbleed .cam-kicker,
+.stage-fullbleed .cam-sub {
+  font-size: clamp(0.7rem, 1.5vw, 1.05rem);
 }
 
 .hand-pointer-cursor {
