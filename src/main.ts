@@ -27,11 +27,12 @@ import {
   getHandPointerStatus,
   hasWebcamStream,
   isHandPointerEnabled,
+  isHandPointerSupported,
   onHandPointerChange,
   parkWebcamPreview,
   setHandPointerEnabled,
   syncWebcamSlot,
-} from './handPointer'
+} from './handPointerFacade'
 import { initMouseCursor } from './mouseCursor'
 
 type View = 'warning' | 'menu'
@@ -55,6 +56,7 @@ let animateChannelEnter = false
 let menuPage = 0
 let menuColsPerPage = 4
 let menuTotalCols = 0
+let lastClockKey = ''
 
 type ChannelTransitionOrigin = {
   dx: number
@@ -219,8 +221,12 @@ function renderChannelPreview(channel: Channel): string {
   const handStatus = getHandPointerStatus()
   const handOn = isHandPointerEnabled() && handStatus === 'active'
   const handLoading = handStatus === 'loading'
+  const fingerOk = isHandPointerSupported()
+  const showStart =
+    channel.kind === 'game' || (isCamera && fingerOk)
   const canStart =
-    (channel.kind === 'game' && !channelStarted) || (isCamera && !handLoading)
+    (channel.kind === 'game' && !channelStarted) ||
+    (isCamera && fingerOk && !handLoading)
   const canSwitch = allActiveChannels.length > 1 && (isCamera || !channelStarted)
   const stageFullbleed = isCamera || (!isDisc && !channelStarted)
   const backAction = isCamera || !channelStarted ? 'close-detail' : 'back-to-banner'
@@ -297,7 +303,9 @@ function renderChannelPreview(channel: Channel): string {
           <button class="wii-pill-btn" type="button" data-action="${backAction}" data-dock-back>
             <span>${backLabel}</span>
           </button>
-          <button
+          ${
+            showStart
+              ? `<button
             class="wii-pill-btn"
             type="button"
             data-action="start-channel"
@@ -305,7 +313,9 @@ function renderChannelPreview(channel: Channel): string {
             ${canStart ? '' : 'disabled'}
           >
             <span>${startLabel}</span>
-          </button>
+          </button>`
+              : ''
+          }
         </footer>
       </div>
     </div>
@@ -509,9 +519,16 @@ function syncMenuCarousel(animate: boolean) {
   const colWidth = (pageWidth - Math.max(0, colsPerPage - 1) * gap) / colsPerPage
 
   rail.style.transition = animate ? '' : 'none'
-  rail.querySelectorAll<HTMLElement>('.channel-col').forEach((colEl) => {
+  const firstVisible = menuPage * colsPerPage
+  const lastVisible = firstVisible + colsPerPage - 1
+  // Keep one column of peek on each side animating; freeze fully off-page columns.
+  const peekCols = 1
+  rail.querySelectorAll<HTMLElement>('.channel-col').forEach((colEl, index) => {
     colEl.style.flexBasis = `${colWidth}px`
     colEl.style.width = `${colWidth}px`
+    const offpage =
+      index < firstVisible - peekCols || index > lastVisible + peekCols
+    colEl.classList.toggle('is-offpage', offpage)
   })
 
   const stride = colWidth + gap
@@ -565,6 +582,7 @@ function setMenuPage(next: number) {
 
 function renderMenu(): string {
   const clock = getClockParts(new Date())
+  lastClockKey = `${clock.hours}:${clock.minutes}|${clock.dateStr}`
   const pageCount = getMenuPageCount()
   const canPrev = menuPage > 0
   const canNext = menuPage < pageCount - 1
@@ -698,6 +716,7 @@ function renderOverlays() {
 /** Update Camera Channel Start/Stop without remounting the CRT detail (avoids a close flash). */
 function patchCameraDockUi() {
   if (activeChannel?.kind !== 'camera') return
+  if (!isHandPointerSupported()) return
 
   const startBtn = app.querySelector<HTMLButtonElement>('[data-dock-start]')
   if (!startBtn) return
@@ -851,19 +870,40 @@ function applyChannelChrome(channel: Channel) {
     if (hasWebcamStream()) parkWebcamPreview()
     panel.innerHTML = renderStagePanel(channel)
   }
-  if (startBtn) {
-    const canStart =
-      (channel.kind === 'game' && !channelStarted) || (isCamera && !handLoading)
-    startBtn.disabled = !canStart
-    const label = startBtn.querySelector('span')
-    if (label) {
-      label.textContent = isCamera
-        ? handOn
-          ? 'Stop'
-          : handLoading
-            ? '…'
-            : 'Start'
-        : 'Start'
+  {
+    const dock = app.querySelector('.channel-dock')
+    const fingerOk = isHandPointerSupported()
+    const showStart = channel.kind === 'game' || (isCamera && fingerOk)
+    let btn = startBtn
+
+    if (dock && showStart && !btn) {
+      btn = document.createElement('button')
+      btn.className = 'wii-pill-btn'
+      btn.type = 'button'
+      btn.dataset.action = 'start-channel'
+      btn.dataset.dockStart = ''
+      btn.innerHTML = '<span>Start</span>'
+      dock.appendChild(btn)
+    } else if (!showStart && btn) {
+      btn.remove()
+      btn = null
+    }
+
+    if (btn) {
+      const canStart =
+        (channel.kind === 'game' && !channelStarted) ||
+        (isCamera && fingerOk && !handLoading)
+      btn.disabled = !canStart
+      const label = btn.querySelector('span')
+      if (label) {
+        label.textContent = isCamera
+          ? handOn
+            ? 'Stop'
+            : handLoading
+              ? '…'
+              : 'Start'
+          : 'Start'
+      }
     }
   }
   if (backBtn) {
@@ -1017,18 +1057,42 @@ function closeDetail() {
   }, CHANNEL_CLOSE_DURATION_MS)
 }
 
+const MENU_FONTS_HREF =
+  'https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@400;500;700&family=Nunito:wght@400;600;700;800&display=swap'
+
+function ensureMenuFonts() {
+  if (document.getElementById('menu-fonts')) return
+  const preconnectGstatic = document.createElement('link')
+  preconnectGstatic.rel = 'preconnect'
+  preconnectGstatic.href = 'https://fonts.gstatic.com'
+  preconnectGstatic.crossOrigin = ''
+  document.head.appendChild(preconnectGstatic)
+
+  const link = document.createElement('link')
+  link.id = 'menu-fonts'
+  link.rel = 'stylesheet'
+  link.href = MENU_FONTS_HREF
+  document.head.appendChild(link)
+}
+
 function enterMenu() {
   playBoot()
   view = 'menu'
+  ensureMenuFonts()
+  lastClockKey = ''
   renderFull()
   startBgm()
 }
 
 function tickClock() {
+  if (view !== 'menu') return
   const timeEl = app.querySelector('[data-clock-time]')
   const dateEl = app.querySelector('[data-clock-date]')
   if (!timeEl || !dateEl) return
   const clock = getClockParts(new Date())
+  const key = `${clock.hours}:${clock.minutes}|${clock.dateStr}`
+  if (key === lastClockKey) return
+  lastClockKey = key
   timeEl.innerHTML = renderSevenSegClock(clock.hours, clock.minutes)
   dateEl.textContent = clock.dateStr
 }
@@ -1106,6 +1170,7 @@ app.addEventListener('click', (event) => {
   }
   if (action === 'start-channel' && activeChannel) {
     if (activeChannel.kind === 'camera') {
+      if (!isHandPointerSupported()) return
       playSelect()
       const next = !(isHandPointerEnabled() && getHandPointerStatus() === 'active')
       patchCameraDockUi()

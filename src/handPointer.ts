@@ -1,4 +1,5 @@
 import { playHover } from './audio'
+import { isHandPointerSupported } from './handPointerSupport'
 
 export type HandPointerStatus = 'off' | 'loading' | 'active' | 'error'
 
@@ -673,6 +674,12 @@ export async function setHandPointerEnabled(value: boolean): Promise<void> {
 
   if (!value) {
     await stopHandPointer()
+    return
+  }
+
+  if (!isHandPointerSupported()) {
+    enabled = false
+    setStatus('error', 'Finger pointer is available on desktop with a webcam.')
     return
   }
 

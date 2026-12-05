@@ -278,6 +278,12 @@ html.has-custom-mouse-cursor.is-grabbing * {
   transition: opacity 0.1s ease-out;
 }
 
+/* Channel detail dims the menu — stop burning CPU/GPU on hidden motion. */
+.menu-scene.is-channel-open .channel-board *,
+.menu-scene.is-channel-open .page-arrow {
+  animation-play-state: paused !important;
+}
+
 /* Subtle top edge soft shadow like Wii overscan */
 .menu-scene::before {
   content: '';
@@ -347,6 +353,11 @@ html.has-custom-mouse-cursor.is-grabbing * {
   flex-direction: column;
   gap: var(--channel-gap);
   min-width: 0;
+}
+
+/* Fully off-page columns (beyond peek) — freeze infinite banner/static loops. */
+.channel-col.is-offpage * {
+  animation-play-state: paused !important;
 }
 
 /* ========== Glossy Wii Page Arrows (Floating over Peek Edges) ========== */
@@ -1898,17 +1909,6 @@ html.has-custom-mouse-cursor.is-grabbing * {
   animation: ribbonFadeIn 0.2s ease forwards;
 }
 
-.stage-counter {
-  position: absolute;
-  bottom: 0.65rem;
-  right: 1.25rem;
-  font-family: var(--font-en);
-  font-size: 0.78rem;
-  font-weight: 700;
-  color: #93a0a8;
-  letter-spacing: 0.08em;
-}
-
 /* Started Channel App View (after clicking Start) */
 .channel-app-sheet {
   position: relative;
@@ -2060,57 +2060,6 @@ html.has-custom-mouse-cursor.is-grabbing * {
   color: #64717a;
   line-height: 1.75;
   font-size: 0.95rem;
-}
-
-.wii-tag-row {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.45rem;
-  margin-top: 1rem;
-}
-
-.wii-tag-row.is-compact {
-  justify-content: center;
-  margin-top: 0.25rem;
-}
-
-.wii-tag {
-  padding: 0.25rem 0.75rem;
-  border-radius: 999px;
-  border: 1.5px solid #bfd0da;
-  background: linear-gradient(180deg, #fff, #edf3f7);
-  color: #5b6a74;
-  font-family: var(--font-en);
-  font-size: 0.76rem;
-  font-weight: 700;
-}
-
-.wii-link-row {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.6rem;
-  margin-top: 1.15rem;
-}
-
-.wii-ext-link {
-  display: inline-flex;
-  align-items: center;
-  padding: 0.45rem 1.05rem;
-  border-radius: 999px;
-  border: 2px solid #5ac4f2;
-  background: linear-gradient(180deg, #ffffff 0%, #e1f3fc 100%);
-  color: #198bc7;
-  text-decoration: none;
-  font-family: var(--font-en);
-  font-weight: 700;
-  font-size: 0.88rem;
-  box-shadow: 0 2px 6px rgba(30, 120, 165, 0.18);
-  transition: transform 0.14s ease, box-shadow 0.15s ease;
-}
-
-.wii-ext-link:hover {
-  transform: translateY(-1px);
-  box-shadow: 0 0 12px rgba(68, 195, 255, 0.65);
 }
 
 /* Bottom Brushed-Metal Dock + Authentic Plump Glossy Wii Pill Buttons */
@@ -2285,7 +2234,7 @@ html.has-custom-mouse-cursor.is-grabbing * {
     0 0 18px rgba(72, 198, 255, 0.35),
     inset 0 2px 3px rgba(255, 255, 255, 0.96);
   overflow: hidden;
-  animation: crtZoomIn 0.24s cubic-bezier(0.2, 0.9, 0.3, 1) both;
+  animation: fadeIn 0.24s cubic-bezier(0.2, 0.9, 0.3, 1) both;
 }
 
 .wii-dialog-head {
