@@ -637,19 +637,6 @@ function renderMenu(): string {
             d="M0,18 L212,18 C288,18 320,122 406,122 L794,122 C880,122 912,18 988,18 L1200,18 L1200,200 L0,200 Z"
             fill="url(#footerMetal)"
           />
-          <!-- Soft acrylic cyan-white inner bevel directly below the rim -->
-          <path
-            d="M0,22.5 L212,22.5 C285,22.5 318,126.5 406,126.5 L794,126.5 C882,126.5 915,22.5 988,22.5 L1200,22.5"
-            fill="none"
-            stroke="rgba(180, 232, 255, 0.55)"
-            stroke-width="4"
-          />
-          <path
-            d="M0,21 L212,21 C286,21 319,125 406,125 L794,125 C881,125 914,21 988,21 L1200,21"
-            fill="none"
-            stroke="rgba(255, 255, 255, 0.72)"
-            stroke-width="1.8"
-          />
           <!-- Crisp signature Wii cyan S-curve rim -->
           <path
             d="M0,18 L212,18 C288,18 320,122 406,122 L794,122 C880,122 912,18 988,18 L1200,18"

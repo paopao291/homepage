@@ -157,8 +157,8 @@ export const wiiTileFrameSvg = `
     <path
       d="${TILE_FRAME_D}"
       fill="none"
-      stroke="#a8b1b8"
-      stroke-width="1.8"
+      stroke="#98a2ab"
+      stroke-width="2.8"
     />
   </svg>
 `
