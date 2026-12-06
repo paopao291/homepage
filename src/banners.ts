@@ -374,8 +374,12 @@ export function renderChannelHeroVisual(id: string, accent: string): string {
     // Authentic Disc Channel hero: large Wii Disc + smaller GameCube Disc side-by-side
     return `
       <div class="hero-discs">
-        <img class="hero-wii-disc" src="/ui/wii-disc.png" alt="" draggable="false" />
-        <img class="hero-gc-disc" src="/ui/gc-disc.png" alt="" draggable="false" />
+        <span class="hero-disc-slot is-wii">
+          <img class="hero-wii-disc" src="/ui/wii-disc.png" alt="" draggable="false" />
+        </span>
+        <span class="hero-disc-slot is-gc">
+          <img class="hero-gc-disc" src="/ui/gc-disc.png" alt="" draggable="false" />
+        </span>
       </div>
     `
   }

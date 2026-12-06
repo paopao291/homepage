@@ -1510,11 +1510,12 @@ html.has-custom-mouse-cursor.is-grabbing * {
  * Games keep an invisible ribbon spacer; the fullbleed panel stretches up over it.
  */
 .channel-crt-frame {
-  --channel-ribbon-h: clamp(3.6rem, 9.6vh, 5.4rem);
+  /* Ref Disc Channel: ribbon ≈ 14.7% of the frame height (cyan tab bottom ≈ 12.7%) */
+  --channel-ribbon-h: clamp(3.6rem, min(14.7vh, 8.2vw), 10.5rem);
   /* Keep in sync with .channel-dock vertical padding + pill height */
   --channel-dock-h: calc(
-    clamp(1.35rem, 3.8vh, 2.5rem) + clamp(4.7rem, 13vh, 7rem) +
-      clamp(1.85rem, 5vh, 3.1rem) + 1.8px
+    clamp(1.35rem, 3.1vh, 3rem) + clamp(4.7rem, 14vh, 9.5rem) +
+      clamp(1.85rem, 6.8vh, 5rem) + 1.8px
   );
 }
 
@@ -1626,38 +1627,71 @@ html.has-custom-mouse-cursor.is-grabbing * {
   font-size: clamp(1.6rem, 3.2vw, 2.4rem);
 }
 
-/* Top Curved Cyan Ribbon Header */
+/*
+ * Top Curved Cyan Ribbon Header — one component sized only by its height R.
+ *   [ band (flex:1) ][ curve (fixed aspect SVG) ][ tab (title lives inside) ]
+ * The curve is never stretched and the tab grows with the title, so the title can't
+ * drift off the tab or get clipped at any window size.
+ */
 .channel-top-ribbon {
+  --rb-h: var(--channel-ribbon-h, clamp(3.6rem, 9.6vh, 5.4rem));
+  --rb-line: #6c7f8e;
+  --rb-grad: linear-gradient(180deg, #5ecaf7 0%, #3eb8f0 42%, #2ca6e4 100%);
   position: relative;
-  height: var(--channel-ribbon-h, clamp(3.6rem, 9.6vh, 5.4rem));
+  display: flex;
+  justify-content: flex-end;
+  align-items: flex-start;
+  height: var(--rb-h);
   background: #fff;
 }
 
-.ribbon-svg {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  display: block;
+/* Thin top strip: bottom edge sits at 26/104 of R (same as the curve's left end) */
+.ribbon-band {
+  flex: 1 1 auto;
+  box-sizing: border-box;
+  height: calc(var(--rb-h) * 0.25 + 1.3px);
+  background: var(--rb-grad);
+  background-size: 100% var(--rb-h);
+  border-bottom: 2.6px solid var(--rb-line);
+  box-shadow: inset 0 -2px 0 rgba(255, 255, 255, 0.32);
 }
 
-.ribbon-title {
-  position: absolute;
-  z-index: 2;
-  top: 0;
-  right: 0;
-  bottom: 0;
-  /* Sit in the thick cyan tab (roughly the right ~40%), centered like the real Wii ribbon */
-  width: min(40%, 26rem);
-  margin: 0;
+/* S-curve from the strip down into the tab; height = R, width follows the viewBox ratio */
+.ribbon-curve {
+  flex: none;
+  display: block;
+  height: var(--rb-h);
+  width: auto;
+  aspect-ratio: 130 / 104;
+  /* Hide hairline seams between the three pieces */
+  margin-inline: -0.5px;
+  overflow: visible;
+}
+
+/* Thick tab: bottom edge at 90/104 of R. Width = title + padding (ref ≈ 3.3 R at minimum). */
+.ribbon-tab {
+  flex: none;
+  box-sizing: border-box;
   display: flex;
   align-items: flex-end;
   justify-content: center;
-  /* Ref: text sits low in the tab but with ~16% cyan-height clearance above the bottom edge */
-  padding: 0.2rem clamp(1.1rem, 2.4vw, 2rem) clamp(1.15rem, 2.8vh, 1.65rem);
+  height: calc(var(--rb-h) * 0.865 + 1.3px);
+  min-width: calc(var(--rb-h) * 3.3);
+  padding: 0 calc(var(--rb-h) * 0.5) calc(var(--rb-h) * 0.11 + 1.3px);
+  background: var(--rb-grad);
+  background-size: 100% var(--rb-h);
+  border-bottom: 2.6px solid var(--rb-line);
+  box-shadow: inset 0 -2px 0 rgba(255, 255, 255, 0.32);
+}
+
+.ribbon-title {
+  margin: 0;
+  white-space: nowrap;
+  line-height: 1;
   font-family: var(--font-en);
   font-weight: 500;
-  font-size: clamp(1.12rem, 2.2vw, 1.55rem);
+  /* Scales with the ribbon, not with vw/vh guesses */
+  font-size: max(0.85rem, calc(var(--rb-h) * 0.23));
   color: rgba(255, 255, 255, 0.98);
   letter-spacing: 0.045em;
   text-shadow: 0 1px 2px rgba(12, 70, 110, 0.22);
@@ -1670,14 +1704,17 @@ html.has-custom-mouse-cursor.is-grabbing * {
   place-items: center;
   padding: clamp(1rem, 3vw, 2rem) clamp(3.5rem, 8vw, 6.5rem);
   background:
+    /* Ref: pure white → soft horizon band (≈65% down) → pale mirror floor */
     linear-gradient(
       180deg,
-      #ffffff 0%,
-      #ffffff 52%,
-      #eef0f2 59%,
-      #e2e5e8 65%,
-      #edf0f2 79%,
-      #f7f8f9 100%
+      #fffffd 0%,
+      #fffffd 40%,
+      #f3f4f2 50%,
+      #eeefee 58%,
+      #e8e9e8 65%,
+      #eaeaea 69%,
+      #ececec 82%,
+      #eff0ef 100%
     );
   overflow: hidden;
   touch-action: pan-y;
@@ -1707,90 +1744,141 @@ html.has-custom-mouse-cursor.is-grabbing * {
   pointer-events: none;
 }
 
-.stage-showcase {
-  position: relative;
-  z-index: 2;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  width: 100%;
+/*
+ * Disc Channel stage (ref): the panel fills the stage and the discs are anchored by
+ * their bottom edge ≈ 60.6% down, so the floor shadow / mirror land on the horizon band.
+ */
+.channel-crt-frame.is-disc-view .stage-panel {
+  position: absolute;
+  inset: 0;
+  width: auto;
+  display: block;
 }
 
+.stage-showcase {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+}
+
+/* Zero-size anchor at the discs' bottom-center baseline */
 .stage-visual-stack {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
+  position: absolute;
+  left: 50.6%;
+  top: 60.6%;
+  width: 0;
+  height: 0;
 }
 
 .stage-visual-main {
-  position: relative;
+  position: absolute;
+  left: 0;
+  bottom: 0;
   z-index: 2;
+  transform: translateX(-50%);
 }
 
-/* Soft studio floor contact shadow beneath the discs / showcase */
-.stage-visual-main::after {
+/* Faint blurred mirror floor: clip box stays unflipped, only the discs are mirrored */
+.stage-visual-reflection {
+  position: absolute;
+  left: 0;
+  top: clamp(2.2rem, 6.5vh, 4.8rem);
+  z-index: 1;
+  height: clamp(6rem, 17.5vh, 13rem);
+  transform: translateX(-50%);
+  overflow: hidden;
+  opacity: 0.4;
+  filter: blur(1.4px);
+  pointer-events: none;
+  mask-image: linear-gradient(to bottom, rgba(0, 0, 0, 0.85) 0%, rgba(0, 0, 0, 0.4) 50%, transparent 100%);
+  -webkit-mask-image: linear-gradient(to bottom, rgba(0, 0, 0, 0.85) 0%, rgba(0, 0, 0, 0.4) 50%, transparent 100%);
+}
+
+.stage-visual-reflection .hero-discs {
+  transform: scaleY(-1);
+}
+
+.stage-visual-reflection .hero-disc-slot::after {
+  display: none;
+}
+
+/* Disc Channel hero — Wii Disc + GameCube Disc, bottoms aligned like the real channel */
+.hero-discs {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: clamp(1.8rem, 9.6vw, 17vh);
+}
+
+.hero-disc-slot {
+  position: relative;
+  display: block;
+  flex: none;
+}
+
+/* Soft contact shadow on the floor under each disc (blurred, low contrast) */
+.hero-disc-slot::after {
   content: '';
   position: absolute;
-  left: 8%;
-  right: 8%;
-  bottom: -14px;
-  height: 12px;
+  left: 4%;
+  right: 4%;
+  top: 100%;
+  margin-top: clamp(0.8rem, 2.2vh, 2rem);
+  height: clamp(0.6rem, 1.8vh, 1.6rem);
   border-radius: 50%;
   background: radial-gradient(
     ellipse at center,
-    rgba(90, 105, 118, 0.28) 0%,
-    rgba(90, 105, 118, 0.08) 55%,
-    transparent 80%
+    rgba(90, 100, 110, 0.16) 0%,
+    rgba(90, 100, 110, 0.07) 50%,
+    transparent 75%
   );
+  filter: blur(3px);
   pointer-events: none;
-}
-
-.stage-visual-reflection {
-  position: relative;
-  z-index: 1;
-  margin-top: 20px;
-  transform: scaleY(-1);
-  opacity: 0.34;
-  filter: blur(0.4px);
-  pointer-events: none;
-  mask-image: linear-gradient(to bottom, rgba(0, 0, 0, 0.8) 0%, rgba(0, 0, 0, 0.25) 48%, transparent 82%);
-  -webkit-mask-image: linear-gradient(to bottom, rgba(0, 0, 0, 0.8) 0%, rgba(0, 0, 0, 0.25) 48%, transparent 82%);
-  max-height: clamp(6rem, 16vh, 10rem);
-  overflow: hidden;
-}
-
-/* Disc Channel hero — authentic Wii Disc + GameCube Disc pair */
-.hero-discs {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: clamp(1.8rem, 4.4vw, 3.6rem);
 }
 
 .hero-wii-disc,
 .hero-empty-disc {
   display: block;
-  width: clamp(9.2rem, 21vw, 14.5rem);
+  width: min(21vw, 41vh);
   height: auto;
   aspect-ratio: 1;
   object-fit: contain;
-  animation: slowSpin 18s linear infinite;
+  animation: discIdleSpin 1.9s infinite;
   user-select: none;
   pointer-events: none;
-  filter: drop-shadow(0 12px 18px rgba(35, 55, 70, 0.24));
 }
 
 .hero-gc-disc {
   display: block;
-  width: clamp(6.1rem, 13.8vw, 9.6rem);
+  width: min(14.1vw, 27.5vh);
   height: auto;
   aspect-ratio: 1;
   object-fit: contain;
-  animation: slowSpin 14s linear infinite reverse;
+  animation: discIdleSpin 1.9s infinite;
   user-select: none;
   pointer-events: none;
-  filter: drop-shadow(0 10px 15px rgba(35, 55, 70, 0.24));
+}
+
+/* Spin one turn counter-clockwise, then rest upright (Wii, GameCube logos readable) */
+@keyframes discIdleSpin {
+  0% {
+    transform: rotate(0deg);
+    animation-timing-function: cubic-bezier(0.55, 0.06, 0.28, 1);
+  }
+  70% {
+    transform: rotate(-360deg);
+  }
+  100% {
+    transform: rotate(-360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-wii-disc,
+  .hero-empty-disc,
+  .hero-gc-disc {
+    animation: none;
+  }
 }
 
 /* Hero Banner Showcase Card for Other Channels */
@@ -1819,10 +1907,20 @@ html.has-custom-mouse-cursor.is-grabbing * {
   text-shadow: 0 1px 0 rgba(255, 255, 255, 0.9);
 }
 
+/* Ref: message sits over the faint mirror reflection, centered ≈ 79% down the stage */
 .stage-caption.is-disc-msg {
-  font-size: clamp(1.25rem, 2.7vw, 1.85rem);
-  color: #576068;
-  letter-spacing: 0.01em;
+  position: absolute;
+  left: 50%;
+  top: 80%;
+  z-index: 3;
+  margin: 0;
+  width: max-content;
+  max-width: 90%;
+  transform: translate(-50%, -50%);
+  font-size: clamp(1.25rem, min(2.8vw, 5vh), 3.6rem);
+  color: #5a6168;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
 }
 
 /*
@@ -1844,8 +1942,8 @@ html.has-custom-mouse-cursor.is-grabbing * {
   border: 0;
   outline: none;
   background: transparent;
-  width: calc(var(--orb-size, 4.7rem) * 0.44);
-  height: calc(var(--orb-size, 4.7rem) * 0.7);
+  width: calc(var(--orb-size, 4.7rem) * 0.53);
+  height: calc(var(--orb-size, 4.7rem) * 0.86);
   padding: 0;
   margin: 0;
   filter: drop-shadow(0 2px 4px rgba(24, 92, 138, 0.3));
@@ -2080,8 +2178,8 @@ html.has-custom-mouse-cursor.is-grabbing * {
   display: flex;
   justify-content: center;
   align-items: center;
-  gap: clamp(1.6rem, 4.5vw, 3.8rem);
-  padding: clamp(1.35rem, 3.8vh, 2.5rem) clamp(2.4rem, 6vw, 4.5rem) clamp(1.85rem, 5vh, 3.1rem);
+  gap: clamp(1.6rem, 4.7vw, 5.6rem);
+  padding: clamp(1.35rem, 3.1vh, 3rem) clamp(2.4rem, 6vw, 4.5rem) clamp(1.85rem, 6.8vh, 5rem);
   background:
     linear-gradient(
       90deg,
@@ -2103,8 +2201,8 @@ html.has-custom-mouse-cursor.is-grabbing * {
 .wii-pill-btn {
   position: relative;
   appearance: none;
-  min-width: min(40vw, clamp(14rem, 30vw, 27rem));
-  height: clamp(4.7rem, 13vh, 7rem);
+  min-width: min(40vw, clamp(14rem, 29vw, 36rem));
+  height: clamp(4.7rem, 14vh, 9.5rem);
   padding: 0 2rem;
   border-radius: 999px;
   border: 2.8px solid #48b8eb;
@@ -2120,7 +2218,7 @@ html.has-custom-mouse-cursor.is-grabbing * {
     );
   color: #32373c;
   font-family: var(--font-en);
-  font-size: clamp(1.85rem, min(4.2vw, 5.8vh), 3.1rem);
+  font-size: clamp(1.85rem, min(3.4vw, 5.8vh), 4rem);
   font-weight: 500;
   letter-spacing: 0.01em;
   white-space: nowrap;

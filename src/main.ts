@@ -17,9 +17,12 @@ import {
   playBoot,
   playChannelOpen,
   playHover,
+  playPon,
   playSelect,
   playSelectUnlessRecent,
   playSwipe,
+  preloadEntrance,
+  preloadSamples,
   setBgmEnabled,
   setMuted,
   startBgm,
@@ -223,8 +226,7 @@ function renderChannelPreview(channel: Channel): string {
   const handOn = isHandPointerEnabled() && handStatus === 'active'
   const handLoading = handStatus === 'loading'
   const fingerOk = isHandPointerSupported()
-  const showStart =
-    channel.kind === 'game' || (isCamera && fingerOk)
+  // Start stays in the dock (disabled when not applicable) so Wii Menu keeps its real-Wii balance.
   const canStart =
     (channel.kind === 'game' && !channelStarted) ||
     (isCamera && fingerOk && !handLoading)
@@ -249,33 +251,35 @@ function renderChannelPreview(channel: Channel): string {
           data-channel-ribbon
           ${isDisc ? '' : 'hidden aria-hidden="true"'}
         >
-          <svg class="ribbon-svg" viewBox="0 0 1000 104" preserveAspectRatio="none" aria-hidden="true">
+          <span class="ribbon-band" aria-hidden="true"></span>
+          <svg class="ribbon-curve" viewBox="0 0 130 104" aria-hidden="true">
             <defs>
-              <linearGradient id="ribbonCyan" x1="0" y1="0" x2="0" y2="1">
+              <linearGradient id="ribbonCyan" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="104">
                 <stop offset="0%" stop-color="#5ecaf7"/>
                 <stop offset="42%" stop-color="#3eb8f0"/>
                 <stop offset="100%" stop-color="#2ca6e4"/>
               </linearGradient>
             </defs>
+            <path d="M0,0 H130 V90 C78,90 64,26 0,26 Z" fill="url(#ribbonCyan)"/>
             <path
-              d="M0,0 L1000,0 L1000,90 L738,90 C686,90 672,26 608,26 L0,26 Z"
-              fill="url(#ribbonCyan)"
-            />
-            <path
-              d="M0,26 L608,26 C672,26 686,90 738,90 L1000,90"
+              d="M0,26 C64,26 78,90 130,90"
               fill="none"
               stroke="rgba(255, 255, 255, 0.32)"
               stroke-width="4"
-              transform="translate(0,-2)"
+              vector-effect="non-scaling-stroke"
+              transform="translate(0,-1.5)"
             />
             <path
-              d="M0,26 L608,26 C672,26 686,90 738,90 L1000,90"
+              d="M0,26 C64,26 78,90 130,90"
               fill="none"
               stroke="#6c7f8e"
               stroke-width="2.6"
+              vector-effect="non-scaling-stroke"
             />
           </svg>
-          <h2 class="ribbon-title" data-ribbon-title>${channel.title}</h2>
+          <div class="ribbon-tab">
+            <h2 class="ribbon-title" data-ribbon-title>${channel.title}</h2>
+          </div>
         </header>
 
         <div class="channel-stage ${channelStarted && !isCamera ? 'is-started' : ''} ${stageFullbleed ? 'is-fullbleed' : ''}" data-channel-stage>
@@ -304,9 +308,7 @@ function renderChannelPreview(channel: Channel): string {
           <button class="wii-pill-btn" type="button" data-action="${backAction}" data-dock-back>
             <span>${backLabel}</span>
           </button>
-          ${
-            showStart
-              ? `<button
+          <button
             class="wii-pill-btn"
             type="button"
             data-action="start-channel"
@@ -314,9 +316,7 @@ function renderChannelPreview(channel: Channel): string {
             ${canStart ? '' : 'disabled'}
           >
             <span>${startLabel}</span>
-          </button>`
-              : ''
-          }
+          </button>
         </footer>
       </div>
     </div>
@@ -871,40 +871,21 @@ function applyChannelChrome(channel: Channel) {
     if (hasWebcamStream()) parkWebcamPreview()
     panel.innerHTML = renderStagePanel(channel)
   }
-  {
-    const dock = app.querySelector('.channel-dock')
+  if (startBtn) {
     const fingerOk = isHandPointerSupported()
-    const showStart = channel.kind === 'game' || (isCamera && fingerOk)
-    let btn = startBtn
-
-    if (dock && showStart && !btn) {
-      btn = document.createElement('button')
-      btn.className = 'wii-pill-btn'
-      btn.type = 'button'
-      btn.dataset.action = 'start-channel'
-      btn.dataset.dockStart = ''
-      btn.innerHTML = '<span>Start</span>'
-      dock.appendChild(btn)
-    } else if (!showStart && btn) {
-      btn.remove()
-      btn = null
-    }
-
-    if (btn) {
-      const canStart =
-        (channel.kind === 'game' && !channelStarted) ||
-        (isCamera && fingerOk && !handLoading)
-      btn.disabled = !canStart
-      const label = btn.querySelector('span')
-      if (label) {
-        label.textContent = isCamera
-          ? handOn
-            ? 'Stop'
-            : handLoading
-              ? '…'
-              : 'Start'
-          : 'Start'
-      }
+    const canStart =
+      (channel.kind === 'game' && !channelStarted) ||
+      (isCamera && fingerOk && !handLoading)
+    startBtn.disabled = !canStart
+    const label = startBtn.querySelector('span')
+    if (label) {
+      label.textContent = isCamera
+        ? handOn
+          ? 'Stop'
+          : handLoading
+            ? '…'
+            : 'Start'
+        : 'Start'
     }
   }
   if (backBtn) {
@@ -1235,7 +1216,8 @@ app.addEventListener('pointerdown', (event) => {
     pressAction !== 'close-detail' &&
     pressAction !== 'back-to-banner'
   ) {
-    playSelect()
+    if (pressAction === 'start-channel') playPon()
+    else playSelect()
   }
 
   if (view !== 'menu' || openDialog || !activeChannel) return
@@ -1363,5 +1345,7 @@ onHandPointerChange(() => {
 })
 
 initMouseCursor()
+preloadEntrance()
+preloadSamples()
 renderFull()
 window.setInterval(tickClock, 1000)
