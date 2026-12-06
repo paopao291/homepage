@@ -199,11 +199,14 @@ export function playSelectUnlessRecent(withinMs = 280) {
 }
 
 /**
- * Start button: the thumbnail click itself, played at 0.8x. Lower and a bit
- * longer, with no extra layers, so it stays one sound and never rolls.
+ * Start button: exactly the thumbnail click (both layers), played higher
+ * (1.11x, about 2 semitones up). Same rate for both layers so they stay together.
  */
+const START_RATE = 1.11
+
 export function playPon() {
-  playSample('click', CLICK_GAIN, 0.8)
+  playSample('click', CLICK_GAIN, START_RATE)
+  playSample('detailOpen', 0.1, START_RATE)
   lastSelectAt = performance.now()
 }
 
