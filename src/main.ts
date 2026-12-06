@@ -18,6 +18,7 @@ import {
   playChannelOpen,
   playHover,
   playSelect,
+  playSelectUnlessRecent,
   playSwipe,
   setBgmEnabled,
   setMuted,
@@ -1123,19 +1124,19 @@ app.addEventListener('click', (event) => {
     return
   }
   if (action === 'open-options') {
-    playSelect()
+    playSelectUnlessRecent()
     openDialog = 'options'
     renderOverlays()
     return
   }
   if (action === 'open-sd') {
-    playSelect()
+    playSelectUnlessRecent()
     openDialog = 'sd'
     renderOverlays()
     return
   }
   if (action === 'open-board') {
-    playSelect()
+    playSelectUnlessRecent()
     openDialog = 'board'
     renderOverlays()
     return
@@ -1148,13 +1149,13 @@ app.addEventListener('click', (event) => {
   }
   if (action === 'toggle-mute') {
     setMuted(!isMuted())
-    if (!isMuted()) playSelect()
+    if (!isMuted()) playSelectUnlessRecent()
     renderOverlays()
     return
   }
   if (action === 'toggle-bgm') {
     setBgmEnabled(!isBgmEnabled())
-    playSelect()
+    playSelectUnlessRecent()
     renderOverlays()
     return
   }
@@ -1171,7 +1172,7 @@ app.addEventListener('click', (event) => {
   if (action === 'start-channel' && activeChannel) {
     if (activeChannel.kind === 'camera') {
       if (!isHandPointerSupported()) return
-      playSelect()
+      playSelectUnlessRecent()
       const next = !(isHandPointerEnabled() && getHandPointerStatus() === 'active')
       patchCameraDockUi()
       void setHandPointerEnabled(next).then(() => {
@@ -1181,7 +1182,7 @@ app.addEventListener('click', (event) => {
       return
     }
     if (activeChannel.kind === 'game') {
-      playSelect()
+      playSelectUnlessRecent()
       channelStarted = true
       renderOverlays()
     }
@@ -1220,6 +1221,23 @@ app.addEventListener('click', (event) => {
 
 app.addEventListener('pointerdown', (event) => {
   if (event.button !== 0) return
+
+  // Confirm chime on press (not click) so Wii buttons feel immediate.
+  // Skip back/close — those keep playBack on the click handler.
+  const pressTarget = (event.target as HTMLElement).closest<HTMLElement>(
+    '.wii-pill-btn, .wii-orb-btn, .sd-card-btn',
+  )
+  const pressAction = pressTarget?.dataset.action
+  if (
+    pressTarget &&
+    !(pressTarget instanceof HTMLButtonElement && pressTarget.disabled) &&
+    pressAction !== 'close-dialog' &&
+    pressAction !== 'close-detail' &&
+    pressAction !== 'back-to-banner'
+  ) {
+    playSelect()
+  }
+
   if (view !== 'menu' || openDialog || !activeChannel) return
   if (channelStarted || channelSwitching) return
 

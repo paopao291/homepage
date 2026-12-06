@@ -52,14 +52,23 @@ function playVoice(
 
 /** Soft glassy tick when hovering channels/buttons */
 export function playHover() {
-  playVoice(1046.5, 0.055, 'sine', 0.028, { slideTo: 1174.7 })
-  playVoice(2093, 0.04, 'sine', 0.01)
+  playVoice(1046.5, 0.048, 'sine', 0.026, { slideTo: 1174.7, attack: 0.004 })
+  playVoice(2093, 0.032, 'sine', 0.009, { attack: 0.003 })
 }
 
-/** Crisp two-note Wii select chime */
+/** Crisp two-note Wii select chime — snappy attack on press */
 export function playSelect() {
-  playVoice(587.33, 0.14, 'triangle', 0.045, { slideTo: 880 })
-  playVoice(1174.66, 0.18, 'sine', 0.032, { delay: 0.04 })
+  playVoice(587.33, 0.11, 'triangle', 0.05, { slideTo: 880, attack: 0.003 })
+  playVoice(1174.66, 0.15, 'sine', 0.034, { delay: 0.028, attack: 0.004 })
+  lastSelectAt = performance.now()
+}
+
+let lastSelectAt = 0
+
+/** Play select unless a press already fired it a moment ago (pointerdown → click). */
+export function playSelectUnlessRecent(withinMs = 280) {
+  if (performance.now() - lastSelectAt < withinMs) return
+  playSelect()
 }
 
 /** Channel zoom-in chime */
