@@ -1635,56 +1635,86 @@ html.has-custom-mouse-cursor.is-grabbing * {
  */
 .channel-top-ribbon {
   --rb-h: var(--channel-ribbon-h, clamp(3.6rem, 9.6vh, 5.4rem));
+  --rb-bg: #fffffd;
   --rb-line: #6c7f8e;
-  --rb-grad: linear-gradient(180deg, #5ecaf7 0%, #3eb8f0 42%, #2ca6e4 100%);
+  --rb-stop-0: #5ecaf7;
+  --rb-stop-1: #3eb8f0;
+  --rb-stop-2: #2ca6e4;
   position: relative;
+  z-index: 2;
   display: flex;
   justify-content: flex-end;
-  align-items: flex-start;
+  align-items: stretch;
   height: var(--rb-h);
-  background: #fff;
+  /* Paint the cyan gradient once across the entire header so there are zero seams */
+  background: linear-gradient(180deg, var(--rb-stop-0) 0%, var(--rb-stop-1) 42%, var(--rb-stop-2) 100%);
 }
 
-/* Thin top strip: bottom edge sits at 26/104 of R (same as the curve's left end) */
+/* Thin top strip: bottom edge sits at 26/104 (25%) of R (same as the curve's left end) */
 .ribbon-band {
+  position: relative;
   flex: 1 1 auto;
-  box-sizing: border-box;
-  height: calc(var(--rb-h) * 0.25 + 1.3px);
-  background: var(--rb-grad);
-  background-size: 100% var(--rb-h);
-  border-bottom: 2.6px solid var(--rb-line);
-  box-shadow: inset 0 -2px 0 rgba(255, 255, 255, 0.32);
+  height: 100%;
+}
+
+.ribbon-band::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: calc(25% - 1.3px);
+  bottom: -2px;
+  background: var(--rb-bg);
+  border-top: 2.6px solid var(--rb-line);
+  box-shadow: 0 -2px 0 rgba(255, 255, 255, 0.32);
 }
 
 /* S-curve from the strip down into the tab; height = R, width follows the viewBox ratio */
 .ribbon-curve {
+  position: relative;
+  z-index: 1;
   flex: none;
   display: block;
   height: var(--rb-h);
   width: auto;
   aspect-ratio: 130 / 104;
-  /* Hide hairline seams between the three pieces */
+  /* Hide subpixel hairline seams between the three pieces */
   margin-inline: -0.5px;
   overflow: visible;
 }
 
-/* Thick tab: bottom edge at 90/104 of R. Width = title + padding (ref ≈ 3.3 R at minimum). */
+.ribbon-curve-hi {
+  transform: translateY(-2.3px);
+}
+
+/* Thick tab: bottom edge at 90/104 (86.5385%) of R. Width = title + padding (ref ≈ 3.3 R at minimum). */
 .ribbon-tab {
+  position: relative;
   flex: none;
   box-sizing: border-box;
   display: flex;
   align-items: flex-end;
   justify-content: center;
-  height: calc(var(--rb-h) * 0.865 + 1.3px);
+  height: 100%;
   min-width: calc(var(--rb-h) * 3.3);
-  padding: 0 calc(var(--rb-h) * 0.5) calc(var(--rb-h) * 0.11 + 1.3px);
-  background: var(--rb-grad);
-  background-size: 100% var(--rb-h);
-  border-bottom: 2.6px solid var(--rb-line);
-  box-shadow: inset 0 -2px 0 rgba(255, 255, 255, 0.32);
+  padding: 0 calc(var(--rb-h) * 0.5) calc(var(--rb-h) * 0.245);
+}
+
+.ribbon-tab::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: calc(86.5385% - 1.3px);
+  bottom: -2px;
+  background: var(--rb-bg);
+  border-top: 2.6px solid var(--rb-line);
+  box-shadow: 0 -2px 0 rgba(255, 255, 255, 0.32);
 }
 
 .ribbon-title {
+  position: relative;
+  z-index: 1;
   margin: 0;
   white-space: nowrap;
   line-height: 1;
@@ -2950,8 +2980,8 @@ html.has-custom-mouse-cursor.is-grabbing * {
   color-scheme: dark;
   --wii-ink: #d7e2ec;
   --wii-mute: #8d9cab;
-  --tile-frame-hi: rgba(255, 255, 255, 0.14);
-  --tile-frame-rim: #3b4654;
+  --tile-frame-hi: transparent;
+  --tile-frame-rim: #343f4c;
   --orb-icon-fill: #c7d4e2;
   --footer-metal-0: #232a33;
   --footer-metal-1: #1a2028;
@@ -2977,17 +3007,15 @@ html.has-custom-mouse-cursor.is-grabbing * {
     drop-shadow(0 2px 6px rgba(0, 0, 0, 0.55));
 }
 
-/* Channel tiles */
+/* Channel tiles — flat frame without skeuomorphic bevel, gloss, or drop shadow */
 :root[data-theme='dark'] .channel-bezel {
-  filter: drop-shadow(0 4px 8px rgba(0, 0, 0, 0.48));
+  filter: none;
 }
 
 :root[data-theme='dark'] .channel:hover .channel-bezel,
 :root[data-theme='dark'] .channel.is-hand-hover .channel-bezel,
 :root[data-theme='dark'] .channel:focus-visible .channel-bezel {
-  filter:
-    drop-shadow(0 0 8px rgba(56, 182, 255, 0.85))
-    drop-shadow(0 4px 10px rgba(0, 0, 0, 0.55));
+  filter: drop-shadow(0 0 6px rgba(56, 182, 255, 0.72));
 }
 
 :root[data-theme='dark'] .channel-screen {
@@ -2995,28 +3023,22 @@ html.has-custom-mouse-cursor.is-grabbing * {
 }
 
 :root[data-theme='dark'] .channel-gloss {
-  background: linear-gradient(
-    180deg,
-    rgba(255, 255, 255, 0.08) 0%,
-    rgba(255, 255, 255, 0.015) 34%,
-    transparent 42%,
-    rgba(0, 0, 0, 0.12) 100%
-  );
+  background: none;
 }
 
 /* Empty static slots */
 :root[data-theme='dark'] .channel.is-empty .channel-bezel {
-  filter: drop-shadow(0 2px 5px rgba(0, 0, 0, 0.38));
+  filter: none;
 }
 
 :root[data-theme='dark'] .channel.is-empty .channel-screen {
   background:
     repeating-linear-gradient(
       to bottom,
-      rgba(255, 255, 255, 0.03) 0 1px,
-      rgba(0, 0, 0, 0.16) 1px 3px
+      rgba(255, 255, 255, 0.025) 0 1px,
+      rgba(0, 0, 0, 0.14) 1px 3px
     ),
-    linear-gradient(180deg, #1d232c 0%, #171c24 52%, #131820 100%);
+    #161b23;
 }
 
 :root[data-theme='dark'] .channel.is-empty .channel-screen::before {
@@ -3028,14 +3050,14 @@ html.has-custom-mouse-cursor.is-grabbing * {
   background: linear-gradient(
     90deg,
     transparent 0%,
-    rgba(130, 200, 255, 0.06) 50%,
+    rgba(130, 200, 255, 0.05) 50%,
     transparent 100%
   );
 }
 
-/* Disc tile banner in dark mode */
+/* Disc tile banner in dark mode — flat surface behind the disc */
 :root[data-theme='dark'] .banner-disc {
-  background: radial-gradient(circle at 50% 42%, #2a333f 0%, #1b222c 62%, #12171e 100%);
+  background: #1a2029;
 }
 
 :root[data-theme='dark'] .disc-badge-text {
@@ -3139,9 +3161,11 @@ html.has-custom-mouse-cursor.is-grabbing * {
 }
 
 :root[data-theme='dark'] .channel-top-ribbon {
+  --rb-bg: #141a22;
   --rb-line: #2c3c4b;
-  --rb-grad: linear-gradient(180deg, #43b6eb 0%, #2699d6 46%, #187ab8 100%);
-  background: #141a22;
+  --rb-stop-0: #43b6eb;
+  --rb-stop-1: #2699d6;
+  --rb-stop-2: #187ab8;
 }
 
 :root[data-theme='dark'] .channel-stage {

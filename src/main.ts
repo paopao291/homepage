@@ -280,21 +280,14 @@ function renderChannelPreview(channel: Channel): string {
         >
           <span class="ribbon-band" aria-hidden="true"></span>
           <svg class="ribbon-curve" viewBox="0 0 130 104" aria-hidden="true">
-            <defs>
-              <linearGradient id="ribbonCyan" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="104">
-                <stop offset="0%" stop-color="#5ecaf7"/>
-                <stop offset="42%" stop-color="#3eb8f0"/>
-                <stop offset="100%" stop-color="#2ca6e4"/>
-              </linearGradient>
-            </defs>
-            <path d="M0,0 H130 V90 C78,90 64,26 0,26 Z" fill="url(#ribbonCyan)"/>
+            <path d="M0,26 C64,26 78,90 130,90 L130,108 L0,108 Z" fill="var(--rb-bg, #fffffd)"/>
             <path
+              class="ribbon-curve-hi"
               d="M0,26 C64,26 78,90 130,90"
               fill="none"
               stroke="rgba(255, 255, 255, 0.32)"
-              stroke-width="4"
+              stroke-width="2"
               vector-effect="non-scaling-stroke"
-              transform="translate(0,-1.5)"
             />
             <path
               d="M0,26 C64,26 78,90 130,90"
