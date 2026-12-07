@@ -41,6 +41,33 @@ import { initMouseCursor } from './mouseCursor'
 
 type View = 'warning' | 'menu'
 type DialogKind = 'options' | 'sd' | 'board' | null
+type Theme = 'dark' | 'light'
+
+const THEME_STORAGE_KEY = 'wii-menu-theme'
+
+function loadTheme(): Theme {
+  try {
+    const saved = window.localStorage.getItem(THEME_STORAGE_KEY)
+    if (saved === 'light' || saved === 'dark') return saved
+  } catch {
+    /* ignore storage errors */
+  }
+  return 'dark'
+}
+
+let theme: Theme = loadTheme()
+
+function applyTheme(next: Theme) {
+  theme = next
+  document.documentElement.dataset.theme = next
+  try {
+    window.localStorage.setItem(THEME_STORAGE_KEY, next)
+  } catch {
+    /* ignore storage errors */
+  }
+}
+
+applyTheme(theme)
 
 const appEl = document.querySelector<HTMLDivElement>('#app')
 if (!appEl) throw new Error('#app not found')
@@ -272,7 +299,7 @@ function renderChannelPreview(channel: Channel): string {
             <path
               d="M0,26 C64,26 78,90 130,90"
               fill="none"
-              stroke="#6c7f8e"
+              stroke="var(--rb-line, #6c7f8e)"
               stroke-width="2.6"
               vector-effect="non-scaling-stroke"
             />
@@ -382,8 +409,11 @@ function renderDialog(): string {
         <header class="wii-dialog-head">Wii Options</header>
         <div class="wii-dialog-body">
           <p class="opt-name"><strong>Wii Settings</strong></p>
-          <p class="opt-tagline">Adjust system audio and ambient menu music.</p>
+          <p class="opt-tagline">Adjust system audio, ambient menu music, and theme.</p>
           <div class="opt-toggles">
+            <button class="wii-pill-btn is-sm" type="button" data-action="toggle-theme">
+              <span>Theme: ${theme === 'dark' ? 'Dark' : 'Light'}</span>
+            </button>
             <button class="wii-pill-btn is-sm" type="button" data-action="toggle-mute">
               <span>Sound: ${isMuted() ? 'OFF' : 'ON'}</span>
             </button>
@@ -620,9 +650,9 @@ function renderMenu(): string {
         <svg class="footer-wave-svg" viewBox="0 0 1200 200" preserveAspectRatio="none" aria-hidden="true">
           <defs>
             <linearGradient id="footerMetal" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stop-color="#e3e7ea"/>
-              <stop offset="38%" stop-color="#d7dce0"/>
-              <stop offset="100%" stop-color="#c8cfd5"/>
+              <stop offset="0%" style="stop-color: var(--footer-metal-0, #e3e7ea)"/>
+              <stop offset="38%" style="stop-color: var(--footer-metal-1, #d7dce0)"/>
+              <stop offset="100%" style="stop-color: var(--footer-metal-2, #c8cfd5)"/>
             </linearGradient>
             <linearGradient id="cyanRimGrad" x1="0" y1="0" x2="1" y2="0">
               <stop offset="0%" stop-color="#48c2f3"/>
@@ -1112,6 +1142,12 @@ app.addEventListener('click', (event) => {
   if (action === 'close-dialog') {
     playBack()
     openDialog = null
+    renderOverlays()
+    return
+  }
+  if (action === 'toggle-theme') {
+    applyTheme(theme === 'dark' ? 'light' : 'dark')
+    playSelectUnlessRecent()
     renderOverlays()
     return
   }

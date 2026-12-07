@@ -151,13 +151,13 @@ export const wiiTileFrameSvg = `
     <path
       d="${TILE_FRAME_D}"
       fill="none"
-      stroke="rgba(255, 255, 255, 0.72)"
+      stroke="var(--tile-frame-hi, rgba(255, 255, 255, 0.72))"
       stroke-width="3.2"
     />
     <path
       d="${TILE_FRAME_D}"
       fill="none"
-      stroke="#98a2ab"
+      stroke="var(--tile-frame-rim, #98a2ab)"
       stroke-width="2.8"
     />
   </svg>
@@ -181,7 +181,7 @@ export const mailOrbSvg = `
         />
       </mask>
     </defs>
-    <rect x="2" y="2" width="54" height="36" rx="1.6" fill="#8c939a" mask="url(#wiiMailCutout)"/>
+    <rect x="2" y="2" width="54" height="36" rx="1.6" fill="var(--orb-icon-fill, #8c939a)" mask="url(#wiiMailCutout)"/>
   </svg>
 `
 
