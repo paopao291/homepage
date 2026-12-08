@@ -2771,81 +2771,97 @@ html.has-custom-mouse-cursor.is-grabbing * {
 :root[data-style='flat'],
 :root[data-style='flat'][data-theme='dark'] {
   --tile-frame-hi: transparent;
-  --tile-frame-rim: transparent;
+  --tile-frame-rim: var(--flat-border);
 }
 
-/* Light + Flat: clean neutral light gray planes × crisp black inversion */
+/* Light + Flat: clean neutral light gray planes with Linear/Notion 1px hairlines */
 :root[data-style='flat'] {
   --flat-bg: #f4f4f4;
-  --flat-surface: #e7e7e7;
-  --flat-surface-deep: #d6d6d6;
+  --flat-surface: #e9e9e9;
+  --flat-surface-deep: #dedede;
   --flat-card: #ffffff;
-  --flat-ink: #111111;
+  --flat-card-hover: #eaeaea;
+  --flat-card-press: #dfdfdf;
+  --flat-border: rgba(0, 0, 0, 0.09);
+  --flat-border-strong: rgba(0, 0, 0, 0.2);
+  --flat-ink: #171717;
   --flat-muted: #666666;
-  --flat-invert-bg: #111111;
-  --flat-invert-ink: #ffffff;
-  --flat-invert-press: #2e2e2e;
+  --flat-ribbon: #eaeaea;
+  --flat-ribbon-ink: #171717;
+  --flat-tooltip-bg: #ffffff;
+  --flat-tooltip-ink: #171717;
   --flat-stage: #f4f4f4;
-  --flat-dock: #e8e8e8;
+  --flat-dock: #ececec;
   --flat-dock-btn: #ffffff;
-  --flat-dock-btn-ink: #111111;
-  --flat-disabled-bg: #dcdcdc;
+  --flat-dock-btn-ink: #171717;
+  --flat-disabled-bg: #e2e2e2;
   --flat-disabled-ink: #9c9c9c;
-  --flat-dialog-bg: #f6f6f6;
-  --flat-dialog-head: #111111;
-  --flat-dialog-head-ink: #ffffff;
-  --flat-dialog-btn: #e6e6e6;
-  --flat-dialog-btn-ink: #111111;
-  --flat-chip-bg: #e6e6e6;
-  --flat-chip-ink: #111111;
-  --flat-memo-bg: #eaeaea;
+  --flat-dialog-bg: #f7f7f7;
+  --flat-dialog-head: #efefef;
+  --flat-dialog-head-ink: #171717;
+  --flat-dialog-btn: #ffffff;
+  --flat-dialog-btn-hover: #ebebeb;
+  --flat-dialog-btn-press: #e0e0e0;
+  --flat-dialog-btn-ink: #171717;
+  --flat-chip-bg: #ffffff;
+  --flat-chip-ink: #171717;
+  --flat-memo-bg: #ffffff;
   --flat-sd-body: #ffffff;
   --flat-sd-pin: #cfcfcf;
-  --flat-sd-plate: #ededed;
-  --flat-sd-label: #111111;
-  --flat-sd-hover-pin: #555555;
-  --flat-sd-hover-plate: #262626;
-  --orb-icon-fill: #111111;
-  --footer-metal-0: #e8e8e8;
-  --footer-metal-1: #e8e8e8;
-  --footer-metal-2: #e8e8e8;
+  --flat-sd-plate: #f0f0f0;
+  --flat-sd-label: #171717;
+  --flat-sd-hover-body: #eaeaea;
+  --flat-sd-hover-pin: #b8b8b8;
+  --flat-sd-hover-plate: #dcdcdc;
+  --orb-icon-fill: #171717;
+  --footer-metal-0: #ececec;
+  --footer-metal-1: #ececec;
+  --footer-metal-2: #ececec;
 }
 
-/* Dark + Flat: deep matte black planes × crisp white inversion */
+/* Dark + Flat: deep matte black planes with Linear/Notion 1px hairlines */
 :root[data-style='flat'][data-theme='dark'] {
-  --flat-bg: #0d0d0d;
-  --flat-surface: #191919;
-  --flat-surface-deep: #0d0d0d;
-  --flat-card: #242424;
-  --flat-ink: #f2f2f2;
-  --flat-muted: #8a8a8a;
-  --flat-invert-bg: #f2f2f2;
-  --flat-invert-ink: #0d0d0d;
-  --flat-invert-press: #cccccc;
-  --flat-stage: #0d0d0d;
-  --flat-dock: #171717;
-  --flat-dock-btn: #242424;
-  --flat-dock-btn-ink: #f2f2f2;
-  --flat-disabled-bg: #1e1e1e;
-  --flat-disabled-ink: #525252;
-  --flat-dialog-bg: #161616;
-  --flat-dialog-head: #f2f2f2;
-  --flat-dialog-head-ink: #0d0d0d;
-  --flat-dialog-btn: #242424;
-  --flat-dialog-btn-ink: #f2f2f2;
-  --flat-chip-bg: #242424;
-  --flat-chip-ink: #f2f2f2;
-  --flat-memo-bg: #202020;
-  --flat-sd-body: #242424;
-  --flat-sd-pin: #4a4a4a;
-  --flat-sd-plate: #181818;
-  --flat-sd-label: #f2f2f2;
-  --flat-sd-hover-pin: #b5b5b5;
-  --flat-sd-hover-plate: #dcdcdc;
-  --orb-icon-fill: #f2f2f2;
-  --footer-metal-0: #171717;
-  --footer-metal-1: #171717;
-  --footer-metal-2: #171717;
+  --flat-bg: #0e0e10;
+  --flat-surface: #18181b;
+  --flat-surface-deep: #111113;
+  --flat-card: #1f1f23;
+  --flat-card-hover: #2a2a30;
+  --flat-card-press: #33333a;
+  --flat-border: rgba(255, 255, 255, 0.1);
+  --flat-border-strong: rgba(255, 255, 255, 0.24);
+  --flat-ink: #f0f0f2;
+  --flat-muted: #8a8a93;
+  --flat-ribbon: #19191d;
+  --flat-ribbon-ink: #f0f0f2;
+  --flat-tooltip-bg: #1f1f23;
+  --flat-tooltip-ink: #f0f0f2;
+  --flat-stage: #0e0e10;
+  --flat-dock: #151518;
+  --flat-dock-btn: #1f1f23;
+  --flat-dock-btn-ink: #f0f0f2;
+  --flat-disabled-bg: #18181b;
+  --flat-disabled-ink: #52525b;
+  --flat-dialog-bg: #151518;
+  --flat-dialog-head: #1c1c20;
+  --flat-dialog-head-ink: #f0f0f2;
+  --flat-dialog-btn: #1f1f23;
+  --flat-dialog-btn-hover: #2a2a30;
+  --flat-dialog-btn-press: #33333a;
+  --flat-dialog-btn-ink: #f0f0f2;
+  --flat-chip-bg: #1f1f23;
+  --flat-chip-ink: #f0f0f2;
+  --flat-memo-bg: #1c1c20;
+  --flat-sd-body: #1f1f23;
+  --flat-sd-pin: #4a4a52;
+  --flat-sd-plate: #151518;
+  --flat-sd-label: #f0f0f2;
+  --flat-sd-hover-body: #2a2a30;
+  --flat-sd-hover-pin: #60606a;
+  --flat-sd-hover-plate: #1f1f23;
+  --orb-icon-fill: #f0f0f2;
+  --footer-metal-0: #151518;
+  --footer-metal-1: #151518;
+  --footer-metal-2: #151518;
 }
 
 /* Menu canvas */
@@ -2911,6 +2927,18 @@ html.has-custom-mouse-cursor.is-grabbing * {
   filter: none;
 }
 
+:root[data-style='flat'] .tile-frame-img path:last-of-type {
+  stroke-width: 1.25;
+  vector-effect: non-scaling-stroke;
+  transition: stroke 0.16s ease;
+}
+
+:root[data-style='flat'] .channel:hover .tile-frame-img path:last-of-type,
+:root[data-style='flat'] .channel.is-hand-hover .tile-frame-img path:last-of-type,
+:root[data-style='flat'] .channel:focus-visible .tile-frame-img path:last-of-type {
+  stroke: var(--flat-border-strong);
+}
+
 :root[data-style='flat'] .channel-gloss,
 :root[data-style='flat'][data-theme='dark'] .channel-gloss {
   display: none;
@@ -2938,37 +2966,49 @@ html.has-custom-mouse-cursor.is-grabbing * {
   background: var(--flat-card);
 }
 
-/* Tooltip pill — crisp black/white inversion, no border or shadow */
+/* Tooltip pill — crisp 1px hairline outline, no shadow */
 :root[data-style='flat'] .channel-tooltip,
 :root[data-style='flat'][data-theme='dark'] .channel-tooltip {
-  border: 0;
-  background: var(--flat-invert-bg);
-  color: var(--flat-invert-ink);
+  border: 1px solid var(--flat-border-strong);
+  background: var(--flat-tooltip-bg);
+  color: var(--flat-tooltip-ink);
   box-shadow: none;
   font-weight: 600;
   letter-spacing: 0.03em;
 }
 
-/* Bottom S-curve footer — pure monochrome surface contrast, no rim line */
+/* Bottom S-curve footer — delicate 1px hairline S-curve rim */
 :root[data-style='flat'] .footer-wave-rim {
-  opacity: 0;
+  opacity: 1;
+  stroke: var(--flat-border);
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
 }
 
 :root[data-style='flat'] .orb-groove,
 :root[data-style='flat'][data-theme='dark'] .orb-groove {
   background: var(--flat-surface-deep);
-  border: 0;
+  border: 1px solid var(--flat-border);
   box-shadow: none;
+}
+
+:root[data-style='flat'] .orb-groove.is-left {
+  border-left: 0;
+}
+
+:root[data-style='flat'] .orb-groove.is-right {
+  border-right: 0;
 }
 
 :root[data-style='flat'] .wii-orb-btn,
 :root[data-style='flat'][data-theme='dark'] .wii-orb-btn {
-  border: 0;
+  border: 1px solid var(--flat-border);
   background: var(--flat-card);
   box-shadow: none;
   transition:
     transform 0.2s cubic-bezier(0.34, 1.45, 0.64, 1),
     background-color 0.16s ease,
+    border-color 0.16s ease,
     color 0.16s ease;
 }
 
@@ -2983,18 +3023,19 @@ html.has-custom-mouse-cursor.is-grabbing * {
 :root[data-style='flat'][data-theme='dark'] .wii-orb-btn:hover,
 :root[data-style='flat'][data-theme='dark'] .wii-orb-btn.is-hand-hover,
 :root[data-style='flat'][data-theme='dark'] .wii-orb-btn:focus-visible {
-  background: var(--flat-invert-bg);
+  background: var(--flat-card-hover);
+  border-color: var(--flat-border-strong);
   filter: none;
   box-shadow: none;
-  --orb-icon-fill: var(--flat-invert-ink);
+  --orb-icon-fill: var(--flat-ink);
 }
 
 :root[data-style='flat'] .wii-orb-btn:active,
 :root[data-style='flat'][data-theme='dark'] .wii-orb-btn:active {
-  background: var(--flat-invert-press);
+  background: var(--flat-card-press);
   filter: none;
   box-shadow: none;
-  --orb-icon-fill: var(--flat-invert-ink);
+  --orb-icon-fill: var(--flat-ink);
 }
 
 :root[data-style='flat'] .orb-label,
@@ -3008,7 +3049,7 @@ html.has-custom-mouse-cursor.is-grabbing * {
 :root[data-style='flat'] .wii-orb-btn.is-hand-hover .orb-label,
 :root[data-style='flat'] .wii-orb-btn:focus-visible .orb-label,
 :root[data-style='flat'] .wii-orb-btn:active .orb-label {
-  color: var(--flat-invert-ink);
+  color: var(--flat-ink);
 }
 
 :root[data-style='flat'] .orb-mail-svg,
@@ -3031,7 +3072,10 @@ html.has-custom-mouse-cursor.is-grabbing * {
 
 :root[data-style='flat'] .sd-flat-body {
   fill: var(--flat-sd-body);
-  transition: fill 0.16s ease;
+  stroke: var(--flat-border);
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
+  transition: fill 0.16s ease, stroke 0.16s ease;
 }
 
 :root[data-style='flat'] .sd-flat-pin {
@@ -3052,7 +3096,8 @@ html.has-custom-mouse-cursor.is-grabbing * {
 :root[data-style='flat'] .sd-card-btn:hover .sd-flat-body,
 :root[data-style='flat'] .sd-card-btn.is-hand-hover .sd-flat-body,
 :root[data-style='flat'] .sd-card-btn:focus-visible .sd-flat-body {
-  fill: var(--flat-invert-bg);
+  fill: var(--flat-sd-hover-body);
+  stroke: var(--flat-border-strong);
 }
 
 :root[data-style='flat'] .sd-card-btn:hover .sd-flat-pin,
@@ -3070,7 +3115,7 @@ html.has-custom-mouse-cursor.is-grabbing * {
 :root[data-style='flat'] .sd-card-btn:hover .sd-flat-label,
 :root[data-style='flat'] .sd-card-btn.is-hand-hover .sd-flat-label,
 :root[data-style='flat'] .sd-card-btn:focus-visible .sd-flat-label {
-  fill: var(--flat-invert-ink);
+  fill: var(--flat-sd-label);
 }
 
 :root[data-style='flat'] .lcd-clock,
@@ -3104,23 +3149,27 @@ html.has-custom-mouse-cursor.is-grabbing * {
 :root[data-style='flat'] .channel-top-ribbon,
 :root[data-style='flat'][data-theme='dark'] .channel-top-ribbon {
   --rb-bg: var(--flat-stage);
-  --rb-line: transparent;
-  --rb-stop-0: var(--flat-invert-bg);
-  --rb-stop-1: var(--flat-invert-bg);
-  --rb-stop-2: var(--flat-invert-bg);
-  background: var(--flat-invert-bg);
+  --rb-line: var(--flat-border);
+  --rb-stop-0: var(--flat-ribbon);
+  --rb-stop-1: var(--flat-ribbon);
+  --rb-stop-2: var(--flat-ribbon);
+  background: var(--flat-ribbon);
 }
 
 :root[data-style='flat'] .ribbon-band::after {
-  top: 25%;
-  border-top: 0;
+  top: calc(25% - 0.5px);
+  border-top: 1px solid var(--flat-border);
   box-shadow: none;
 }
 
 :root[data-style='flat'] .ribbon-tab::after {
-  top: 86.5385%;
-  border-top: 0;
+  top: calc(86.5385% - 0.5px);
+  border-top: 1px solid var(--flat-border);
   box-shadow: none;
+}
+
+:root[data-style='flat'] .ribbon-curve path:last-of-type {
+  stroke-width: 1;
 }
 
 :root[data-style='flat'] .ribbon-curve-hi {
@@ -3128,7 +3177,7 @@ html.has-custom-mouse-cursor.is-grabbing * {
 }
 
 :root[data-style='flat'] .ribbon-title {
-  color: var(--flat-invert-ink);
+  color: var(--flat-ribbon-ink);
   font-weight: 600;
   letter-spacing: 0.06em;
   text-shadow: none;
@@ -3150,7 +3199,7 @@ html.has-custom-mouse-cursor.is-grabbing * {
 
 :root[data-style='flat'] .hero-card-showcase,
 :root[data-style='flat'][data-theme='dark'] .hero-card-showcase {
-  border: 0;
+  border: 1px solid var(--flat-border);
   box-shadow: none;
 }
 
@@ -3165,7 +3214,7 @@ html.has-custom-mouse-cursor.is-grabbing * {
 /* Started Channel App Sheet */
 :root[data-style='flat'] .channel-app-sheet,
 :root[data-style='flat'][data-theme='dark'] .channel-app-sheet {
-  border: 0;
+  border: 1px solid var(--flat-border);
   background: var(--flat-card);
   box-shadow: none;
 }
@@ -3176,28 +3225,28 @@ html.has-custom-mouse-cursor.is-grabbing * {
 
 :root[data-style='flat'] .mock-badge,
 :root[data-style='flat'][data-theme='dark'] .mock-badge {
-  border: 0;
+  border: 1px solid var(--flat-border);
   background: var(--flat-chip-bg);
   color: var(--flat-chip-ink);
 }
 
 :root[data-style='flat'] .mock-screen-frame,
 :root[data-style='flat'][data-theme='dark'] .mock-screen-frame {
-  border: 0;
+  border: 1px solid var(--flat-border);
   box-shadow: none;
 }
 
-/* Bottom Dock & Pill Buttons — monochrome solid pills with crisp inversion */
+/* Bottom Dock & Pill Buttons — 1px hairline outline pills */
 :root[data-style='flat'] .channel-dock,
 :root[data-style='flat'][data-theme='dark'] .channel-dock {
   background: var(--flat-dock);
-  border-top: 0;
+  border-top: 1px solid var(--flat-border);
   box-shadow: none;
 }
 
 :root[data-style='flat'] .wii-pill-btn,
 :root[data-style='flat'][data-theme='dark'] .wii-pill-btn {
-  border: 0;
+  border: 1px solid var(--flat-border);
   background: var(--flat-dock-btn);
   color: var(--flat-dock-btn-ink);
   font-weight: 600;
@@ -3206,6 +3255,7 @@ html.has-custom-mouse-cursor.is-grabbing * {
   transition:
     transform 0.2s cubic-bezier(0.34, 1.45, 0.64, 1),
     background-color 0.16s ease,
+    border-color 0.16s ease,
     color 0.16s ease;
 }
 
@@ -3226,11 +3276,23 @@ html.has-custom-mouse-cursor.is-grabbing * {
 :root[data-style='flat'][data-theme='dark'] .wii-pill-btn:hover:not(:disabled),
 :root[data-style='flat'][data-theme='dark'] .wii-pill-btn.is-hand-hover:not(:disabled),
 :root[data-style='flat'][data-theme='dark'] .wii-pill-btn:focus-visible:not(:disabled) {
-  background: var(--flat-invert-bg);
-  color: var(--flat-invert-ink);
+  background: var(--flat-card-hover);
+  border-color: var(--flat-border-strong);
+  color: var(--flat-ink);
   filter: none;
   box-shadow: none;
   outline: none;
+}
+
+:root[data-style='flat'] .wii-dialog .wii-pill-btn:hover:not(:disabled),
+:root[data-style='flat'] .wii-dialog .wii-pill-btn.is-hand-hover:not(:disabled),
+:root[data-style='flat'] .wii-dialog .wii-pill-btn:focus-visible:not(:disabled),
+:root[data-style='flat'][data-theme='dark'] .wii-dialog .wii-pill-btn:hover:not(:disabled),
+:root[data-style='flat'][data-theme='dark'] .wii-dialog .wii-pill-btn.is-hand-hover:not(:disabled),
+:root[data-style='flat'][data-theme='dark'] .wii-dialog .wii-pill-btn:focus-visible:not(:disabled) {
+  background: var(--flat-dialog-btn-hover);
+  border-color: var(--flat-border-strong);
+  color: var(--flat-dialog-btn-ink);
 }
 
 :root[data-style='flat'] .channel-dock .wii-pill-btn:focus-visible,
@@ -3240,21 +3302,28 @@ html.has-custom-mouse-cursor.is-grabbing * {
 
 :root[data-style='flat'] .wii-pill-btn:active:not(:disabled),
 :root[data-style='flat'][data-theme='dark'] .wii-pill-btn:active:not(:disabled) {
-  background: var(--flat-invert-press);
-  color: var(--flat-invert-ink);
+  background: var(--flat-card-press);
+  border-color: var(--flat-border-strong);
+  color: var(--flat-ink);
   filter: none;
   box-shadow: none;
 }
 
+:root[data-style='flat'] .wii-dialog .wii-pill-btn:active:not(:disabled),
+:root[data-style='flat'][data-theme='dark'] .wii-dialog .wii-pill-btn:active:not(:disabled) {
+  background: var(--flat-dialog-btn-press);
+  color: var(--flat-dialog-btn-ink);
+}
+
 :root[data-style='flat'] .wii-pill-btn:disabled,
 :root[data-style='flat'][data-theme='dark'] .wii-pill-btn:disabled {
-  border: 0;
+  border: 1px solid var(--flat-border);
   background: var(--flat-disabled-bg);
   color: var(--flat-disabled-ink);
   box-shadow: none;
 }
 
-/* Dialogs — minimal monochrome cards, zero borders/shadows */
+/* Dialogs — minimal monochrome cards with 1px hairlines */
 :root[data-style='flat'] .dialog-overlay,
 :root[data-style='flat'][data-theme='dark'] .dialog-overlay {
   backdrop-filter: none;
@@ -3263,14 +3332,14 @@ html.has-custom-mouse-cursor.is-grabbing * {
 
 :root[data-style='flat'] .wii-dialog,
 :root[data-style='flat'][data-theme='dark'] .wii-dialog {
-  border: 0;
+  border: 1px solid var(--flat-border-strong);
   background: var(--flat-dialog-bg);
   box-shadow: none;
 }
 
 :root[data-style='flat'] .wii-dialog-head,
 :root[data-style='flat'][data-theme='dark'] .wii-dialog-head {
-  border-bottom: 0;
+  border-bottom: 1px solid var(--flat-border);
   background: var(--flat-dialog-head);
   color: var(--flat-dialog-head-ink);
   letter-spacing: 0.04em;
@@ -3291,7 +3360,7 @@ html.has-custom-mouse-cursor.is-grabbing * {
 
 :root[data-style='flat'] .sd-chip,
 :root[data-style='flat'][data-theme='dark'] .sd-chip {
-  border: 0;
+  border: 1px solid var(--flat-border);
   background: var(--flat-chip-bg);
   color: var(--flat-chip-ink);
   box-shadow: none;
@@ -3301,20 +3370,21 @@ html.has-custom-mouse-cursor.is-grabbing * {
 :root[data-style='flat'] .sd-chip.is-hand-hover,
 :root[data-style='flat'][data-theme='dark'] .sd-chip:hover,
 :root[data-style='flat'][data-theme='dark'] .sd-chip.is-hand-hover {
-  background: var(--flat-invert-bg);
-  color: var(--flat-invert-ink);
+  background: var(--flat-dialog-btn-hover);
+  border-color: var(--flat-border-strong);
+  color: var(--flat-chip-ink);
   box-shadow: none;
 }
 
 :root[data-style='flat'] .memo-card,
 :root[data-style='flat'][data-theme='dark'] .memo-card {
-  border: 0;
+  border: 1px solid var(--flat-border);
   background: var(--flat-memo-bg);
   box-shadow: none;
 }
 
 :root[data-style='flat'] .memo-pin {
-  background: var(--flat-invert-bg);
+  background: var(--flat-muted);
   box-shadow: none;
 }
 
