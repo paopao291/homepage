@@ -41,33 +41,56 @@ import { initMouseCursor } from './mouseCursor'
 
 type View = 'warning' | 'menu'
 type DialogKind = 'options' | 'sd' | 'board' | null
-type Theme = 'dark' | 'light'
+type ThemeMode = 'system' | 'light' | 'dark'
+type ResolvedTheme = 'light' | 'dark'
 
-const THEME_STORAGE_KEY = 'wii-menu-theme'
+const THEME_STORAGE_KEY = 'wii-menu-theme-mode'
+const darkMediaQuery = window.matchMedia('(prefers-color-scheme: dark)')
 
-function loadTheme(): Theme {
+function loadThemeMode(): ThemeMode {
   try {
     const saved = window.localStorage.getItem(THEME_STORAGE_KEY)
     if (saved === 'light' || saved === 'dark') return saved
   } catch {
     /* ignore storage errors */
   }
-  return 'dark'
+  return 'system'
 }
 
-let theme: Theme = loadTheme()
+let themeMode: ThemeMode = loadThemeMode()
 
-function applyTheme(next: Theme) {
-  theme = next
-  document.documentElement.dataset.theme = next
+function resolveTheme(mode: ThemeMode): ResolvedTheme {
+  if (mode === 'system') return darkMediaQuery.matches ? 'dark' : 'light'
+  return mode
+}
+
+function syncTheme() {
+  document.documentElement.dataset.theme = resolveTheme(themeMode)
+}
+
+function setThemeMode(next: ThemeMode) {
+  themeMode = next
+  syncTheme()
   try {
-    window.localStorage.setItem(THEME_STORAGE_KEY, next)
+    if (next === 'system') window.localStorage.removeItem(THEME_STORAGE_KEY)
+    else window.localStorage.setItem(THEME_STORAGE_KEY, next)
   } catch {
     /* ignore storage errors */
   }
 }
 
-applyTheme(theme)
+function getThemeLabel(mode: ThemeMode): string {
+  if (mode === 'light') return 'Light'
+  if (mode === 'dark') return 'Dark'
+  return 'Auto'
+}
+
+syncTheme()
+darkMediaQuery.addEventListener('change', () => {
+  if (themeMode !== 'system') return
+  syncTheme()
+  if (openDialog === 'options') renderOverlays()
+})
 
 const appEl = document.querySelector<HTMLDivElement>('#app')
 if (!appEl) throw new Error('#app not found')
@@ -405,7 +428,7 @@ function renderDialog(): string {
           <p class="opt-tagline">Adjust system audio, ambient menu music, and theme.</p>
           <div class="opt-toggles">
             <button class="wii-pill-btn is-sm" type="button" data-action="toggle-theme">
-              <span>Theme: ${theme === 'dark' ? 'Dark' : 'Light'}</span>
+              <span>Theme: ${getThemeLabel(themeMode)}</span>
             </button>
             <button class="wii-pill-btn is-sm" type="button" data-action="toggle-mute">
               <span>Sound: ${isMuted() ? 'OFF' : 'ON'}</span>
@@ -1139,7 +1162,9 @@ app.addEventListener('click', (event) => {
     return
   }
   if (action === 'toggle-theme') {
-    applyTheme(theme === 'dark' ? 'light' : 'dark')
+    const next: ThemeMode =
+      themeMode === 'system' ? 'light' : themeMode === 'light' ? 'dark' : 'system'
+    setThemeMode(next)
     playSelectUnlessRecent()
     renderOverlays()
     return
