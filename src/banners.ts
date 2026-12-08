@@ -187,183 +187,20 @@ export const mailOrbSvg = `
 
 /**
  * Full-bleed Wii Channel Tile Artwork.
- * Slot 1 is the authentic Disc Channel; other slots are mock game channels.
+ * Disc keeps the silver disc art; every other channel is a solid neon fill via --accent.
  */
 export function renderChannelBanner(id: string): string {
-  switch (id) {
-    case 'disc':
-      // Metallic silver empty disc matching the Wii Menu reference
-      return `
-        <div class="banner banner-disc">
-          <div class="disc-spin-wrap">
-            <img class="mini-wii-disc" src="/ui/wii-silver-disc.png" alt="" draggable="false" />
-          </div>
+  if (id === 'disc') {
+    return `
+      <div class="banner banner-disc">
+        <div class="disc-spin-wrap">
+          <img class="mini-wii-disc" src="/ui/wii-silver-disc.png" alt="" draggable="false" />
         </div>
-      `
-
-    case 'game-01':
-      return `
-        <div class="banner banner-starlight">
-          <div class="sl-sky" aria-hidden="true">
-            <i class="sl-star s1"></i><i class="sl-star s2"></i><i class="sl-star s3"></i>
-            <i class="sl-star s4"></i><i class="sl-star s5"></i><i class="sl-star s6"></i>
-            <i class="sl-star s7"></i><i class="sl-star s8"></i>
-            <span class="sl-moon"></span>
-            <span class="sl-island a"></span>
-            <span class="sl-island b"></span>
-            <span class="sl-runner"></span>
-          </div>
-          <div class="sl-title">
-            <span class="sl-title-main">STARLIGHT</span>
-            <span class="sl-title-sub">RUN</span>
-          </div>
-        </div>
-      `
-
-    case 'game-02':
-      return `
-        <div class="banner banner-photo">
-          <div class="photo-title">PAPER GARDEN</div>
-          <div class="photo-cards" aria-hidden="true">
-            <div class="polaroid p1"><span class="pol-art art-ink">01</span></div>
-            <div class="polaroid p2"><span class="pol-art art-rose">02</span></div>
-            <div class="polaroid p3"><span class="pol-art art-gold">03</span></div>
-          </div>
-        </div>
-      `
-
-    case 'game-03':
-      return `
-        <div class="banner banner-homebrew">
-          <svg class="hb-wave hb-wave-back" viewBox="0 0 240 40" preserveAspectRatio="none" aria-hidden="true">
-            <path d="M0,18 Q30,4 60,18 T120,18 T180,18 T240,18 L240,40 L0,40 Z" fill="rgba(255,255,255,0.22)"/>
-          </svg>
-          <svg class="hb-wave hb-wave-front" viewBox="0 0 240 40" preserveAspectRatio="none" aria-hidden="true">
-            <path d="M0,22 Q30,8 60,22 T120,22 T180,22 T240,22 L240,40 L0,40 Z" fill="rgba(16,115,152,0.55)"/>
-          </svg>
-          <div class="hb-bubbles" aria-hidden="true">
-            <i></i><i></i><i></i><i></i><i></i>
-          </div>
-          <div class="hb-copy">
-            <span class="hb-small">the</span>
-            <span class="hb-big">DEEP WAVE</span>
-            <span class="hb-sub">channel</span>
-          </div>
-        </div>
-      `
-
-    case 'game-04':
-      return `
-        <div class="banner banner-news">
-          <div class="news-grid-bg" aria-hidden="true"></div>
-          <div class="news-title">VERDANT QUEST</div>
-          <div class="news-ticker" aria-hidden="true">STAGE 01 · WORLD MAP</div>
-        </div>
-      `
-
-    case 'game-05':
-      return `
-        <div class="banner banner-game">
-          <div class="game-ring" aria-hidden="true"></div>
-          <svg class="game-pad" viewBox="0 0 96 56" aria-hidden="true">
-            <rect x="8" y="10" width="80" height="36" rx="18" fill="rgba(255,255,255,0.92)" stroke="#a31d36" stroke-width="2.5"/>
-            <path d="M27 28h-8m4-4v8" stroke="#c82946" stroke-width="3.5" stroke-linecap="round"/>
-            <circle cx="65" cy="24" r="3.5" fill="#e53e5b"/>
-            <circle cx="74" cy="31" r="3.5" fill="#49bce9"/>
-            <circle cx="48" cy="28" r="2.2" fill="#9aa5ad"/>
-          </svg>
-          <div class="game-title">CRIMSON ARCADE</div>
-        </div>
-      `
-
-    case 'game-06':
-      return `
-        <div class="banner banner-shop">
-          <div class="shop-icon-wrap" aria-hidden="true">
-            <svg viewBox="0 0 72 64">
-              <defs>
-                <linearGradient id="shopBlue" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stop-color="#4cc8fa"/>
-                  <stop offset="100%" stop-color="#0f95d6"/>
-                </linearGradient>
-              </defs>
-              <path d="M24 20 C24 10 48 10 48 20" fill="none" stroke="#1698d8" stroke-width="4" stroke-linecap="round"/>
-              <rect x="14" y="18" width="44" height="38" rx="6" fill="url(#shopBlue)"/>
-              <text x="36" y="42" text-anchor="middle" font-family="'Nunito', sans-serif" font-weight="800" font-size="14" fill="#ffffff">SKY</text>
-            </svg>
-          </div>
-          <div class="shop-title">SKY SHOP</div>
-        </div>
-      `
-
-    case 'game-07':
-      return `
-        <div class="banner banner-github">
-          <div class="gh-emblem">
-            <svg viewBox="0 0 64 64" aria-hidden="true">
-              <rect x="8" y="8" width="22" height="22" rx="5" fill="#545bc4"/>
-              <rect x="34" y="8" width="22" height="22" rx="5" fill="#8289e6"/>
-              <rect x="8" y="34" width="22" height="22" rx="5" fill="#8289e6"/>
-              <rect x="34" y="34" width="22" height="22" rx="5" fill="#545bc4" opacity="0.45"/>
-            </svg>
-          </div>
-          <div class="gh-label">MONO BLOCKS</div>
-        </div>
-      `
-
-    case 'game-08':
-      return `
-        <div class="banner banner-sun">
-          <div class="sun-orb" aria-hidden="true"></div>
-          <div class="sun-title">SUNNY DROP</div>
-        </div>
-      `
-
-    case 'game-09':
-      return `
-        <div class="banner banner-tokio">
-          <div class="tokio-skyline" aria-hidden="true">
-            <i></i><i></i><i></i><i></i><i></i><i></i><i></i>
-          </div>
-          <div class="tokio-title">NIGHT METRO</div>
-        </div>
-      `
-
-    case 'game-10':
-      return `
-        <div class="banner banner-cat">
-          <svg class="cat-face" viewBox="0 0 90 72" aria-hidden="true">
-            <path d="M18 58 C18 32 28 22 45 22 C62 22 72 32 72 58 Z" fill="#fff6eb" stroke="#b37846" stroke-width="3"/>
-            <path d="M22 30 L16 10 L35 22 Z" fill="#fff6eb" stroke="#b37846" stroke-width="3" stroke-linejoin="round"/>
-            <path d="M68 30 L74 10 L55 22 Z" fill="#fff6eb" stroke="#b37846" stroke-width="3" stroke-linejoin="round"/>
-            <circle cx="35" cy="40" r="3.5" fill="#5e3d24"/>
-            <circle cx="55" cy="40" r="3.5" fill="#5e3d24"/>
-            <path d="M41 47 Q45 51 49 47" fill="none" stroke="#5e3d24" stroke-width="2.6" stroke-linecap="round"/>
-          </svg>
-          <div class="cat-title">NEKO ROOM</div>
-        </div>
-      `
-
-    case 'camera':
-      return `
-        <div class="banner banner-camera">
-          <div class="cam-art" aria-hidden="true">
-            <span class="cam-glow"></span>
-            <span class="cam-pointer p2"></span>
-            <span class="cam-pointer p3"></span>
-            <span class="cam-mini-lens"><i></i></span>
-          </div>
-          <div class="cam-copy">
-            <span class="cam-kicker">SYSTEM</span>
-            <span class="cam-title">CAMERA</span>
-            <span class="cam-sub">Finger Pointer</span>
-          </div>
-        </div>
-      `
-
-    default:
-      return `<div class="banner banner-default"></div>`
+      </div>
+    `
   }
+
+  return `<div class="banner banner-solid"></div>`
 }
 
 /**
