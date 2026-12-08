@@ -2764,7 +2764,8 @@ html.has-custom-mouse-cursor.is-grabbing * {
 }
 
 /* ==========================================================================
-   Flat Design Mode — identical Wii silhouettes, zero lines/shadows/gradients
+   Flat Design Mode — Minimal Monochrome
+   Identical Wii silhouettes, zero lines/shadows/gradients, pure neutral tones.
    (Cursor is intentionally untouched)
    ========================================================================== */
 :root[data-style='flat'],
@@ -2773,56 +2774,78 @@ html.has-custom-mouse-cursor.is-grabbing * {
   --tile-frame-rim: transparent;
 }
 
+/* Light + Flat: clean neutral light gray planes × crisp black inversion */
 :root[data-style='flat'] {
-  --flat-bg: #edf0f4;
-  --flat-surface: #dfe4ec;
-  --flat-surface-deep: #cdd5e0;
+  --flat-bg: #f4f4f4;
+  --flat-surface: #e7e7e7;
+  --flat-surface-deep: #d6d6d6;
   --flat-card: #ffffff;
-  --flat-card-ink: #36424e;
-  --flat-muted: #6e7b88;
-  --flat-accent: #38b6ff;
-  --flat-accent-press: #1f9be0;
-  --flat-stage: #f4f6f9;
-  --flat-dock: #dfe4ec;
-  --flat-disabled-bg: #d1d8e2;
-  --flat-disabled-ink: #929eab;
-  --flat-tooltip-bg: #2b3440;
-  --flat-tooltip-ink: #ffffff;
-  --flat-dialog-bg: #f4f6f9;
-  --flat-dialog-head: #e4e9f0;
-  --flat-chip-bg: #e0eef8;
-  --flat-chip-ink: #187bb0;
-  --flat-memo-bg: #fdf3d0;
-  --orb-icon-fill: #4c5966;
-  --footer-metal-0: #dce2ea;
-  --footer-metal-1: #dce2ea;
-  --footer-metal-2: #dce2ea;
+  --flat-ink: #111111;
+  --flat-muted: #666666;
+  --flat-invert-bg: #111111;
+  --flat-invert-ink: #ffffff;
+  --flat-invert-press: #2e2e2e;
+  --flat-stage: #f4f4f4;
+  --flat-dock: #e8e8e8;
+  --flat-dock-btn: #ffffff;
+  --flat-dock-btn-ink: #111111;
+  --flat-disabled-bg: #dcdcdc;
+  --flat-disabled-ink: #9c9c9c;
+  --flat-dialog-bg: #f6f6f6;
+  --flat-dialog-head: #111111;
+  --flat-dialog-head-ink: #ffffff;
+  --flat-dialog-btn: #e6e6e6;
+  --flat-dialog-btn-ink: #111111;
+  --flat-chip-bg: #e6e6e6;
+  --flat-chip-ink: #111111;
+  --flat-memo-bg: #eaeaea;
+  --flat-sd-body: #ffffff;
+  --flat-sd-pin: #cfcfcf;
+  --flat-sd-plate: #ededed;
+  --flat-sd-label: #111111;
+  --flat-sd-hover-pin: #555555;
+  --flat-sd-hover-plate: #262626;
+  --orb-icon-fill: #111111;
+  --footer-metal-0: #e8e8e8;
+  --footer-metal-1: #e8e8e8;
+  --footer-metal-2: #e8e8e8;
 }
 
+/* Dark + Flat: deep matte black planes × crisp white inversion */
 :root[data-style='flat'][data-theme='dark'] {
-  --flat-bg: #11151b;
-  --flat-surface: #1b212b;
-  --flat-surface-deep: #12161e;
-  --flat-card: #27303f;
-  --flat-card-ink: #e4edf6;
-  --flat-muted: #93a4b5;
-  --flat-accent: #2ea6ec;
-  --flat-accent-press: #1e8bc9;
-  --flat-stage: #141921;
-  --flat-dock: #1b212b;
-  --flat-disabled-bg: #202732;
-  --flat-disabled-ink: #566373;
-  --flat-tooltip-bg: #e8eff7;
-  --flat-tooltip-ink: #11151b;
-  --flat-dialog-bg: #1a202a;
-  --flat-dialog-head: #232b38;
-  --flat-chip-bg: #243244;
-  --flat-chip-ink: #7cd4ff;
-  --flat-memo-bg: #232b37;
-  --orb-icon-fill: #dce6f0;
-  --footer-metal-0: #1a202a;
-  --footer-metal-1: #1a202a;
-  --footer-metal-2: #1a202a;
+  --flat-bg: #0d0d0d;
+  --flat-surface: #191919;
+  --flat-surface-deep: #0d0d0d;
+  --flat-card: #242424;
+  --flat-ink: #f2f2f2;
+  --flat-muted: #8a8a8a;
+  --flat-invert-bg: #f2f2f2;
+  --flat-invert-ink: #0d0d0d;
+  --flat-invert-press: #cccccc;
+  --flat-stage: #0d0d0d;
+  --flat-dock: #171717;
+  --flat-dock-btn: #242424;
+  --flat-dock-btn-ink: #f2f2f2;
+  --flat-disabled-bg: #1e1e1e;
+  --flat-disabled-ink: #525252;
+  --flat-dialog-bg: #161616;
+  --flat-dialog-head: #f2f2f2;
+  --flat-dialog-head-ink: #0d0d0d;
+  --flat-dialog-btn: #242424;
+  --flat-dialog-btn-ink: #f2f2f2;
+  --flat-chip-bg: #242424;
+  --flat-chip-ink: #f2f2f2;
+  --flat-memo-bg: #202020;
+  --flat-sd-body: #242424;
+  --flat-sd-pin: #4a4a4a;
+  --flat-sd-plate: #181818;
+  --flat-sd-label: #f2f2f2;
+  --flat-sd-hover-pin: #b5b5b5;
+  --flat-sd-hover-plate: #dcdcdc;
+  --orb-icon-fill: #f2f2f2;
+  --footer-metal-0: #171717;
+  --footer-metal-1: #171717;
+  --footer-metal-2: #171717;
 }
 
 /* Menu canvas */
@@ -2836,14 +2859,11 @@ html.has-custom-mouse-cursor.is-grabbing * {
   box-shadow: none;
 }
 
-/* Page & Stage arrows — same kite silhouette, flat solid cyan, no shadows */
+/* Page & Stage arrows — flat monochrome kite silhouette */
 :root[data-style='flat'] .page-arrow,
 :root[data-style='flat'][data-theme='dark'] .page-arrow,
 :root[data-style='flat'] .stage-arrow,
-:root[data-style='flat'][data-theme='dark'] .stage-arrow {
-  filter: none;
-}
-
+:root[data-style='flat'][data-theme='dark'] .stage-arrow,
 :root[data-style='flat'] .page-arrow:hover:not(:disabled),
 :root[data-style='flat'] .page-arrow.is-hand-hover:not(:disabled),
 :root[data-style='flat'][data-theme='dark'] .page-arrow:hover:not(:disabled),
@@ -2856,14 +2876,25 @@ html.has-custom-mouse-cursor.is-grabbing * {
 }
 
 :root[data-style='flat'] .wii-arrow-img {
-  filter: brightness(0) saturate(100%) invert(63%) sepia(67%) saturate(2623%) hue-rotate(174deg) brightness(102%) contrast(101%);
+  filter: brightness(0) saturate(100%) opacity(0.88);
 }
 
 :root[data-style='flat'] .page-arrow:hover:not(:disabled) .wii-arrow-img,
 :root[data-style='flat'] .page-arrow.is-hand-hover:not(:disabled) .wii-arrow-img,
 :root[data-style='flat'] .stage-arrow:hover .wii-arrow-img,
 :root[data-style='flat'] .stage-arrow.is-hand-hover .wii-arrow-img {
-  filter: brightness(0) saturate(100%) invert(74%) sepia(54%) saturate(1850%) hue-rotate(172deg) brightness(105%) contrast(101%);
+  filter: brightness(0) saturate(100%) opacity(0.55);
+}
+
+:root[data-style='flat'][data-theme='dark'] .wii-arrow-img {
+  filter: brightness(0) invert(1) opacity(0.92);
+}
+
+:root[data-style='flat'][data-theme='dark'] .page-arrow:hover:not(:disabled) .wii-arrow-img,
+:root[data-style='flat'][data-theme='dark'] .page-arrow.is-hand-hover:not(:disabled) .wii-arrow-img,
+:root[data-style='flat'][data-theme='dark'] .stage-arrow:hover .wii-arrow-img,
+:root[data-style='flat'][data-theme='dark'] .stage-arrow.is-hand-hover .wii-arrow-img {
+  filter: brightness(0) invert(1) opacity(0.6);
 }
 
 /* Channel tiles — pure CRT pillow silhouette without stroke, gloss, or shadow */
@@ -2907,16 +2938,18 @@ html.has-custom-mouse-cursor.is-grabbing * {
   background: var(--flat-card);
 }
 
-/* Tooltip pill — solid high-contrast surface, no border or shadow */
+/* Tooltip pill — crisp black/white inversion, no border or shadow */
 :root[data-style='flat'] .channel-tooltip,
 :root[data-style='flat'][data-theme='dark'] .channel-tooltip {
   border: 0;
-  background: var(--flat-tooltip-bg);
-  color: var(--flat-tooltip-ink);
+  background: var(--flat-invert-bg);
+  color: var(--flat-invert-ink);
   box-shadow: none;
+  font-weight: 600;
+  letter-spacing: 0.03em;
 }
 
-/* Bottom S-curve footer — pure silhouette by surface contrast, no rim line */
+/* Bottom S-curve footer — pure monochrome surface contrast, no rim line */
 :root[data-style='flat'] .footer-wave-rim {
   opacity: 0;
 }
@@ -2950,23 +2983,23 @@ html.has-custom-mouse-cursor.is-grabbing * {
 :root[data-style='flat'][data-theme='dark'] .wii-orb-btn:hover,
 :root[data-style='flat'][data-theme='dark'] .wii-orb-btn.is-hand-hover,
 :root[data-style='flat'][data-theme='dark'] .wii-orb-btn:focus-visible {
-  background: var(--flat-accent);
+  background: var(--flat-invert-bg);
   filter: none;
   box-shadow: none;
-  --orb-icon-fill: #ffffff;
+  --orb-icon-fill: var(--flat-invert-ink);
 }
 
 :root[data-style='flat'] .wii-orb-btn:active,
 :root[data-style='flat'][data-theme='dark'] .wii-orb-btn:active {
-  background: var(--flat-accent-press);
+  background: var(--flat-invert-press);
   filter: none;
   box-shadow: none;
-  --orb-icon-fill: #ffffff;
+  --orb-icon-fill: var(--flat-invert-ink);
 }
 
 :root[data-style='flat'] .orb-label,
 :root[data-style='flat'][data-theme='dark'] .orb-label {
-  color: var(--flat-card-ink);
+  color: var(--flat-ink);
   text-shadow: none;
   transition: color 0.16s ease;
 }
@@ -2975,7 +3008,7 @@ html.has-custom-mouse-cursor.is-grabbing * {
 :root[data-style='flat'] .wii-orb-btn.is-hand-hover .orb-label,
 :root[data-style='flat'] .wii-orb-btn:focus-visible .orb-label,
 :root[data-style='flat'] .wii-orb-btn:active .orb-label {
-  color: #ffffff;
+  color: var(--flat-invert-ink);
 }
 
 :root[data-style='flat'] .orb-mail-svg,
@@ -2997,47 +3030,47 @@ html.has-custom-mouse-cursor.is-grabbing * {
 }
 
 :root[data-style='flat'] .sd-flat-body {
-  fill: var(--flat-card);
+  fill: var(--flat-sd-body);
   transition: fill 0.16s ease;
 }
 
 :root[data-style='flat'] .sd-flat-pin {
-  fill: var(--flat-surface-deep);
+  fill: var(--flat-sd-pin);
   transition: fill 0.16s ease;
 }
 
 :root[data-style='flat'] .sd-flat-plate {
-  fill: var(--flat-surface);
+  fill: var(--flat-sd-plate);
   transition: fill 0.16s ease;
 }
 
 :root[data-style='flat'] .sd-flat-label {
-  fill: var(--flat-accent);
+  fill: var(--flat-sd-label);
   transition: fill 0.16s ease;
 }
 
 :root[data-style='flat'] .sd-card-btn:hover .sd-flat-body,
 :root[data-style='flat'] .sd-card-btn.is-hand-hover .sd-flat-body,
 :root[data-style='flat'] .sd-card-btn:focus-visible .sd-flat-body {
-  fill: var(--flat-accent);
+  fill: var(--flat-invert-bg);
 }
 
 :root[data-style='flat'] .sd-card-btn:hover .sd-flat-pin,
 :root[data-style='flat'] .sd-card-btn.is-hand-hover .sd-flat-pin,
 :root[data-style='flat'] .sd-card-btn:focus-visible .sd-flat-pin {
-  fill: rgba(255, 255, 255, 0.45);
+  fill: var(--flat-sd-hover-pin);
 }
 
 :root[data-style='flat'] .sd-card-btn:hover .sd-flat-plate,
 :root[data-style='flat'] .sd-card-btn.is-hand-hover .sd-flat-plate,
 :root[data-style='flat'] .sd-card-btn:focus-visible .sd-flat-plate {
-  fill: rgba(255, 255, 255, 0.18);
+  fill: var(--flat-sd-hover-plate);
 }
 
 :root[data-style='flat'] .sd-card-btn:hover .sd-flat-label,
 :root[data-style='flat'] .sd-card-btn.is-hand-hover .sd-flat-label,
 :root[data-style='flat'] .sd-card-btn:focus-visible .sd-flat-label {
-  fill: #ffffff;
+  fill: var(--flat-invert-ink);
 }
 
 :root[data-style='flat'] .lcd-clock,
@@ -3047,21 +3080,22 @@ html.has-custom-mouse-cursor.is-grabbing * {
 
 :root[data-style='flat'] .lcd-digit .seg.is-on,
 :root[data-style='flat'][data-theme='dark'] .lcd-digit .seg.is-on {
-  fill: var(--flat-card-ink);
+  fill: var(--flat-ink);
 }
 
 :root[data-style='flat'] .lcd-colon i,
 :root[data-style='flat'][data-theme='dark'] .lcd-colon i {
-  background: var(--flat-card-ink);
+  background: var(--flat-ink);
 }
 
 :root[data-style='flat'] .clock-date,
 :root[data-style='flat'][data-theme='dark'] .clock-date {
   color: var(--flat-muted);
+  letter-spacing: 0.04em;
   text-shadow: none;
 }
 
-/* Channel Preview Screen — flat ribbon, flat stage, flat dock */
+/* Channel Preview Screen — crisp monochrome S-curve ribbon, stage, dock */
 :root[data-style='flat'] .channel-crt-frame,
 :root[data-style='flat'][data-theme='dark'] .channel-crt-frame {
   background: var(--flat-stage);
@@ -3071,10 +3105,10 @@ html.has-custom-mouse-cursor.is-grabbing * {
 :root[data-style='flat'][data-theme='dark'] .channel-top-ribbon {
   --rb-bg: var(--flat-stage);
   --rb-line: transparent;
-  --rb-stop-0: var(--flat-accent);
-  --rb-stop-1: var(--flat-accent);
-  --rb-stop-2: var(--flat-accent);
-  background: var(--flat-accent);
+  --rb-stop-0: var(--flat-invert-bg);
+  --rb-stop-1: var(--flat-invert-bg);
+  --rb-stop-2: var(--flat-invert-bg);
+  background: var(--flat-invert-bg);
 }
 
 :root[data-style='flat'] .ribbon-band::after {
@@ -3094,6 +3128,9 @@ html.has-custom-mouse-cursor.is-grabbing * {
 }
 
 :root[data-style='flat'] .ribbon-title {
+  color: var(--flat-invert-ink);
+  font-weight: 600;
+  letter-spacing: 0.06em;
   text-shadow: none;
 }
 
@@ -3150,7 +3187,7 @@ html.has-custom-mouse-cursor.is-grabbing * {
   box-shadow: none;
 }
 
-/* Bottom Dock & Pill Buttons — zero borders, zero gloss, pure solid pills */
+/* Bottom Dock & Pill Buttons — monochrome solid pills with crisp inversion */
 :root[data-style='flat'] .channel-dock,
 :root[data-style='flat'][data-theme='dark'] .channel-dock {
   background: var(--flat-dock);
@@ -3161,13 +3198,21 @@ html.has-custom-mouse-cursor.is-grabbing * {
 :root[data-style='flat'] .wii-pill-btn,
 :root[data-style='flat'][data-theme='dark'] .wii-pill-btn {
   border: 0;
-  background: var(--flat-card);
-  color: var(--flat-card-ink);
+  background: var(--flat-dock-btn);
+  color: var(--flat-dock-btn-ink);
+  font-weight: 600;
+  letter-spacing: 0.02em;
   box-shadow: none;
   transition:
     transform 0.2s cubic-bezier(0.34, 1.45, 0.64, 1),
     background-color 0.16s ease,
     color 0.16s ease;
+}
+
+:root[data-style='flat'] .wii-dialog .wii-pill-btn,
+:root[data-style='flat'][data-theme='dark'] .wii-dialog .wii-pill-btn {
+  background: var(--flat-dialog-btn);
+  color: var(--flat-dialog-btn-ink);
 }
 
 :root[data-style='flat'] .wii-pill-btn::before,
@@ -3181,8 +3226,8 @@ html.has-custom-mouse-cursor.is-grabbing * {
 :root[data-style='flat'][data-theme='dark'] .wii-pill-btn:hover:not(:disabled),
 :root[data-style='flat'][data-theme='dark'] .wii-pill-btn.is-hand-hover:not(:disabled),
 :root[data-style='flat'][data-theme='dark'] .wii-pill-btn:focus-visible:not(:disabled) {
-  background: var(--flat-accent);
-  color: #ffffff;
+  background: var(--flat-invert-bg);
+  color: var(--flat-invert-ink);
   filter: none;
   box-shadow: none;
   outline: none;
@@ -3195,8 +3240,8 @@ html.has-custom-mouse-cursor.is-grabbing * {
 
 :root[data-style='flat'] .wii-pill-btn:active:not(:disabled),
 :root[data-style='flat'][data-theme='dark'] .wii-pill-btn:active:not(:disabled) {
-  background: var(--flat-accent-press);
-  color: #ffffff;
+  background: var(--flat-invert-press);
+  color: var(--flat-invert-ink);
   filter: none;
   box-shadow: none;
 }
@@ -3209,10 +3254,11 @@ html.has-custom-mouse-cursor.is-grabbing * {
   box-shadow: none;
 }
 
-/* Dialogs — solid flat surfaces, zero borders/shadows */
+/* Dialogs — minimal monochrome cards, zero borders/shadows */
 :root[data-style='flat'] .dialog-overlay,
 :root[data-style='flat'][data-theme='dark'] .dialog-overlay {
   backdrop-filter: none;
+  background: rgba(0, 0, 0, 0.56);
 }
 
 :root[data-style='flat'] .wii-dialog,
@@ -3226,7 +3272,21 @@ html.has-custom-mouse-cursor.is-grabbing * {
 :root[data-style='flat'][data-theme='dark'] .wii-dialog-head {
   border-bottom: 0;
   background: var(--flat-dialog-head);
+  color: var(--flat-dialog-head-ink);
+  letter-spacing: 0.04em;
   box-shadow: none;
+}
+
+:root[data-style='flat'] .wii-dialog-body,
+:root[data-style='flat'][data-theme='dark'] .wii-dialog-body {
+  color: var(--flat-ink);
+}
+
+:root[data-style='flat'] .opt-tagline,
+:root[data-style='flat'] .sd-sub,
+:root[data-style='flat'][data-theme='dark'] .opt-tagline,
+:root[data-style='flat'][data-theme='dark'] .sd-sub {
+  color: var(--flat-muted);
 }
 
 :root[data-style='flat'] .sd-chip,
@@ -3241,8 +3301,8 @@ html.has-custom-mouse-cursor.is-grabbing * {
 :root[data-style='flat'] .sd-chip.is-hand-hover,
 :root[data-style='flat'][data-theme='dark'] .sd-chip:hover,
 :root[data-style='flat'][data-theme='dark'] .sd-chip.is-hand-hover {
-  background: var(--flat-accent);
-  color: #ffffff;
+  background: var(--flat-invert-bg);
+  color: var(--flat-invert-ink);
   box-shadow: none;
 }
 
@@ -3254,6 +3314,12 @@ html.has-custom-mouse-cursor.is-grabbing * {
 }
 
 :root[data-style='flat'] .memo-pin {
-  background: var(--flat-accent);
+  background: var(--flat-invert-bg);
   box-shadow: none;
+}
+
+:root[data-style='flat'] .credit a,
+:root[data-style='flat'][data-theme='dark'] .credit a {
+  color: var(--flat-ink);
+  text-decoration: underline;
 }
