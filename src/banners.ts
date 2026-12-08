@@ -54,10 +54,32 @@ export function renderWiiArrow(dir: 'prev' | 'next'): string {
 }
 
 /**
- * Glossy Wii SD Card button — high-res remaster of real Wii Menu bottom-left SD icon
+ * Glossy Wii SD Card button — high-res remaster of real Wii Menu bottom-left SD icon,
+ * paired with a borderless flat SVG counterpart for Flat design mode.
  */
 export const sdCardSvg = `
-  <img class="sd-svg" src="/ui/sd-card.png" alt="" draggable="false" />
+  <img class="sd-svg is-classic" src="/ui/sd-card.png" alt="" draggable="false" />
+  <svg class="sd-svg is-flat" viewBox="0 0 168 214" aria-hidden="true">
+    <path
+      class="sd-flat-body"
+      d="M42 6 H154 Q162 6 162 14 V200 Q162 208 154 208 H14 Q6 208 6 200 V42 Q6 36 10 32 L32 10 Q36 6 42 6 Z"
+    />
+    <rect class="sd-flat-pin" x="62" y="18" width="11" height="28" rx="2" />
+    <rect class="sd-flat-pin" x="84" y="18" width="11" height="28" rx="2" />
+    <rect class="sd-flat-pin" x="106" y="18" width="11" height="28" rx="2" />
+    <rect class="sd-flat-pin" x="128" y="18" width="11" height="28" rx="2" />
+    <rect class="sd-flat-plate" x="26" y="116" width="116" height="72" rx="14" />
+    <text
+      class="sd-flat-label"
+      x="84"
+      y="169"
+      text-anchor="middle"
+      font-family="'Nunito', system-ui, sans-serif"
+      font-weight="800"
+      font-size="52"
+      letter-spacing="1"
+    >SD</text>
+  </svg>
 `
 
 /**

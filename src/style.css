@@ -367,7 +367,7 @@ html.has-custom-mouse-cursor.is-grabbing * {
   left: auto;
   right: auto;
   transform: translateY(-50%);
-  z-index: 8;
+  z-index: 35;
   appearance: none;
   border: 0;
   background: transparent;
@@ -431,6 +431,7 @@ html.has-custom-mouse-cursor.is-grabbing * {
 
 .channel {
   position: relative;
+  z-index: 0;
   appearance: none;
   border: 0;
   background: transparent;
@@ -438,7 +439,9 @@ html.has-custom-mouse-cursor.is-grabbing * {
   min-height: 0;
   width: 100%;
   aspect-ratio: 16 / 10.8;
-  transition: transform 0.16s cubic-bezier(0.2, 0.9, 0.3, 1.2);
+  transition:
+    transform 0.16s cubic-bezier(0.2, 0.9, 0.3, 1.2),
+    z-index 0.16s linear;
   animation: channelWake 0.55s ease both;
   animation-delay: calc(var(--i, 0) * 0.028s);
 }
@@ -466,9 +469,12 @@ html.has-custom-mouse-cursor.is-grabbing * {
 .channel:hover,
 .channel.is-hand-hover,
 .channel:focus-visible {
-  z-index: 8;
+  z-index: 30;
   transform: scale(1.035);
   outline: none;
+  transition:
+    transform 0.16s cubic-bezier(0.2, 0.9, 0.3, 1.2),
+    z-index 0s linear 0s;
 }
 
 .channel:hover .channel-bezel,
@@ -866,6 +872,10 @@ html.has-custom-mouse-cursor.is-grabbing * {
   pointer-events: none;
   user-select: none;
   filter: drop-shadow(0 2px 3px rgba(50, 82, 108, 0.22));
+}
+
+.sd-svg.is-flat {
+  display: none;
 }
 
 /*
@@ -2751,4 +2761,499 @@ html.has-custom-mouse-cursor.is-grabbing * {
 
 :root[data-theme='dark'] .credit a {
   color: #5ccbff;
+}
+
+/* ==========================================================================
+   Flat Design Mode — identical Wii silhouettes, zero lines/shadows/gradients
+   (Cursor is intentionally untouched)
+   ========================================================================== */
+:root[data-style='flat'],
+:root[data-style='flat'][data-theme='dark'] {
+  --tile-frame-hi: transparent;
+  --tile-frame-rim: transparent;
+}
+
+:root[data-style='flat'] {
+  --flat-bg: #edf0f4;
+  --flat-surface: #dfe4ec;
+  --flat-surface-deep: #cdd5e0;
+  --flat-card: #ffffff;
+  --flat-card-ink: #36424e;
+  --flat-muted: #6e7b88;
+  --flat-accent: #38b6ff;
+  --flat-accent-press: #1f9be0;
+  --flat-stage: #f4f6f9;
+  --flat-dock: #dfe4ec;
+  --flat-disabled-bg: #d1d8e2;
+  --flat-disabled-ink: #929eab;
+  --flat-tooltip-bg: #2b3440;
+  --flat-tooltip-ink: #ffffff;
+  --flat-dialog-bg: #f4f6f9;
+  --flat-dialog-head: #e4e9f0;
+  --flat-chip-bg: #e0eef8;
+  --flat-chip-ink: #187bb0;
+  --flat-memo-bg: #fdf3d0;
+  --orb-icon-fill: #4c5966;
+  --footer-metal-0: #dce2ea;
+  --footer-metal-1: #dce2ea;
+  --footer-metal-2: #dce2ea;
+}
+
+:root[data-style='flat'][data-theme='dark'] {
+  --flat-bg: #11151b;
+  --flat-surface: #1b212b;
+  --flat-surface-deep: #12161e;
+  --flat-card: #27303f;
+  --flat-card-ink: #e4edf6;
+  --flat-muted: #93a4b5;
+  --flat-accent: #2ea6ec;
+  --flat-accent-press: #1e8bc9;
+  --flat-stage: #141921;
+  --flat-dock: #1b212b;
+  --flat-disabled-bg: #202732;
+  --flat-disabled-ink: #566373;
+  --flat-tooltip-bg: #e8eff7;
+  --flat-tooltip-ink: #11151b;
+  --flat-dialog-bg: #1a202a;
+  --flat-dialog-head: #232b38;
+  --flat-chip-bg: #243244;
+  --flat-chip-ink: #7cd4ff;
+  --flat-memo-bg: #232b37;
+  --orb-icon-fill: #dce6f0;
+  --footer-metal-0: #1a202a;
+  --footer-metal-1: #1a202a;
+  --footer-metal-2: #1a202a;
+}
+
+/* Menu canvas */
+:root[data-style='flat'] .menu-scene,
+:root[data-style='flat'][data-theme='dark'] .menu-scene {
+  background: var(--flat-bg);
+}
+
+:root[data-style='flat'] .menu-scene::before,
+:root[data-style='flat'][data-theme='dark'] .menu-scene::before {
+  box-shadow: none;
+}
+
+/* Page & Stage arrows — same kite silhouette, flat solid cyan, no shadows */
+:root[data-style='flat'] .page-arrow,
+:root[data-style='flat'][data-theme='dark'] .page-arrow,
+:root[data-style='flat'] .stage-arrow,
+:root[data-style='flat'][data-theme='dark'] .stage-arrow {
+  filter: none;
+}
+
+:root[data-style='flat'] .page-arrow:hover:not(:disabled),
+:root[data-style='flat'] .page-arrow.is-hand-hover:not(:disabled),
+:root[data-style='flat'][data-theme='dark'] .page-arrow:hover:not(:disabled),
+:root[data-style='flat'][data-theme='dark'] .page-arrow.is-hand-hover:not(:disabled),
+:root[data-style='flat'] .stage-arrow:hover,
+:root[data-style='flat'] .stage-arrow.is-hand-hover,
+:root[data-style='flat'] .stage-arrow:focus-visible,
+:root[data-style='flat'] .stage-arrow:active {
+  filter: none;
+}
+
+:root[data-style='flat'] .wii-arrow-img {
+  filter: brightness(0) saturate(100%) invert(63%) sepia(67%) saturate(2623%) hue-rotate(174deg) brightness(102%) contrast(101%);
+}
+
+:root[data-style='flat'] .page-arrow:hover:not(:disabled) .wii-arrow-img,
+:root[data-style='flat'] .page-arrow.is-hand-hover:not(:disabled) .wii-arrow-img,
+:root[data-style='flat'] .stage-arrow:hover .wii-arrow-img,
+:root[data-style='flat'] .stage-arrow.is-hand-hover .wii-arrow-img {
+  filter: brightness(0) saturate(100%) invert(74%) sepia(54%) saturate(1850%) hue-rotate(172deg) brightness(105%) contrast(101%);
+}
+
+/* Channel tiles — pure CRT pillow silhouette without stroke, gloss, or shadow */
+:root[data-style='flat'] .channel-bezel,
+:root[data-style='flat'][data-theme='dark'] .channel-bezel,
+:root[data-style='flat'] .channel:hover .channel-bezel,
+:root[data-style='flat'] .channel.is-hand-hover .channel-bezel,
+:root[data-style='flat'] .channel:focus-visible .channel-bezel,
+:root[data-style='flat'][data-theme='dark'] .channel:hover .channel-bezel,
+:root[data-style='flat'][data-theme='dark'] .channel.is-hand-hover .channel-bezel,
+:root[data-style='flat'][data-theme='dark'] .channel:focus-visible .channel-bezel,
+:root[data-style='flat'] .channel.is-empty .channel-bezel,
+:root[data-style='flat'][data-theme='dark'] .channel.is-empty .channel-bezel {
+  filter: none;
+}
+
+:root[data-style='flat'] .channel-gloss,
+:root[data-style='flat'][data-theme='dark'] .channel-gloss {
+  display: none;
+}
+
+:root[data-style='flat'] .channel-screen,
+:root[data-style='flat'][data-theme='dark'] .channel-screen {
+  background: var(--flat-card);
+}
+
+:root[data-style='flat'] .channel.is-empty .channel-screen,
+:root[data-style='flat'][data-theme='dark'] .channel.is-empty .channel-screen {
+  background: var(--flat-surface);
+}
+
+:root[data-style='flat'] .channel.is-empty .channel-screen::before,
+:root[data-style='flat'] .channel.is-empty .channel-screen::after,
+:root[data-style='flat'][data-theme='dark'] .channel.is-empty .channel-screen::before,
+:root[data-style='flat'][data-theme='dark'] .channel.is-empty .channel-screen::after {
+  display: none;
+}
+
+:root[data-style='flat'] .banner-disc,
+:root[data-style='flat'][data-theme='dark'] .banner-disc {
+  background: var(--flat-card);
+}
+
+/* Tooltip pill — solid high-contrast surface, no border or shadow */
+:root[data-style='flat'] .channel-tooltip,
+:root[data-style='flat'][data-theme='dark'] .channel-tooltip {
+  border: 0;
+  background: var(--flat-tooltip-bg);
+  color: var(--flat-tooltip-ink);
+  box-shadow: none;
+}
+
+/* Bottom S-curve footer — pure silhouette by surface contrast, no rim line */
+:root[data-style='flat'] .footer-wave-rim {
+  opacity: 0;
+}
+
+:root[data-style='flat'] .orb-groove,
+:root[data-style='flat'][data-theme='dark'] .orb-groove {
+  background: var(--flat-surface-deep);
+  border: 0;
+  box-shadow: none;
+}
+
+:root[data-style='flat'] .wii-orb-btn,
+:root[data-style='flat'][data-theme='dark'] .wii-orb-btn {
+  border: 0;
+  background: var(--flat-card);
+  box-shadow: none;
+  transition:
+    transform 0.2s cubic-bezier(0.34, 1.45, 0.64, 1),
+    background-color 0.16s ease,
+    color 0.16s ease;
+}
+
+:root[data-style='flat'] .wii-orb-btn::before,
+:root[data-style='flat'][data-theme='dark'] .wii-orb-btn::before {
+  display: none;
+}
+
+:root[data-style='flat'] .wii-orb-btn:hover,
+:root[data-style='flat'] .wii-orb-btn.is-hand-hover,
+:root[data-style='flat'] .wii-orb-btn:focus-visible,
+:root[data-style='flat'][data-theme='dark'] .wii-orb-btn:hover,
+:root[data-style='flat'][data-theme='dark'] .wii-orb-btn.is-hand-hover,
+:root[data-style='flat'][data-theme='dark'] .wii-orb-btn:focus-visible {
+  background: var(--flat-accent);
+  filter: none;
+  box-shadow: none;
+  --orb-icon-fill: #ffffff;
+}
+
+:root[data-style='flat'] .wii-orb-btn:active,
+:root[data-style='flat'][data-theme='dark'] .wii-orb-btn:active {
+  background: var(--flat-accent-press);
+  filter: none;
+  box-shadow: none;
+  --orb-icon-fill: #ffffff;
+}
+
+:root[data-style='flat'] .orb-label,
+:root[data-style='flat'][data-theme='dark'] .orb-label {
+  color: var(--flat-card-ink);
+  text-shadow: none;
+  transition: color 0.16s ease;
+}
+
+:root[data-style='flat'] .wii-orb-btn:hover .orb-label,
+:root[data-style='flat'] .wii-orb-btn.is-hand-hover .orb-label,
+:root[data-style='flat'] .wii-orb-btn:focus-visible .orb-label,
+:root[data-style='flat'] .wii-orb-btn:active .orb-label {
+  color: #ffffff;
+}
+
+:root[data-style='flat'] .orb-mail-svg,
+:root[data-style='flat'][data-theme='dark'] .orb-mail-svg,
+:root[data-style='flat'] .sd-svg,
+:root[data-style='flat'][data-theme='dark'] .sd-svg,
+:root[data-style='flat'] .sd-card-btn:hover,
+:root[data-style='flat'] .sd-card-btn.is-hand-hover,
+:root[data-style='flat'] .sd-card-btn:focus-visible {
+  filter: none;
+}
+
+:root[data-style='flat'] .sd-svg.is-classic {
+  display: none;
+}
+
+:root[data-style='flat'] .sd-svg.is-flat {
+  display: block;
+}
+
+:root[data-style='flat'] .sd-flat-body {
+  fill: var(--flat-card);
+  transition: fill 0.16s ease;
+}
+
+:root[data-style='flat'] .sd-flat-pin {
+  fill: var(--flat-surface-deep);
+  transition: fill 0.16s ease;
+}
+
+:root[data-style='flat'] .sd-flat-plate {
+  fill: var(--flat-surface);
+  transition: fill 0.16s ease;
+}
+
+:root[data-style='flat'] .sd-flat-label {
+  fill: var(--flat-accent);
+  transition: fill 0.16s ease;
+}
+
+:root[data-style='flat'] .sd-card-btn:hover .sd-flat-body,
+:root[data-style='flat'] .sd-card-btn.is-hand-hover .sd-flat-body,
+:root[data-style='flat'] .sd-card-btn:focus-visible .sd-flat-body {
+  fill: var(--flat-accent);
+}
+
+:root[data-style='flat'] .sd-card-btn:hover .sd-flat-pin,
+:root[data-style='flat'] .sd-card-btn.is-hand-hover .sd-flat-pin,
+:root[data-style='flat'] .sd-card-btn:focus-visible .sd-flat-pin {
+  fill: rgba(255, 255, 255, 0.45);
+}
+
+:root[data-style='flat'] .sd-card-btn:hover .sd-flat-plate,
+:root[data-style='flat'] .sd-card-btn.is-hand-hover .sd-flat-plate,
+:root[data-style='flat'] .sd-card-btn:focus-visible .sd-flat-plate {
+  fill: rgba(255, 255, 255, 0.18);
+}
+
+:root[data-style='flat'] .sd-card-btn:hover .sd-flat-label,
+:root[data-style='flat'] .sd-card-btn.is-hand-hover .sd-flat-label,
+:root[data-style='flat'] .sd-card-btn:focus-visible .sd-flat-label {
+  fill: #ffffff;
+}
+
+:root[data-style='flat'] .lcd-clock,
+:root[data-style='flat'][data-theme='dark'] .lcd-clock {
+  filter: none;
+}
+
+:root[data-style='flat'] .lcd-digit .seg.is-on,
+:root[data-style='flat'][data-theme='dark'] .lcd-digit .seg.is-on {
+  fill: var(--flat-card-ink);
+}
+
+:root[data-style='flat'] .lcd-colon i,
+:root[data-style='flat'][data-theme='dark'] .lcd-colon i {
+  background: var(--flat-card-ink);
+}
+
+:root[data-style='flat'] .clock-date,
+:root[data-style='flat'][data-theme='dark'] .clock-date {
+  color: var(--flat-muted);
+  text-shadow: none;
+}
+
+/* Channel Preview Screen — flat ribbon, flat stage, flat dock */
+:root[data-style='flat'] .channel-crt-frame,
+:root[data-style='flat'][data-theme='dark'] .channel-crt-frame {
+  background: var(--flat-stage);
+}
+
+:root[data-style='flat'] .channel-top-ribbon,
+:root[data-style='flat'][data-theme='dark'] .channel-top-ribbon {
+  --rb-bg: var(--flat-stage);
+  --rb-line: transparent;
+  --rb-stop-0: var(--flat-accent);
+  --rb-stop-1: var(--flat-accent);
+  --rb-stop-2: var(--flat-accent);
+  background: var(--flat-accent);
+}
+
+:root[data-style='flat'] .ribbon-band::after {
+  top: 25%;
+  border-top: 0;
+  box-shadow: none;
+}
+
+:root[data-style='flat'] .ribbon-tab::after {
+  top: 86.5385%;
+  border-top: 0;
+  box-shadow: none;
+}
+
+:root[data-style='flat'] .ribbon-curve-hi {
+  opacity: 0;
+}
+
+:root[data-style='flat'] .ribbon-title {
+  text-shadow: none;
+}
+
+:root[data-style='flat'] .channel-stage,
+:root[data-style='flat'][data-theme='dark'] .channel-stage {
+  background: var(--flat-stage);
+}
+
+:root[data-style='flat'] .channel-stage::before,
+:root[data-style='flat'][data-theme='dark'] .channel-stage::before,
+:root[data-style='flat'] .stage-visual-reflection,
+:root[data-style='flat'][data-theme='dark'] .stage-visual-reflection,
+:root[data-style='flat'] .hero-disc-slot::after,
+:root[data-style='flat'][data-theme='dark'] .hero-disc-slot::after {
+  display: none;
+}
+
+:root[data-style='flat'] .hero-card-showcase,
+:root[data-style='flat'][data-theme='dark'] .hero-card-showcase {
+  border: 0;
+  box-shadow: none;
+}
+
+:root[data-style='flat'] .stage-caption,
+:root[data-style='flat'] .stage-caption.is-disc-msg,
+:root[data-style='flat'][data-theme='dark'] .stage-caption,
+:root[data-style='flat'][data-theme='dark'] .stage-caption.is-disc-msg {
+  color: var(--flat-muted);
+  text-shadow: none;
+}
+
+/* Started Channel App Sheet */
+:root[data-style='flat'] .channel-app-sheet,
+:root[data-style='flat'][data-theme='dark'] .channel-app-sheet {
+  border: 0;
+  background: var(--flat-card);
+  box-shadow: none;
+}
+
+:root[data-style='flat'] .channel-app-dot {
+  box-shadow: none;
+}
+
+:root[data-style='flat'] .mock-badge,
+:root[data-style='flat'][data-theme='dark'] .mock-badge {
+  border: 0;
+  background: var(--flat-chip-bg);
+  color: var(--flat-chip-ink);
+}
+
+:root[data-style='flat'] .mock-screen-frame,
+:root[data-style='flat'][data-theme='dark'] .mock-screen-frame {
+  border: 0;
+  box-shadow: none;
+}
+
+/* Bottom Dock & Pill Buttons — zero borders, zero gloss, pure solid pills */
+:root[data-style='flat'] .channel-dock,
+:root[data-style='flat'][data-theme='dark'] .channel-dock {
+  background: var(--flat-dock);
+  border-top: 0;
+  box-shadow: none;
+}
+
+:root[data-style='flat'] .wii-pill-btn,
+:root[data-style='flat'][data-theme='dark'] .wii-pill-btn {
+  border: 0;
+  background: var(--flat-card);
+  color: var(--flat-card-ink);
+  box-shadow: none;
+  transition:
+    transform 0.2s cubic-bezier(0.34, 1.45, 0.64, 1),
+    background-color 0.16s ease,
+    color 0.16s ease;
+}
+
+:root[data-style='flat'] .wii-pill-btn::before,
+:root[data-style='flat'][data-theme='dark'] .wii-pill-btn::before {
+  display: none;
+}
+
+:root[data-style='flat'] .wii-pill-btn:hover:not(:disabled),
+:root[data-style='flat'] .wii-pill-btn.is-hand-hover:not(:disabled),
+:root[data-style='flat'] .wii-pill-btn:focus-visible:not(:disabled),
+:root[data-style='flat'][data-theme='dark'] .wii-pill-btn:hover:not(:disabled),
+:root[data-style='flat'][data-theme='dark'] .wii-pill-btn.is-hand-hover:not(:disabled),
+:root[data-style='flat'][data-theme='dark'] .wii-pill-btn:focus-visible:not(:disabled) {
+  background: var(--flat-accent);
+  color: #ffffff;
+  filter: none;
+  box-shadow: none;
+  outline: none;
+}
+
+:root[data-style='flat'] .channel-dock .wii-pill-btn:focus-visible,
+:root[data-style='flat'][data-theme='dark'] .channel-dock .wii-pill-btn:focus-visible {
+  outline: none;
+}
+
+:root[data-style='flat'] .wii-pill-btn:active:not(:disabled),
+:root[data-style='flat'][data-theme='dark'] .wii-pill-btn:active:not(:disabled) {
+  background: var(--flat-accent-press);
+  color: #ffffff;
+  filter: none;
+  box-shadow: none;
+}
+
+:root[data-style='flat'] .wii-pill-btn:disabled,
+:root[data-style='flat'][data-theme='dark'] .wii-pill-btn:disabled {
+  border: 0;
+  background: var(--flat-disabled-bg);
+  color: var(--flat-disabled-ink);
+  box-shadow: none;
+}
+
+/* Dialogs — solid flat surfaces, zero borders/shadows */
+:root[data-style='flat'] .dialog-overlay,
+:root[data-style='flat'][data-theme='dark'] .dialog-overlay {
+  backdrop-filter: none;
+}
+
+:root[data-style='flat'] .wii-dialog,
+:root[data-style='flat'][data-theme='dark'] .wii-dialog {
+  border: 0;
+  background: var(--flat-dialog-bg);
+  box-shadow: none;
+}
+
+:root[data-style='flat'] .wii-dialog-head,
+:root[data-style='flat'][data-theme='dark'] .wii-dialog-head {
+  border-bottom: 0;
+  background: var(--flat-dialog-head);
+  box-shadow: none;
+}
+
+:root[data-style='flat'] .sd-chip,
+:root[data-style='flat'][data-theme='dark'] .sd-chip {
+  border: 0;
+  background: var(--flat-chip-bg);
+  color: var(--flat-chip-ink);
+  box-shadow: none;
+}
+
+:root[data-style='flat'] .sd-chip:hover,
+:root[data-style='flat'] .sd-chip.is-hand-hover,
+:root[data-style='flat'][data-theme='dark'] .sd-chip:hover,
+:root[data-style='flat'][data-theme='dark'] .sd-chip.is-hand-hover {
+  background: var(--flat-accent);
+  color: #ffffff;
+  box-shadow: none;
+}
+
+:root[data-style='flat'] .memo-card,
+:root[data-style='flat'][data-theme='dark'] .memo-card {
+  border: 0;
+  background: var(--flat-memo-bg);
+  box-shadow: none;
+}
+
+:root[data-style='flat'] .memo-pin {
+  background: var(--flat-accent);
+  box-shadow: none;
 }

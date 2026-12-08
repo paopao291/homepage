@@ -43,8 +43,10 @@ type View = 'warning' | 'menu'
 type DialogKind = 'options' | 'sd' | 'board' | null
 type ThemeMode = 'system' | 'light' | 'dark'
 type ResolvedTheme = 'light' | 'dark'
+type StyleMode = 'classic' | 'flat'
 
 const THEME_STORAGE_KEY = 'wii-menu-theme-mode'
+const STYLE_STORAGE_KEY = 'wii-menu-style-mode'
 const darkMediaQuery = window.matchMedia('(prefers-color-scheme: dark)')
 
 function loadThemeMode(): ThemeMode {
@@ -57,7 +59,18 @@ function loadThemeMode(): ThemeMode {
   return 'system'
 }
 
+function loadStyleMode(): StyleMode {
+  try {
+    const saved = window.localStorage.getItem(STYLE_STORAGE_KEY)
+    if (saved === 'flat' || saved === 'classic') return saved
+  } catch {
+    /* ignore storage errors */
+  }
+  return 'classic'
+}
+
 let themeMode: ThemeMode = loadThemeMode()
+let styleMode: StyleMode = loadStyleMode()
 
 function resolveTheme(mode: ThemeMode): ResolvedTheme {
   if (mode === 'system') return darkMediaQuery.matches ? 'dark' : 'light'
@@ -66,6 +79,10 @@ function resolveTheme(mode: ThemeMode): ResolvedTheme {
 
 function syncTheme() {
   document.documentElement.dataset.theme = resolveTheme(themeMode)
+}
+
+function syncStyle() {
+  document.documentElement.dataset.style = styleMode
 }
 
 function setThemeMode(next: ThemeMode) {
@@ -79,6 +96,17 @@ function setThemeMode(next: ThemeMode) {
   }
 }
 
+function setStyleMode(next: StyleMode) {
+  styleMode = next
+  syncStyle()
+  try {
+    if (next === 'classic') window.localStorage.removeItem(STYLE_STORAGE_KEY)
+    else window.localStorage.setItem(STYLE_STORAGE_KEY, next)
+  } catch {
+    /* ignore storage errors */
+  }
+}
+
 function getThemeLabel(mode: ThemeMode): string {
   if (mode === 'light') return 'Light'
   if (mode === 'dark') return 'Dark'
@@ -86,6 +114,7 @@ function getThemeLabel(mode: ThemeMode): string {
 }
 
 syncTheme()
+syncStyle()
 darkMediaQuery.addEventListener('change', () => {
   if (themeMode !== 'system') return
   syncTheme()
@@ -425,10 +454,13 @@ function renderDialog(): string {
         <header class="wii-dialog-head">Wii Options</header>
         <div class="wii-dialog-body">
           <p class="opt-name"><strong>Wii Settings</strong></p>
-          <p class="opt-tagline">Adjust system audio, ambient menu music, and theme.</p>
+          <p class="opt-tagline">Adjust system audio, theme, and visual style.</p>
           <div class="opt-toggles">
             <button class="wii-pill-btn is-sm" type="button" data-action="toggle-theme">
               <span>Theme: ${getThemeLabel(themeMode)}</span>
+            </button>
+            <button class="wii-pill-btn is-sm" type="button" data-action="toggle-style">
+              <span>Style: ${styleMode === 'flat' ? 'Flat' : 'Classic'}</span>
             </button>
             <button class="wii-pill-btn is-sm" type="button" data-action="toggle-mute">
               <span>Sound: ${isMuted() ? 'OFF' : 'ON'}</span>
@@ -685,6 +717,7 @@ function renderMenu(): string {
           />
           <!-- Crisp signature Wii cyan S-curve rim -->
           <path
+            class="footer-wave-rim"
             d="M0,18 L212,18 C288,18 320,122 406,122 L794,122 C880,122 912,18 988,18 L1200,18"
             fill="none"
             stroke="url(#cyanRimGrad)"
@@ -1165,6 +1198,12 @@ app.addEventListener('click', (event) => {
     const next: ThemeMode =
       themeMode === 'system' ? 'light' : themeMode === 'light' ? 'dark' : 'system'
     setThemeMode(next)
+    playSelectUnlessRecent()
+    renderOverlays()
+    return
+  }
+  if (action === 'toggle-style') {
+    setStyleMode(styleMode === 'flat' ? 'classic' : 'flat')
     playSelectUnlessRecent()
     renderOverlays()
     return
