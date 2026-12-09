@@ -336,6 +336,58 @@ html.has-custom-mouse-cursor.is-grabbing * {
   position: relative;
   overflow-x: clip;
   padding: var(--glow-gutter) 0;
+  touch-action: pan-y;
+}
+
+.channel-board.is-swiping {
+  user-select: none;
+  touch-action: none;
+}
+
+.menu-page-dots {
+  position: absolute;
+  left: 50%;
+  bottom: clamp(0.4rem, 1.4vh, 0.9rem);
+  transform: translateX(-50%);
+  z-index: 25;
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.25rem 0.55rem;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.55);
+  backdrop-filter: blur(6px);
+  box-shadow: 0 2px 8px rgba(40, 60, 76, 0.12);
+  transition: opacity 0.16s ease;
+}
+
+.menu-page-dots[hidden] {
+  display: none;
+}
+
+.menu-scene.is-channel-open .menu-page-dots {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.menu-page-dot {
+  appearance: none;
+  border: 0;
+  padding: 0;
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  background: rgba(112, 126, 138, 0.42);
+  transition:
+    width 0.22s cubic-bezier(0.2, 0.85, 0.3, 1),
+    background-color 0.2s ease,
+    box-shadow 0.2s ease;
+}
+
+.menu-page-dot.is-active {
+  width: 22px;
+  background: var(--wii-cyan);
+  box-shadow: 0 0 8px rgba(56, 182, 255, 0.55);
 }
 
 .channel-rail {
@@ -615,6 +667,42 @@ html.has-custom-mouse-cursor.is-grabbing * {
   .channel:hover .channel-tooltip {
     opacity: 1;
     transform: translateX(-50%) translateY(0) scale(1);
+  }
+}
+
+/* Touch-only subtle caption inside non-disc tiles (replaces hover tooltip on mobile/tablet) */
+.channel-touch-label {
+  display: none;
+  position: absolute;
+  left: 50%;
+  bottom: 9%;
+  transform: translateX(-50%);
+  max-width: 86%;
+  z-index: 3;
+  padding: 0.18rem 0.62rem;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.88);
+  backdrop-filter: blur(6px);
+  color: #2f3942;
+  font-family: var(--font-en);
+  font-size: clamp(0.62rem, 2.3vw, 0.78rem);
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  line-height: 1.25;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.16);
+  pointer-events: none;
+}
+
+@media (hover: none) {
+  .channel-touch-label {
+    display: block;
+  }
+
+  .channel.is-webcam-live:has(.hand-pointer-video) .channel-touch-label {
+    display: none;
   }
 }
 
@@ -1228,6 +1316,29 @@ html.has-custom-mouse-cursor.is-grabbing * {
   touch-action: pan-y;
 }
 
+.channel-stage.is-started {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: safe center;
+  padding: clamp(1rem, 3vh, 2rem) clamp(1rem, 4vw, 3rem);
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+}
+
+.channel-stage.is-started::-webkit-scrollbar {
+  width: 0;
+  height: 0;
+  display: none;
+}
+
+.channel-stage.is-started .stage-panel {
+  margin-block: auto;
+}
+
 .channel-stage.is-swiping {
   user-select: none;
   touch-action: none;
@@ -1544,8 +1655,9 @@ html.has-custom-mouse-cursor.is-grabbing * {
 
 .channel-app-header {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 0.65rem;
+  gap: 0.45rem 0.65rem;
   margin-bottom: 0.75rem;
 }
 
@@ -2153,14 +2265,81 @@ html.has-custom-mouse-cursor.is-grabbing * {
   .sd-card-btn {
     width: clamp(2rem, 4.4vw, 2.7rem);
   }
+
+  .channel-stage {
+    padding: clamp(0.9rem, 2.5vw, 1.5rem) clamp(2.8rem, 6.5vw, 4.5rem);
+  }
+
+  .channel-stage.is-started {
+    padding: clamp(1rem, 2.5vh, 1.5rem) clamp(1rem, 4vw, 2.2rem);
+  }
+}
+
+/* Portrait viewports: avoid stretching the 16:9 CRT clip curve vertically */
+@media (max-aspect-ratio: 4/5) {
+  .channel-crt-frame {
+    clip-path: none;
+    -webkit-clip-path: none;
+  }
+
+  .channel-top-ribbon {
+    padding-top: env(safe-area-inset-top, 0px);
+    height: calc(var(--rb-h) + env(safe-area-inset-top, 0px));
+  }
+
+  .channel-crt-frame.is-game-view .channel-stage.is-fullbleed .stage-panel {
+    top: calc(-1 * (var(--channel-ribbon-h) + env(safe-area-inset-top, 0px)));
+  }
+
+  .stage-visual-stack {
+    top: 56%;
+  }
+
+  .hero-discs {
+    gap: clamp(1.4rem, 7.5vw, 3.2rem);
+  }
+
+  .hero-wii-disc,
+  .hero-empty-disc {
+    width: min(38vw, 30vh);
+  }
+
+  .hero-gc-disc {
+    width: min(25.5vw, 20vh);
+  }
+
+  .stage-visual-reflection {
+    top: clamp(1.5rem, 4.2vh, 3rem);
+    height: clamp(4.5rem, 13vh, 9rem);
+  }
+
+  .stage-caption.is-disc-msg {
+    top: 76%;
+    font-size: clamp(1.1rem, 4.6vw, 1.65rem);
+    white-space: normal;
+    line-height: 1.4;
+  }
 }
 
 @media (max-width: 640px) {
   .stage {
-    --glow-gutter: 1rem;
-    --channel-gap: 0.5rem;
-    padding-top: 1.1rem;
-    padding-bottom: 1.85rem;
+    --glow-gutter: 0.75rem;
+    --channel-gap: 0.55rem;
+    padding-top: calc(0.85rem + env(safe-area-inset-top, 0px));
+    padding-bottom: 2.25rem;
+  }
+
+  .page-arrow {
+    width: clamp(1.25rem, 5vw, 1.65rem);
+    height: clamp(2rem, 8vw, 2.65rem);
+  }
+
+  .page-arrow.is-prev {
+    left: 0.3rem;
+  }
+
+  .page-arrow.is-next {
+    right: 0.3rem;
   }
 
   .channel-tooltip {
@@ -2169,7 +2348,12 @@ html.has-custom-mouse-cursor.is-grabbing * {
   }
 
   .menu {
-    --orb-size: clamp(3.1rem, 13.5vw, 3.85rem);
+    --orb-size: clamp(3rem, 13vw, 3.75rem);
+  }
+
+  .footer-content {
+    grid-template-columns: 1fr minmax(7.4rem, 12.5rem) 1fr;
+    padding-bottom: env(safe-area-inset-bottom, 0px);
   }
 
   .orb-groove.is-left {
@@ -2201,23 +2385,143 @@ html.has-custom-mouse-cursor.is-grabbing * {
   }
 
   .clock-date {
-    font-size: clamp(0.85rem, 2.2vh, 1.15rem);
+    font-size: clamp(0.82rem, 2.1vh, 1.1rem);
+  }
+
+  .channel-crt-frame {
+    --channel-ribbon-h: clamp(3.1rem, 8.6vh, 4.4rem);
+    --channel-dock-h: calc(
+      0.85rem + 3.15rem + 1.15rem + env(safe-area-inset-bottom, 0px) + 1.8px
+    );
+  }
+
+  .ribbon-tab {
+    min-width: min(56vw, calc(var(--rb-h) * 3.1));
+    padding: 0 clamp(0.85rem, 4vw, 1.35rem) calc(var(--rb-h) * 0.245);
   }
 
   .channel-stage {
     padding: 0.85rem 2.2rem;
   }
 
-  .channel-dock {
-    gap: 0.75rem;
-    padding: 0.85rem 1.2rem 1.2rem;
+  .channel-stage.is-started {
+    padding: 0.95rem 0.9rem;
   }
 
-  .wii-pill-btn {
-    min-width: clamp(7.6rem, 38vw, 10rem);
-    height: 3.1rem;
-    padding: 0 1.2rem;
-    font-size: 0.96rem;
+  .stage-arrow {
+    width: clamp(1.45rem, 6vw, 1.85rem);
+    height: clamp(2.35rem, 9.6vw, 3rem);
+  }
+
+  .stage-arrow.is-prev {
+    left: clamp(0.45rem, 2.2vw, 0.85rem);
+  }
+
+  .stage-arrow.is-next {
+    right: clamp(0.45rem, 2.2vw, 0.85rem);
+  }
+
+  .channel-app-sheet {
+    padding: 1.05rem 1.05rem 1.15rem;
+    border-radius: 18px;
+  }
+
+  .channel-app-header h3 {
+    font-size: 1.12rem;
+  }
+
+  .mock-meta-row {
+    gap: 0.35rem 0.9rem;
+    font-size: 0.78rem;
+  }
+
+  .mock-screen-frame {
+    height: clamp(6.5rem, 22vh, 9.5rem);
+    border-radius: 12px;
+  }
+
+  .channel-app-lead {
+    font-size: 0.94rem;
+    line-height: 1.6;
+  }
+
+  .channel-app-paragraphs p {
+    font-size: 0.86rem;
+    line-height: 1.68;
+  }
+
+  .channel-dock {
+    gap: 0.75rem;
+    padding: 0.85rem 1rem calc(1.15rem + env(safe-area-inset-bottom, 0px));
+  }
+
+  .channel-dock .wii-pill-btn {
+    flex: 1 1 0;
+    min-width: 0;
+    max-width: 11.5rem;
+    height: 3.15rem;
+    padding: 0 1rem;
+    font-size: clamp(0.92rem, 3.8vw, 1.08rem);
+    border-width: 2.2px;
+  }
+}
+
+/* Short landscape viewports (mobile landscape / split screen) */
+@media (max-height: 520px) {
+  .menu {
+    --orb-size: clamp(2.85rem, 11.5vh, 3.8rem);
+  }
+
+  .orb-label {
+    font-size: calc(var(--orb-size) * 0.34);
+  }
+
+  .sd-card-btn {
+    width: calc(var(--orb-size) * 0.54);
+  }
+
+  .orb-groove.is-left {
+    padding: 0.24rem 0.3rem 0.24rem clamp(0.85rem, 2.5vw, 1.8rem);
+  }
+
+  .orb-groove.is-right {
+    padding: 0.24rem clamp(0.85rem, 2.5vw, 1.8rem) 0.24rem 0.3rem;
+  }
+
+  .stage {
+    --glow-gutter: 0.65rem;
+    --channel-gap: 0.45rem;
+    padding-top: 0.55rem;
+    padding-bottom: 1.7rem;
+  }
+
+  .channel-crt-frame {
+    --channel-ribbon-h: clamp(2.6rem, 12vh, 3.8rem);
+    --channel-dock-h: calc(0.55rem + 2.75rem + 0.7rem + 1.8px);
+  }
+
+  .channel-dock {
+    gap: 1rem;
+    padding: 0.55rem 1.5rem 0.7rem;
+  }
+
+  .channel-dock .wii-pill-btn {
+    height: 2.75rem;
+    min-width: clamp(8.5rem, 28vw, 14rem);
+    font-size: clamp(0.95rem, 3.5vh, 1.3rem);
+    border-width: 2px;
+  }
+
+  .channel-stage.is-started {
+    padding: 0.65rem 1.25rem;
+  }
+
+  .channel-app-sheet {
+    padding: 0.9rem 1.15rem;
+  }
+
+  .mock-screen-frame {
+    height: clamp(5rem, 22vh, 7.5rem);
   }
 }
 
@@ -2418,6 +2722,26 @@ html.has-custom-mouse-cursor.is-grabbing * {
   box-shadow:
     0 8px 20px rgba(0, 0, 0, 0.55),
     0 0 10px rgba(56, 182, 255, 0.18);
+}
+
+:root[data-theme='dark'] .channel-touch-label {
+  background: rgba(18, 24, 32, 0.84);
+  color: #e8f1f8;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.45);
+}
+
+:root[data-theme='dark'] .menu-page-dots {
+  background: rgba(20, 26, 34, 0.68);
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.45);
+}
+
+:root[data-theme='dark'] .menu-page-dot {
+  background: rgba(160, 178, 196, 0.35);
+}
+
+:root[data-theme='dark'] .menu-page-dot.is-active {
+  background: var(--wii-cyan);
+  box-shadow: 0 0 10px rgba(56, 182, 255, 0.7);
 }
 
 /* Bottom S-curve footer, grooves, and glossy dark orbs */
@@ -2988,6 +3312,35 @@ html.has-custom-mouse-cursor.is-grabbing * {
   box-shadow: none;
   font-weight: 600;
   letter-spacing: 0.03em;
+}
+
+:root[data-style='flat'] .channel-touch-label,
+:root[data-style='flat'][data-theme='dark'] .channel-touch-label {
+  border: 1px solid var(--flat-border);
+  background: var(--flat-tooltip-bg);
+  color: var(--flat-tooltip-ink);
+  backdrop-filter: none;
+  box-shadow: none;
+  font-weight: 600;
+}
+
+:root[data-style='flat'] .menu-page-dots,
+:root[data-style='flat'][data-theme='dark'] .menu-page-dots {
+  background: var(--flat-surface);
+  border: 1px solid var(--flat-border);
+  backdrop-filter: none;
+  box-shadow: none;
+}
+
+:root[data-style='flat'] .menu-page-dot,
+:root[data-style='flat'][data-theme='dark'] .menu-page-dot {
+  background: var(--flat-border-strong);
+}
+
+:root[data-style='flat'] .menu-page-dot.is-active,
+:root[data-style='flat'][data-theme='dark'] .menu-page-dot.is-active {
+  background: var(--flat-ink);
+  box-shadow: none;
 }
 
 /* Bottom S-curve footer — delicate 1px hairline S-curve rim */

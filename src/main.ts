@@ -169,7 +169,9 @@ let channelEnterTimer = 0
 let animateChannelEnter = false
 let menuPage = 0
 let menuColsPerPage = 4
+let menuRowsPerPage = 3
 let menuTotalCols = 0
+let menuCurrentX = 0
 let lastClockKey = ''
 
 type ChannelTransitionOrigin = {
@@ -185,14 +187,13 @@ let lastChannelOrigin: ChannelTransitionOrigin | null = null
 const CHANNEL_ENTER_CLEANUP_MS = 820
 const CHANNEL_CLOSE_DURATION_MS = 480
 
-const MENU_ROWS = 3
-
 const menuGridObserver = new ResizeObserver(() => {
   if (view !== 'menu') return
+  const stage = app.querySelector<HTMLElement>('.stage')
   const board = app.querySelector<HTMLElement>('[data-channel-board]')
-  if (!board) return
-  const nextCols = estimateMenuColsPerPage(board.clientWidth)
-  if (nextCols !== menuColsPerPage) {
+  if (!stage || !board) return
+  const nextGrid = estimateMenuGrid(board.clientWidth, stage.clientHeight)
+  if (nextGrid.cols !== menuColsPerPage || nextGrid.rows !== menuRowsPerPage) {
     rebuildMenuRail()
     return
   }
@@ -200,6 +201,7 @@ const menuGridObserver = new ResizeObserver(() => {
 })
 
 type SwipeState = {
+  kind: 'stage' | 'menu'
   pointerId: number
   startX: number
   startY: number
@@ -256,6 +258,10 @@ function renderChannelTile(channel: Channel, index: number, bloomKey: string): s
   }
 
   const webcamSlot = channel.kind === 'camera'
+  const touchLabel =
+    channel.kind !== 'disc'
+      ? `<span class="channel-touch-label" aria-hidden="true">${channel.title}</span>`
+      : ''
 
   return `
     <button
@@ -270,6 +276,7 @@ function renderChannelTile(channel: Channel, index: number, bloomKey: string): s
       <span class="channel-bezel"${bezelClip}>
         <span class="channel-screen">
           ${renderChannelBanner(channel.id)}
+          ${touchLabel}
           <span class="channel-gloss" aria-hidden="true"></span>
         </span>
         ${wiiTileFrameSvg}
@@ -568,11 +575,29 @@ function padChannelsToRectangle(channels: Channel[], cols: number, rows: number,
   return list
 }
 
-function estimateMenuColsPerPage(boardWidth: number): number {
-  if (boardWidth >= 1100) return 5
-  if (boardWidth >= 720) return 4
-  if (boardWidth >= 520) return 3
-  return 2
+function estimateMenuGrid(boardWidth: number, stageHeight: number): { cols: number; rows: number } {
+  if (boardWidth >= 1100) {
+    return { cols: 5, rows: stageHeight > 0 && stageHeight < 440 ? 2 : 3 }
+  }
+  if (boardWidth >= 720) {
+    return { cols: 4, rows: stageHeight > 0 && stageHeight < 420 ? 2 : 3 }
+  }
+  if (boardWidth >= 520) {
+    const rows =
+      stageHeight > 0 && stageHeight < 370
+        ? 2
+        : stageHeight > boardWidth * 1.15
+          ? 4
+          : 3
+    return { cols: 3, rows }
+  }
+  const rows =
+    stageHeight > 0 && stageHeight < 340
+      ? 2
+      : stageHeight >= 460
+        ? 4
+        : 3
+  return { cols: 2, rows }
 }
 
 function getMenuPageCount(): number {
@@ -581,13 +606,32 @@ function getMenuPageCount(): number {
 }
 
 /** Row-major page data → vertical columns for a continuous horizontal rail */
-function buildMenuColumns(colsPerPage: number): Channel[][] {
+function buildMenuColumns(colsPerPage: number, rowsPerPage: number): Channel[][] {
   const columns: Channel[][] = []
-  pages.forEach((page, pageIndex) => {
-    const cells = padChannelsToRectangle(page, colsPerPage, MENU_ROWS, pageIndex)
+  const perPage = colsPerPage * rowsPerPage
+
+  // Preserve original page layout on desktop (>= 12 slots per page),
+  // and reflow all active channels seamlessly on smaller grids so none are dropped.
+  const logicalPages: Channel[][] =
+    perPage >= 12
+      ? pages.map((page, pageIndex) =>
+          padChannelsToRectangle(page, colsPerPage, rowsPerPage, pageIndex),
+        )
+      : (() => {
+          const active = pages.flat().filter((c) => c.kind !== 'empty')
+          const pageCount = Math.max(1, Math.ceil(active.length / perPage))
+          const chunked: Channel[][] = []
+          for (let p = 0; p < pageCount; p++) {
+            const slice = active.slice(p * perPage, (p + 1) * perPage)
+            chunked.push(padChannelsToRectangle(slice, colsPerPage, rowsPerPage, p))
+          }
+          return chunked
+        })()
+
+  logicalPages.forEach((cells) => {
     for (let c = 0; c < colsPerPage; c++) {
       const col: Channel[] = []
-      for (let r = 0; r < MENU_ROWS; r++) {
+      for (let r = 0; r < rowsPerPage; r++) {
         col.push(cells[r * colsPerPage + c]!)
       }
       columns.push(col)
@@ -603,7 +647,7 @@ function renderChannelColumn(col: Channel[], colIndex: number): string {
     <div class="channel-col" data-col-index="${colIndex}">
       ${col
         .map((channel, row) =>
-          renderChannelTile(channel, localCol * MENU_ROWS + row, `${colIndex}-${row}`),
+          renderChannelTile(channel, localCol * menuRowsPerPage + row, `${colIndex}-${row}`),
         )
         .join('')}
     </div>
@@ -613,9 +657,22 @@ function renderChannelColumn(col: Channel[], colIndex: number): string {
 function updateMenuPageArrows() {
   const prev = app.querySelector<HTMLButtonElement>('[data-action="prev-page"]')
   const next = app.querySelector<HTMLButtonElement>('[data-action="next-page"]')
+  const dots = app.querySelector<HTMLElement>('[data-menu-dots]')
   const pageCount = getMenuPageCount()
   if (prev) prev.disabled = menuPage <= 0
   if (next) next.disabled = menuPage >= pageCount - 1
+  if (dots) {
+    if (pageCount <= 1) {
+      dots.hidden = true
+      dots.innerHTML = ''
+    } else {
+      dots.hidden = false
+      dots.innerHTML = Array.from({ length: pageCount }, (_, i) => {
+        const active = i === menuPage
+        return `<button class="menu-page-dot${active ? ' is-active' : ''}" type="button" data-action="goto-page" data-page-index="${i}" aria-label="Page ${i + 1}" aria-current="${active ? 'page' : 'false'}"></button>`
+      }).join('')
+    }
+  }
 }
 
 function getMenuColGap(rail: HTMLElement): number {
@@ -626,22 +683,46 @@ function getMenuColGap(rail: HTMLElement): number {
 
 function syncMenuCarousel(animate: boolean) {
   if (view !== 'menu') return
+  const stage = app.querySelector<HTMLElement>('.stage')
   const board = app.querySelector<HTMLElement>('[data-channel-board]')
   const rail = app.querySelector<HTMLElement>('[data-channel-rail]')
-  if (!board || !rail) return
+  if (!stage || !board || !rail) return
 
   const gap = getMenuColGap(rail)
   const colsPerPage = menuColsPerPage
+  const rowsPerPage = menuRowsPerPage
   const pageCount = getMenuPageCount()
   menuPage = Math.max(0, Math.min(pageCount - 1, menuPage))
 
-  // Symmetric centering: the active page's full columns sit dead-center in the viewport,
-  // with equal left/right side margins so adjacent pages peek symmetrically from both edges.
-  const sideMargin = Math.round(
-    Math.min(116, Math.max(56, board.clientWidth * 0.085)),
-  )
-  const pageWidth = Math.max(0, board.clientWidth - sideMargin * 2)
-  const colWidth = (pageWidth - Math.max(0, colsPerPage - 1) * gap) / colsPerPage
+  // Responsive side margins: generous on desktop for Wii peek, tighter on mobile for larger tiles.
+  const baseSideMargin =
+    board.clientWidth < 520
+      ? Math.round(Math.max(20, board.clientWidth * 0.058))
+      : board.clientWidth < 760
+        ? Math.round(Math.max(36, board.clientWidth * 0.07))
+        : Math.round(Math.min(116, Math.max(56, board.clientWidth * 0.085)))
+
+  const maxPageWidth = Math.max(0, board.clientWidth - baseSideMargin * 2)
+  const colWidthByWidth = (maxPageWidth - Math.max(0, colsPerPage - 1) * gap) / colsPerPage
+
+  // Also constrain by available stage height so tiles fit cleanly without vertical clipping.
+  const stageStyle = getComputedStyle(stage)
+  const boardStyle = getComputedStyle(board)
+  const stagePadV =
+    (Number.parseFloat(stageStyle.paddingTop) || 0) +
+    (Number.parseFloat(stageStyle.paddingBottom) || 0)
+  const boardPadV =
+    (Number.parseFloat(boardStyle.paddingTop) || 0) +
+    (Number.parseFloat(boardStyle.paddingBottom) || 0)
+  const availHeight = Math.max(0, stage.clientHeight - stagePadV - boardPadV)
+  const tileAspect = 16 / 10.8
+  const maxTileHeight =
+    availHeight > 0 ? (availHeight - Math.max(0, rowsPerPage - 1) * gap) / rowsPerPage : 0
+  const colWidthByHeight = maxTileHeight > 0 ? maxTileHeight * tileAspect : colWidthByWidth
+
+  const colWidth = Math.max(76, Math.min(colWidthByWidth, colWidthByHeight))
+  const actualPageWidth = colsPerPage * colWidth + Math.max(0, colsPerPage - 1) * gap
+  const sideMargin = Math.max(baseSideMargin, (board.clientWidth - actualPageWidth) / 2)
 
   rail.style.transition = animate ? '' : 'none'
   const firstVisible = menuPage * colsPerPage
@@ -664,6 +745,7 @@ function syncMenuCarousel(animate: boolean) {
   const maxX = sideMargin
   const minX = Math.min(maxX, board.clientWidth - sideMargin - railWidth)
   const x = Math.max(minX, Math.min(maxX, pageX))
+  menuCurrentX = x
   rail.style.transform = `translate3d(${x}px, 0, 0)`
   if (!animate) {
     void rail.offsetWidth
@@ -674,13 +756,16 @@ function syncMenuCarousel(animate: boolean) {
 
 function rebuildMenuRail() {
   if (view !== 'menu') return
+  const stage = app.querySelector<HTMLElement>('.stage')
   const board = app.querySelector<HTMLElement>('[data-channel-board]')
   const rail = app.querySelector('[data-channel-rail]')
-  if (!board || !rail) return
+  if (!stage || !board || !rail) return
 
   if (styleMode === 'flat') ensureFlatBloomKeyframes()
-  menuColsPerPage = estimateMenuColsPerPage(board.clientWidth)
-  const columns = buildMenuColumns(menuColsPerPage)
+  const nextGrid = estimateMenuGrid(board.clientWidth, stage.clientHeight)
+  menuColsPerPage = nextGrid.cols
+  menuRowsPerPage = nextGrid.rows
+  const columns = buildMenuColumns(menuColsPerPage, menuRowsPerPage)
   menuTotalCols = columns.length
   const pageCount = getMenuPageCount()
   menuPage = Math.max(0, Math.min(pageCount - 1, menuPage))
@@ -691,9 +776,10 @@ function rebuildMenuRail() {
 
 function bindMenuGrid() {
   menuGridObserver.disconnect()
+  const stage = app.querySelector<HTMLElement>('.stage')
   const board = app.querySelector('[data-channel-board]')
-  if (!board) return
-  menuGridObserver.observe(board)
+  if (!stage || !board) return
+  menuGridObserver.observe(stage)
   rebuildMenuRail()
 }
 
@@ -720,7 +806,7 @@ function replayFlatChannelBloom(direction: 'next' | 'prev' = 'next') {
     const localCol = index - first
     const staggerCol = direction === 'prev' ? maxLocalCol - localCol : localCol
     col.querySelectorAll<HTMLElement>('.channel').forEach((channel, row) => {
-      channel.style.setProperty('--i', String(staggerCol * MENU_ROWS + row))
+      channel.style.setProperty('--i', String(staggerCol * menuRowsPerPage + row))
       const path = channel.querySelector<SVGPathElement>('.flat-bloom-path')
       if (path) paths.push(path)
     })
@@ -772,6 +858,7 @@ function renderMenu(): string {
           <div class="channel-board" data-channel-board>
             <div class="channel-rail" data-channel-rail></div>
           </div>
+          <nav class="menu-page-dots" data-menu-dots aria-label="Menu Pages" hidden></nav>
           <button
             class="page-arrow is-next"
             type="button"
@@ -1056,7 +1143,7 @@ function applyChannelChrome(channel: Channel) {
 function endSwipe(event: PointerEvent) {
   if (!swipe || swipe.pointerId !== event.pointerId) return
 
-  const { dx, dragging: wasDragging, pointerId, captureEl } = swipe
+  const { kind, dx, dragging: wasDragging, pointerId, captureEl } = swipe
   swipe = null
   captureEl.classList.remove('is-swiping')
   document.documentElement.classList.remove('is-grabbing')
@@ -1067,6 +1154,24 @@ function endSwipe(event: PointerEvent) {
     } catch {
       /* already released */
     }
+  }
+
+  if (kind === 'menu') {
+    if (!wasDragging) return
+    const committed = Math.abs(dx) >= SWIPE_THRESHOLD
+    if (committed || Math.abs(dx) >= SWIPE_CLICK_CANCEL) {
+      suppressNextClick = true
+    }
+    const pageCount = getMenuPageCount()
+    if (committed) {
+      const targetPage = dx < 0 ? menuPage + 1 : menuPage - 1
+      if (targetPage >= 0 && targetPage < pageCount) {
+        setMenuPage(targetPage)
+        return
+      }
+    }
+    syncMenuCarousel(true)
+    return
   }
 
   if (!wasDragging) {
@@ -1354,6 +1459,11 @@ app.addEventListener('click', (event) => {
     setMenuPage(menuPage + 1)
     return
   }
+  if (action === 'goto-page') {
+    const idx = Number.parseInt(target.dataset.pageIndex ?? '', 10)
+    if (Number.isFinite(idx)) setMenuPage(idx)
+    return
+  }
 
   const channelId = target.dataset.channelId
   if (channelId) {
@@ -1389,16 +1499,38 @@ app.addEventListener('pointerdown', (event) => {
     else playSelect()
   }
 
-  if (view !== 'menu' || openDialog || !activeChannel) return
-  if (channelStarted || channelSwitching) return
+  if (view !== 'menu' || openDialog) return
 
   const target = event.target as HTMLElement
+
+  if (!activeChannel) {
+    if (getMenuPageCount() <= 1) return
+    const board = target.closest<HTMLElement>('[data-channel-board]')
+    if (!board) return
+    if (target.closest('.page-arrow, .menu-page-dots')) return
+    swipe = {
+      kind: 'menu',
+      pointerId: event.pointerId,
+      startX: event.clientX,
+      startY: event.clientY,
+      dx: 0,
+      dy: 0,
+      tracking: true,
+      dragging: false,
+      captureEl: board,
+    }
+    return
+  }
+
+  if (channelStarted || channelSwitching) return
+
   const stage = target.closest<HTMLElement>('[data-channel-stage]')
   if (!stage) return
   if (target.closest('.stage-arrow, .channel-dock, .wii-pill-btn, a')) return
 
   // Don't capture yet — wait until a real horizontal drag starts
   swipe = {
+    kind: 'stage',
     pointerId: event.pointerId,
     startX: event.clientX,
     startY: event.clientY,
@@ -1420,7 +1552,7 @@ app.addEventListener('pointermove', (event) => {
     if (Math.abs(swipe.dx) < SWIPE_AXIS_LOCK && Math.abs(swipe.dy) < SWIPE_AXIS_LOCK) return
     if (Math.abs(swipe.dy) > Math.abs(swipe.dx)) {
       swipe.tracking = false
-      clearStagePanelInlineStyles()
+      if (swipe.kind === 'stage') clearStagePanelInlineStyles()
       return
     }
     swipe.dragging = true
@@ -1431,6 +1563,19 @@ app.addEventListener('pointermove', (event) => {
     } catch {
       /* ignore */
     }
+  }
+
+  if (swipe.kind === 'menu') {
+    const rail = app.querySelector<HTMLElement>('[data-channel-rail]')
+    if (!rail) return
+    const pageCount = getMenuPageCount()
+    const atEdge =
+      (menuPage <= 0 && swipe.dx > 0) ||
+      (menuPage >= pageCount - 1 && swipe.dx < 0)
+    const offset = atEdge ? swipe.dx * 0.28 : swipe.dx
+    rail.style.transition = 'none'
+    rail.style.transform = `translate3d(${menuCurrentX + offset}px, 0, 0)`
+    return
   }
 
   const panel = app.querySelector<HTMLElement>('[data-stage-panel]')
