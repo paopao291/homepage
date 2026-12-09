@@ -20,6 +20,7 @@
 
 * {
   box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
 }
 
 html,
@@ -32,6 +33,8 @@ body {
   color: var(--wii-ink);
   background: #000;
   user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
   /* Default / clickable: pointing finger */
   cursor: url('/cursors/pointer.png') 24 6, auto;
 }
@@ -3758,4 +3761,43 @@ html.has-custom-mouse-cursor.is-grabbing * {
 :root[data-style='flat'][data-theme='dark'] .credit a {
   color: var(--flat-ink);
   text-decoration: underline;
+}
+
+/* ==========================================================================
+   Touch Devices: remove blue tap-highlight, focus rings & sticky hover glow
+   ========================================================================== */
+@media (hover: none) {
+  button:focus,
+  button:focus-visible,
+  a:focus,
+  a:focus-visible,
+  [role='button']:focus,
+  [role='button']:focus-visible,
+  .channel-dock .wii-pill-btn:focus-visible,
+  :root[data-theme='dark'] .channel-dock .wii-pill-btn:focus-visible {
+    outline: none !important;
+  }
+
+  .channel:focus-visible,
+  .channel:hover {
+    transform: none;
+  }
+
+  .channel:focus-visible .channel-bezel,
+  .channel:hover .channel-bezel {
+    filter: drop-shadow(0 2px 3px rgba(55, 68, 78, 0.12));
+  }
+
+  :root[data-theme='dark'] .channel:focus-visible .channel-bezel,
+  :root[data-theme='dark'] .channel:hover .channel-bezel,
+  :root[data-style='flat'] .channel:focus-visible .channel-bezel,
+  :root[data-style='flat'] .channel:hover .channel-bezel,
+  :root[data-style='flat'][data-theme='dark'] .channel:focus-visible .channel-bezel,
+  :root[data-style='flat'][data-theme='dark'] .channel:hover .channel-bezel {
+    filter: none;
+  }
+
+  .channel:focus-visible .channel-tooltip {
+    opacity: 0;
+  }
 }
