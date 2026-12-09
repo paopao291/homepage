@@ -149,6 +149,143 @@ function buildNormalizedPath(
 const TILE_CLIP_D = buildNormalizedPath(0.008, TILE_CURVE_SEGMENTS, 1, 1)
 const CHANNEL_CLIP_D = buildNormalizedPath(0.006, CHANNEL_CURVE_SEGMENTS, 1, 1)
 
+/** Channel tile aspect — used so OBB circles read round on screen. */
+const TILE_ASPECT = 16 / 10.8
+
+function screenAngle(x: number, y: number): number {
+  return Math.atan2(y - 0.5, (x - 0.5) * TILE_ASPECT)
+}
+
+function visualCirclePoint(angle: number, radiusY: number): [number, number] {
+  return [
+    0.5 + (radiusY * Math.cos(angle)) / TILE_ASPECT,
+    0.5 + radiusY * Math.sin(angle),
+  ]
+}
+
+type CubicSeg = [number, number, number, number, number, number]
+
+interface NormalizedPathData {
+  startX: number
+  startY: number
+  segments: CubicSeg[]
+}
+
+function formatNormalizedPath(data: NormalizedPathData): string {
+  const fmt = (n: number) => Number(n.toFixed(4))
+  const start = `M ${fmt(data.startX)},${fmt(data.startY)}`
+  const curves = data.segments
+    .map(
+      ([x1, y1, x2, y2, x, y]) =>
+        `C ${fmt(x1)},${fmt(y1)} ${fmt(x2)},${fmt(y2)} ${fmt(x)},${fmt(y)}`,
+    )
+    .join(' ')
+  return `${start} ${curves} Z`
+}
+
+/**
+ * True screen-space circle using the pillow's endpoint angles (radial correspondence)
+ * and proper cubic arc handles — avoids the faceted look of projecting CPs.
+ */
+function buildTopologyMatchedCircleData(radiusY: number): NormalizedPathData {
+  const endAngles = [
+    screenAngle(0.5, 0.008),
+    ...TILE_CURVE_SEGMENTS.map(([, , , , x, y]) => screenAngle(x, y)),
+  ]
+  // Keep angles strictly increasing around the loop (atan2 wrap).
+  for (let i = 1; i < endAngles.length; i++) {
+    while (endAngles[i]! < endAngles[i - 1]!) endAngles[i]! += Math.PI * 2
+  }
+
+  const [sx, sy] = visualCirclePoint(endAngles[0]!, radiusY)
+  const segments: CubicSeg[] = []
+  for (let i = 0; i < TILE_CURVE_SEGMENTS.length; i++) {
+    const a0 = endAngles[i]!
+    const a1 = endAngles[i + 1]!
+    const step = a1 - a0
+    const handle = (4 / 3) * Math.tan(step / 4)
+    const cp1 = visualCirclePoint(a0, radiusY)
+    // Tangent handle in screen space → convert back to OBB deltas
+    const t1x = (-radiusY * Math.sin(a0) * handle) / TILE_ASPECT
+    const t1y = radiusY * Math.cos(a0) * handle
+    const t2x = (radiusY * Math.sin(a1) * handle) / TILE_ASPECT
+    const t2y = -radiusY * Math.cos(a1) * handle
+    const [ex, ey] = visualCirclePoint(a1, radiusY)
+    segments.push([cp1[0] + t1x, cp1[1] + t1y, ex + t2x, ey + t2y, ex, ey])
+  }
+  return { startX: sx, startY: sy, segments }
+}
+
+/**
+ * Inscribed circle matching the pillow's vertical bounds (0.5 ± 0.492).
+ * Staying strictly inside [0, 1] × [0, 1] ensures the morph never clips flat
+ * against the tile box edges or snaps inward from an oversized circumcircle.
+ */
+const INSCRIBED_CIRCLE_DATA = buildTopologyMatchedCircleData(0.492)
+const PILLOW_PATH_DATA: NormalizedPathData = {
+  startX: 0.5,
+  startY: 0.008,
+  segments: TILE_CURVE_SEGMENTS,
+}
+
+function buildBloomMorphPath(scale: number, morph: number): string {
+  const lerp = (a: number, b: number, t: number) => a + (b - a) * t
+  const pt = (cx: number, cy: number, px: number, py: number): [number, number] => [
+    0.5 + scale * (lerp(cx, px, morph) - 0.5),
+    0.5 + scale * (lerp(cy, py, morph) - 0.5),
+  ]
+
+  const [startX, startY] = pt(
+    INSCRIBED_CIRCLE_DATA.startX,
+    INSCRIBED_CIRCLE_DATA.startY,
+    PILLOW_PATH_DATA.startX,
+    PILLOW_PATH_DATA.startY,
+  )
+  const segments: CubicSeg[] = INSCRIBED_CIRCLE_DATA.segments.map((cSeg, i) => {
+    const pSeg = PILLOW_PATH_DATA.segments[i]!
+    const [x1, y1] = pt(cSeg[0], cSeg[1], pSeg[0], pSeg[1])
+    const [x2, y2] = pt(cSeg[2], cSeg[3], pSeg[2], pSeg[3])
+    const [x, y] = pt(cSeg[4], cSeg[5], pSeg[4], pSeg[5])
+    return [x1, y1, x2, y2, x, y]
+  })
+  return formatNormalizedPath({ startX, startY, segments })
+}
+
+/**
+ * Sampled single-curve keyframes (used with `linear` timing) so the tile blooms
+ * continuously from a tiny center circle into the CRT pillow without mid-keyframe
+ * stalls, overshoot clipping, or inward contraction.
+ */
+const BLOOM_KEYFRAME_PERCENTS = [0, 5, 10, 16, 22, 28, 35, 42, 50, 60, 72, 85, 100] as const
+
+export const FLAT_BLOOM_KEYFRAMES: ReadonlyArray<{ pct: number; d: string }> =
+  BLOOM_KEYFRAME_PERCENTS.map((pct) => {
+    const t = pct / 100
+    const eased = 1 - Math.pow(1 - t, 3.4)
+    const scale = 0.002 + 0.998 * eased
+    const u = Math.max(0, Math.min(1, (eased - 0.45) / 0.55))
+    const morph = u * u * (3 - 2 * u)
+    return {
+      pct,
+      d: pct === 100 ? TILE_CLIP_D : buildBloomMorphPath(scale, morph),
+    }
+  })
+
+export const TILE_BLOOM_CLIP_D = TILE_CLIP_D
+
+/** Per-tile objectBoundingBox clipPath for Flat bloom morph. */
+export function renderFlatBloomClip(id: string): string {
+  return `
+    <svg class="flat-bloom-svg" width="0" height="0" aria-hidden="true">
+      <defs>
+        <clipPath id="${id}" clipPathUnits="objectBoundingBox">
+          <path class="flat-bloom-path" d="${TILE_BLOOM_CLIP_D}" />
+        </clipPath>
+      </defs>
+    </svg>
+  `
+}
+
 /** Global hidden SVG defs providing the Wii tile & channel CRT pillow clipPaths */
 export const wiiTileDefsSvg = `
   <svg class="svg-defs" width="0" height="0" aria-hidden="true">

@@ -1,12 +1,15 @@
 import './style.css'
 import { pages, type Channel } from './data'
 import {
+  FLAT_BLOOM_KEYFRAMES,
   mailOrbSvg,
   renderChannelBanner,
   renderChannelHeroVisual,
+  renderFlatBloomClip,
   renderSevenSegClock,
   renderWiiArrow,
   sdCardSvg,
+  TILE_BLOOM_CLIP_D,
   wiiTileDefsSvg,
   wiiTileFrameSvg,
 } from './banners'
@@ -96,6 +99,31 @@ function setThemeMode(next: ThemeMode) {
   }
 }
 
+function ensureFlatBloomKeyframes() {
+  const id = 'flat-bloom-keyframes'
+  let style = document.getElementById(id) as HTMLStyleElement | null
+  if (!style) {
+    style = document.createElement('style')
+    style.id = id
+    document.head.appendChild(style)
+  }
+  // Continuous single-curve bloom: tiny circle → smooth monotonic morph into the CRT pillow.
+  const stops = FLAT_BLOOM_KEYFRAMES.map(
+    ({ pct, d }) => `  ${pct}% { d: path("${d}"); }`,
+  ).join('\n')
+  style.textContent = `
+@keyframes flatBloomMorph {
+${stops}
+}
+@media (prefers-reduced-motion: reduce) {
+  :root[data-style='flat'] .flat-bloom-path {
+    animation: none !important;
+    d: path("${TILE_BLOOM_CLIP_D}");
+  }
+}
+`
+}
+
 function setStyleMode(next: StyleMode) {
   styleMode = next
   syncStyle()
@@ -105,6 +133,9 @@ function setStyleMode(next: StyleMode) {
   } catch {
     /* ignore storage errors */
   }
+  if (next === 'flat') ensureFlatBloomKeyframes()
+  if (view === 'menu') rebuildMenuRail()
+  if (openDialog === 'options') renderOverlays()
 }
 
 function getThemeLabel(mode: ThemeMode): string {
@@ -202,11 +233,19 @@ function getClockParts(date: Date) {
   }
 }
 
-function renderChannelTile(channel: Channel, index: number): string {
+function renderChannelTile(channel: Channel, index: number, bloomKey: string): string {
+  const bloomId = `flat-bloom-${bloomKey}`
+  const flatBloom = styleMode === 'flat' ? renderFlatBloomClip(bloomId) : ''
+  const bezelClip =
+    styleMode === 'flat'
+      ? ` style="clip-path:url(#${bloomId});-webkit-clip-path:url(#${bloomId})"`
+      : ''
+
   if (channel.kind === 'empty') {
     return `
       <div class="channel is-empty" aria-hidden="true" style="--i:${index}">
-        <div class="channel-bezel">
+        ${flatBloom}
+        <div class="channel-bezel"${bezelClip}>
           <div class="channel-screen">
             <span class="empty-watermark">Wii</span>
           </div>
@@ -227,7 +266,8 @@ function renderChannelTile(channel: Channel, index: number): string {
       style="--accent:${channel.accent}; --i:${index}"
       ${webcamSlot ? 'data-webcam-slot' : ''}
     >
-      <span class="channel-bezel">
+      ${flatBloom}
+      <span class="channel-bezel"${bezelClip}>
         <span class="channel-screen">
           ${renderChannelBanner(channel.id)}
           <span class="channel-gloss" aria-hidden="true"></span>
@@ -557,9 +597,15 @@ function buildMenuColumns(colsPerPage: number): Channel[][] {
 }
 
 function renderChannelColumn(col: Channel[], colIndex: number): string {
+  // Page-local stagger index so page-2+ tiles don't wait on a huge --i delay.
+  const localCol = colIndex % Math.max(1, menuColsPerPage)
   return `
     <div class="channel-col" data-col-index="${colIndex}">
-      ${col.map((channel, row) => renderChannelTile(channel, colIndex * MENU_ROWS + row)).join('')}
+      ${col
+        .map((channel, row) =>
+          renderChannelTile(channel, localCol * MENU_ROWS + row, `${colIndex}-${row}`),
+        )
+        .join('')}
     </div>
   `
 }
@@ -632,6 +678,7 @@ function rebuildMenuRail() {
   const rail = app.querySelector('[data-channel-rail]')
   if (!board || !rail) return
 
+  if (styleMode === 'flat') ensureFlatBloomKeyframes()
   menuColsPerPage = estimateMenuColsPerPage(board.clientWidth)
   const columns = buildMenuColumns(menuColsPerPage)
   menuTotalCols = columns.length
@@ -650,13 +697,55 @@ function bindMenuGrid() {
   rebuildMenuRail()
 }
 
+/**
+ * Flat-only: replay circle→pillow bloom on the active page's tiles.
+ * `next` staggers left → right; `prev` (left arrow) staggers right → left.
+ */
+function replayFlatChannelBloom(direction: 'next' | 'prev' = 'next') {
+  if (styleMode !== 'flat' || view !== 'menu') return
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+
+  ensureFlatBloomKeyframes()
+  const rail = app.querySelector<HTMLElement>('[data-channel-rail]')
+  if (!rail) return
+
+  const colsPerPage = Math.max(1, menuColsPerPage)
+  const first = menuPage * colsPerPage
+  const last = first + colsPerPage - 1
+  const maxLocalCol = colsPerPage - 1
+  const paths: SVGPathElement[] = []
+
+  rail.querySelectorAll<HTMLElement>('.channel-col').forEach((col, index) => {
+    if (index < first || index > last) return
+    const localCol = index - first
+    const staggerCol = direction === 'prev' ? maxLocalCol - localCol : localCol
+    col.querySelectorAll<HTMLElement>('.channel').forEach((channel, row) => {
+      channel.style.setProperty('--i', String(staggerCol * MENU_ROWS + row))
+      const path = channel.querySelector<SVGPathElement>('.flat-bloom-path')
+      if (path) paths.push(path)
+    })
+  })
+
+  if (!paths.length) return
+
+  paths.forEach((el) => {
+    el.style.animation = 'none'
+  })
+  void rail.offsetWidth
+  paths.forEach((el) => {
+    el.style.removeProperty('animation')
+  })
+}
+
 function setMenuPage(next: number) {
   const pageCount = getMenuPageCount()
   const clamped = Math.max(0, Math.min(pageCount - 1, next))
   if (clamped === menuPage) return
+  const direction = clamped > menuPage ? 'next' : 'prev'
   menuPage = clamped
   playSwipe()
   syncMenuCarousel(true)
+  replayFlatChannelBloom(direction)
 }
 
 function renderMenu(): string {
