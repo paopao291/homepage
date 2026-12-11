@@ -223,6 +223,24 @@ const allActiveChannels: Channel[] = pages
   .flat()
   .filter((c) => c.kind !== 'empty')
 
+/*
+ * Flat mode swaps the per-channel neon accents for one fixed 6-color cycle:
+ * a mix of pastel and primary tones at similar weight reads calmer than full-
+ * saturation neon. Assigned by order so neighbours never repeat. Disc is skipped.
+ */
+const FLAT_SWATCHES = ['#A785FE', '#EAA9CB', '#D5EF72', '#00B65C', '#F8311C', '#537CDE'] as const
+const flatSwatchIds = allActiveChannels.filter((c) => c.kind !== 'disc').map((c) => c.id)
+
+function flatSwatch(channel: Channel): string | null {
+  const i = flatSwatchIds.indexOf(channel.id)
+  return i < 0 ? null : FLAT_SWATCHES[i % FLAT_SWATCHES.length]!
+}
+
+function flatSwatchVars(channel: Channel): string {
+  const sw = flatSwatch(channel)
+  return sw ? `--flat-main:${sw};` : ''
+}
+
 function pad(n: number) {
   return n.toString().padStart(2, '0')
 }
@@ -269,7 +287,7 @@ function renderChannelTile(channel: Channel, index: number, bloomKey: string): s
       type="button"
       data-channel-id="${channel.id}"
       aria-label="${channel.title}"
-      style="--accent:${channel.accent}; --i:${index}"
+      style="--accent:${channel.accent}; ${flatSwatchVars(channel)} --i:${index}"
       ${webcamSlot ? 'data-webcam-slot' : ''}
     >
       ${flatBloom}
@@ -306,7 +324,7 @@ function renderStagePanel(channel: Channel): string {
     return `
       <div class="channel-app-sheet">
         <div class="channel-app-header">
-          <span class="channel-app-dot" style="background:${channel.accent}"></span>
+          <span class="channel-app-dot" style="--dot:${channel.accent}"></span>
           <h3>${channel.title}</h3>
           ${channel.subtitle ? `<span class="mock-badge">${channel.subtitle}</span>` : ''}
         </div>
@@ -371,7 +389,7 @@ function renderChannelPreview(channel: Channel): string {
 
   return `
     <div class="channel-view is-open" data-channel-view>
-      <div class="channel-crt-frame ${isDisc ? 'is-disc-view' : 'is-game-view'}${isCamera ? ' is-camera-view' : ''}${webcamCarry ? ' is-webcam-carry' : ''}${enterClass}" role="dialog" aria-modal="true" aria-label="${channel.title}" style="--accent:${channel.accent};${zoomVars}">
+      <div class="channel-crt-frame ${isDisc ? 'is-disc-view' : 'is-game-view'}${isCamera ? ' is-camera-view' : ''}${webcamCarry ? ' is-webcam-carry' : ''}${enterClass}" role="dialog" aria-modal="true" aria-label="${channel.title}" style="--accent:${channel.accent};${flatSwatchVars(channel)}${zoomVars}">
         <header
           class="channel-top-ribbon${isDisc ? '' : ' is-spacer'}"
           data-channel-ribbon
@@ -1090,6 +1108,9 @@ function applyChannelChrome(channel: Channel) {
 
   if (frame) {
     frame.style.setProperty('--accent', channel.accent)
+    const sw = flatSwatch(channel)
+    if (sw) frame.style.setProperty('--flat-main', sw)
+    else frame.style.removeProperty('--flat-main')
     frame.setAttribute('aria-label', channel.title)
     frame.classList.toggle('is-disc-view', isDisc)
     frame.classList.toggle('is-game-view', !isDisc)

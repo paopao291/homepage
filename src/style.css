@@ -1668,6 +1668,7 @@ html.has-custom-mouse-cursor.is-grabbing * {
   width: 0.85rem;
   height: 0.85rem;
   border-radius: 50%;
+  background: var(--dot);
   box-shadow: 0 0 8px currentColor;
 }
 
@@ -3306,6 +3307,15 @@ html.has-custom-mouse-cursor.is-grabbing * {
   background: var(--flat-card);
 }
 
+/* Dark mode sinks the swatches toward the canvas so they don't vibrate on near-black. */
+:root[data-style='flat'] .banner-solid {
+  background: var(--flat-main, var(--accent));
+}
+
+:root[data-style='flat'][data-theme='dark'] .banner-solid {
+  background: color-mix(in oklab, var(--flat-main, var(--accent)) 78%, #0e0e10);
+}
+
 /* Tooltip pill — crisp 1px hairline outline, no shadow */
 :root[data-style='flat'] .channel-tooltip,
 :root[data-style='flat'][data-theme='dark'] .channel-tooltip {
@@ -3589,6 +3599,7 @@ html.has-custom-mouse-cursor.is-grabbing * {
 }
 
 :root[data-style='flat'] .channel-app-dot {
+  background: var(--flat-main, var(--dot));
   box-shadow: none;
 }
 
