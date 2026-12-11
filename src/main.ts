@@ -213,10 +213,28 @@ type SwipeState = {
 }
 
 let swipe: SwipeState | null = null
+/** Blocks the synthetic click that can follow a drag. Must not stick when no click arrives. */
 let suppressNextClick = false
+let suppressClickTimer = 0
 const SWIPE_THRESHOLD = 56
 const SWIPE_AXIS_LOCK = 18
 const SWIPE_CLICK_CANCEL = 36
+/** Cover delayed compatibility clicks; cleared earlier on the next pointerdown. */
+const SWIPE_CLICK_SUPPRESS_MS = 450
+
+function armSwipeClickSuppress() {
+  suppressNextClick = true
+  window.clearTimeout(suppressClickTimer)
+  suppressClickTimer = window.setTimeout(() => {
+    suppressNextClick = false
+  }, SWIPE_CLICK_SUPPRESS_MS)
+}
+
+function clearSwipeClickSuppress() {
+  suppressNextClick = false
+  window.clearTimeout(suppressClickTimer)
+  suppressClickTimer = 0
+}
 
 const weekdays = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'] as const
 const allActiveChannels: Channel[] = pages
@@ -841,14 +859,14 @@ function replayFlatChannelBloom(direction: 'next' | 'prev' = 'next') {
   })
 }
 
-function setMenuPage(next: number) {
+function setMenuPage(next: number, animate = true) {
   const pageCount = getMenuPageCount()
   const clamped = Math.max(0, Math.min(pageCount - 1, next))
   if (clamped === menuPage) return
   const direction = clamped > menuPage ? 'next' : 'prev'
   menuPage = clamped
   playSwipe()
-  syncMenuCarousel(true)
+  syncMenuCarousel(animate)
   replayFlatChannelBloom(direction)
 }
 
@@ -1177,21 +1195,24 @@ function endSwipe(event: PointerEvent) {
     }
   }
 
+  if (event.type === 'pointerup' && wasDragging && Math.abs(dx) >= SWIPE_CLICK_CANCEL) {
+    armSwipeClickSuppress()
+  }
+
   if (kind === 'menu') {
     if (!wasDragging) return
+    // Settle touch swipes immediately so the next tap hits a stationary tile.
+    const animate = event.pointerType !== 'touch'
     const committed = Math.abs(dx) >= SWIPE_THRESHOLD
-    if (committed || Math.abs(dx) >= SWIPE_CLICK_CANCEL) {
-      suppressNextClick = true
-    }
     const pageCount = getMenuPageCount()
     if (committed) {
       const targetPage = dx < 0 ? menuPage + 1 : menuPage - 1
       if (targetPage >= 0 && targetPage < pageCount) {
-        setMenuPage(targetPage)
+        setMenuPage(targetPage, animate)
         return
       }
     }
-    syncMenuCarousel(true)
+    syncMenuCarousel(animate)
     return
   }
 
@@ -1201,10 +1222,6 @@ function endSwipe(event: PointerEvent) {
   }
 
   const committed = Math.abs(dx) >= SWIPE_THRESHOLD
-  // Only block the following click when this was a real drag, not a tiny slip
-  if (committed || Math.abs(dx) >= SWIPE_CLICK_CANCEL) {
-    suppressNextClick = true
-  }
 
   if (committed && activeChannel && !channelStarted) {
     clearStagePanelInlineStyles()
@@ -1360,11 +1377,21 @@ function tickClock() {
   dateEl.textContent = clock.dateStr
 }
 
+window.addEventListener(
+  'pointerdown',
+  () => {
+    // Swipe often yields no click once the rail moves. A fresh press is a new gesture —
+    // clear so the following click is not eaten (common mobile "tap twice" bug).
+    clearSwipeClickSuppress()
+  },
+  { capture: true },
+)
+
 app.addEventListener('click', (event) => {
-  if (suppressNextClick) {
+  if (suppressNextClick && event.detail > 0) {
     event.preventDefault()
     event.stopPropagation()
-    suppressNextClick = false
+    clearSwipeClickSuppress()
     return
   }
 
