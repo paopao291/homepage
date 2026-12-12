@@ -330,21 +330,19 @@ html.has-custom-mouse-cursor.is-grabbing * {
 
 .channel-board {
   /*
-    Continuous column rail (Wii-style): next columns continue seamlessly,
-    with a natural slice visible at the true screen edge.
+    Embla viewport: continuous Wii peek with page snaps.
+    Drag/tap conflict is handled by Embla; we only size pages.
   */
   width: 100%;
   height: auto;
   margin-block: auto;
   position: relative;
-  overflow-x: clip;
+  overflow: hidden;
   padding: var(--glow-gutter) 0;
-  touch-action: pan-y;
 }
 
-.channel-board.is-swiping {
-  user-select: none;
-  touch-action: none;
+.menu-scene.is-channel-open .channel-board {
+  pointer-events: none;
 }
 
 .menu-page-dots {
@@ -396,10 +394,29 @@ html.has-custom-mouse-cursor.is-grabbing * {
 .channel-rail {
   display: flex;
   align-items: stretch;
+  /* No container gap: spacers must sit flush so Embla align math stays exact. */
+  gap: 0;
+  touch-action: pan-y pinch-zoom;
+}
+
+.channel-peek-spacer {
+  flex: 0 0 auto;
+  pointer-events: none;
+}
+
+.channel-page {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: stretch;
   gap: var(--channel-gap);
-  width: max-content;
-  will-change: transform;
-  transition: transform 0.52s cubic-bezier(0.2, 0.78, 0.18, 1);
+  min-width: 0;
+  box-sizing: content-box;
+  /* Padding (not margin) so Embla includes page-to-page spacing in slide size */
+  padding-right: var(--channel-gap);
+}
+
+.channel-page:last-of-type {
+  padding-right: 0;
 }
 
 .channel-col {
