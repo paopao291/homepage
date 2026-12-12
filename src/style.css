@@ -330,31 +330,20 @@ html.has-custom-mouse-cursor.is-grabbing * {
 
 .channel-board {
   /*
-    Native horizontal pager (Wii-style): browser owns swipe/momentum/tap
-    conflict; snap keeps each page parked with side peek.
+    Continuous column rail (Wii-style): next columns continue seamlessly,
+    with a natural slice visible at the true screen edge.
   */
   width: 100%;
   height: auto;
   margin-block: auto;
   position: relative;
-  overflow-x: auto;
-  overflow-y: hidden;
+  overflow-x: clip;
   padding: var(--glow-gutter) 0;
-  overscroll-behavior-x: contain;
-  scroll-snap-type: x mandatory;
-  scrollbar-width: none;
-  touch-action: pan-x;
-  -webkit-overflow-scrolling: touch;
+  touch-action: pan-y;
 }
 
-.channel-board::-webkit-scrollbar {
-  width: 0;
-  height: 0;
-  display: none;
-}
-
-.menu-scene.is-channel-open .channel-board {
-  overflow-x: hidden;
+.channel-board.is-swiping {
+  user-select: none;
   touch-action: none;
 }
 
@@ -409,8 +398,8 @@ html.has-custom-mouse-cursor.is-grabbing * {
   align-items: stretch;
   gap: var(--channel-gap);
   width: max-content;
-  box-sizing: content-box;
-  /* Inline padding from JS = side peek margins while snapped */
+  will-change: transform;
+  transition: transform 0.52s cubic-bezier(0.2, 0.78, 0.18, 1);
 }
 
 .channel-col {
@@ -419,12 +408,6 @@ html.has-custom-mouse-cursor.is-grabbing * {
   flex-direction: column;
   gap: var(--channel-gap);
   min-width: 0;
-  scroll-snap-align: none;
-}
-
-.channel-col.is-snap {
-  scroll-snap-align: start;
-  scroll-snap-stop: always;
 }
 
 /* Fully off-page columns (beyond peek) — freeze infinite banner/static loops. */

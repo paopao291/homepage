@@ -171,11 +171,7 @@ let menuPage = 0
 let menuColsPerPage = 4
 let menuRowsPerPage = 3
 let menuTotalCols = 0
-/** Horizontal distance between page snap points (colsPerPage * (colWidth + gap)). */
-let menuPageStride = 0
-/** Ignore scroll-driven page updates while we programmatically scroll. */
-let menuScrollProgrammatic = false
-let menuScrollBound = false
+let menuCurrentX = 0
 let lastClockKey = ''
 
 type ChannelTransitionOrigin = {
@@ -204,8 +200,8 @@ const menuGridObserver = new ResizeObserver(() => {
   syncMenuCarousel(false)
 })
 
-/** Channel-detail stage swipe only — menu paging uses native scroll-snap. */
 type SwipeState = {
+  kind: 'stage' | 'menu'
   pointerId: number
   pointerType: string
   gestureId: number
@@ -713,28 +709,6 @@ function getMenuColGap(rail: HTMLElement): number {
   return Number.isFinite(value) ? value : 12
 }
 
-function menuScrollLeftForPage(page: number): number {
-  return Math.max(0, page) * menuPageStride
-}
-
-function measureMenuPageFromScroll(board: HTMLElement): number {
-  const pageCount = getMenuPageCount()
-  if (pageCount <= 1 || menuPageStride <= 0) return 0
-  const page = Math.round(board.scrollLeft / menuPageStride)
-  return Math.max(0, Math.min(pageCount - 1, page))
-}
-
-function updateMenuOffpageClasses(rail: HTMLElement) {
-  const colsPerPage = Math.max(1, menuColsPerPage)
-  const firstVisible = menuPage * colsPerPage
-  const lastVisible = firstVisible + colsPerPage - 1
-  const peekCols = 1
-  rail.querySelectorAll<HTMLElement>('.channel-col').forEach((colEl, index) => {
-    const offpage = index < firstVisible - peekCols || index > lastVisible + peekCols
-    colEl.classList.toggle('is-offpage', offpage)
-  })
-}
-
 function syncMenuCarousel(animate: boolean) {
   if (view !== 'menu') return
   const stage = app.querySelector<HTMLElement>('.stage')
@@ -777,109 +751,38 @@ function syncMenuCarousel(animate: boolean) {
   const colWidth = Math.max(76, Math.min(colWidthByWidth, colWidthByHeight))
   const actualPageWidth = colsPerPage * colWidth + Math.max(0, colsPerPage - 1) * gap
   const sideMargin = Math.max(baseSideMargin, (board.clientWidth - actualPageWidth) / 2)
-  const stride = colWidth + gap
-  menuPageStride = colsPerPage * stride
 
-  const lastPageCols = Math.max(
-    1,
-    menuTotalCols - Math.max(0, pageCount - 1) * colsPerPage,
-  )
-  const lastPageWidth = lastPageCols * colWidth + Math.max(0, lastPageCols - 1) * gap
-  const endPad = Math.max(sideMargin, board.clientWidth - sideMargin - lastPageWidth)
-
-  rail.style.paddingLeft = `${sideMargin}px`
-  rail.style.paddingRight = `${endPad}px`
-  rail.style.transform = ''
-
+  rail.style.paddingLeft = ''
+  rail.style.paddingRight = ''
+  rail.style.transition = animate ? '' : 'none'
+  const firstVisible = menuPage * colsPerPage
+  const lastVisible = firstVisible + colsPerPage - 1
+  // Keep one column of peek on each side animating; freeze fully off-page columns.
+  const peekCols = 1
   rail.querySelectorAll<HTMLElement>('.channel-col').forEach((colEl, index) => {
     colEl.style.flexBasis = `${colWidth}px`
     colEl.style.width = `${colWidth}px`
-    colEl.classList.toggle('is-snap', index % colsPerPage === 0)
-  })
-  updateMenuOffpageClasses(rail)
-
-  const targetLeft = menuScrollLeftForPage(menuPage)
-  if (Math.abs(board.scrollLeft - targetLeft) > 1) {
-    menuScrollProgrammatic = true
-    board.scrollTo({
-      left: targetLeft,
-      behavior: animate ? 'smooth' : 'auto',
-    })
-    if (!animate) {
-      // auto scroll may not fire scrollend on all engines
-      menuScrollProgrammatic = false
-    }
-  }
-
-  updateMenuPageArrows()
-}
-
-function onMenuBoardScroll() {
-  if (view !== 'menu' || activeChannel || menuScrollProgrammatic) return
-  const board = app.querySelector<HTMLElement>('[data-channel-board]')
-  const rail = app.querySelector<HTMLElement>('[data-channel-rail]')
-  if (!board || !rail || menuPageStride <= 0) return
-  // Live offpage freeze while dragging; commit page index on scrollend.
-  const livePage = measureMenuPageFromScroll(board)
-  const colsPerPage = Math.max(1, menuColsPerPage)
-  const firstVisible = livePage * colsPerPage
-  const lastVisible = firstVisible + colsPerPage - 1
-  rail.querySelectorAll<HTMLElement>('.channel-col').forEach((colEl, index) => {
-    const offpage = index < firstVisible - 1 || index > lastVisible + 1
+    colEl.classList.remove('is-snap')
+    const offpage =
+      index < firstVisible - peekCols || index > lastVisible + peekCols
     colEl.classList.toggle('is-offpage', offpage)
   })
-}
 
-function onMenuBoardScrollEnd() {
-  const wasProgrammatic = menuScrollProgrammatic
-  menuScrollProgrammatic = false
-  if (view !== 'menu' || activeChannel) return
-  const board = app.querySelector<HTMLElement>('[data-channel-board]')
-  const rail = app.querySelector<HTMLElement>('[data-channel-rail]')
-  if (!board || !rail) return
-  const page = measureMenuPageFromScroll(board)
-  if (page !== menuPage) {
-    const direction = page > menuPage ? 'next' : 'prev'
-    menuPage = page
-    if (!wasProgrammatic) {
-      playSwipe()
-      replayFlatChannelBloom(direction)
-    }
+  const stride = colWidth + gap
+  const totalCols = Math.max(1, menuTotalCols)
+  const railWidth = totalCols * colWidth + Math.max(0, totalCols - 1) * gap
+  // Center the active page's columns between left sideMargin and right sideMargin
+  const pageX = sideMargin - menuPage * colsPerPage * stride
+  const maxX = sideMargin
+  const minX = Math.min(maxX, board.clientWidth - sideMargin - railWidth)
+  const x = Math.max(minX, Math.min(maxX, pageX))
+  menuCurrentX = x
+  rail.style.transform = `translate3d(${x}px, 0, 0)`
+  if (!animate) {
+    void rail.offsetWidth
+    rail.style.transition = ''
   }
-  updateMenuOffpageClasses(rail)
   updateMenuPageArrows()
-}
-
-function bindMenuBoardScroll() {
-  if (menuScrollBound) return
-  const board = app.querySelector<HTMLElement>('[data-channel-board]')
-  if (!board) return
-  menuScrollBound = true
-  board.addEventListener('scroll', onMenuBoardScroll, { passive: true })
-  if ('onscrollend' in window) {
-    board.addEventListener('scrollend', onMenuBoardScrollEnd)
-  } else {
-    let settleTimer = 0
-    board.addEventListener(
-      'scroll',
-      () => {
-        window.clearTimeout(settleTimer)
-        settleTimer = window.setTimeout(() => onMenuBoardScrollEnd(), 120)
-      },
-      { passive: true },
-    )
-  }
-  // Desktop: map vertical wheel to horizontal paging while over the board.
-  board.addEventListener(
-    'wheel',
-    (event) => {
-      if (activeChannel || openDialog) return
-      if (Math.abs(event.deltaY) <= Math.abs(event.deltaX)) return
-      event.preventDefault()
-      board.scrollLeft += event.deltaY
-    },
-    { passive: false },
-  )
 }
 
 function rebuildMenuRail() {
@@ -904,13 +807,11 @@ function rebuildMenuRail() {
 
 function bindMenuGrid() {
   menuGridObserver.disconnect()
-  menuScrollBound = false
   const stage = app.querySelector<HTMLElement>('.stage')
   const board = app.querySelector('[data-channel-board]')
   if (!stage || !board) return
   menuGridObserver.observe(stage)
   rebuildMenuRail()
-  bindMenuBoardScroll()
 }
 
 /**
@@ -1276,7 +1177,15 @@ function applyChannelChrome(channel: Channel) {
 function endSwipe(event: PointerEvent) {
   if (!swipe || swipe.pointerId !== event.pointerId) return
 
-  const { dx, dragging: wasDragging, pointerId, pointerType, gestureId, captureEl } = swipe
+  const {
+    kind,
+    dx,
+    dragging: wasDragging,
+    pointerId,
+    pointerType,
+    gestureId,
+    captureEl,
+  } = swipe
   swipe = null
   captureEl.classList.remove('is-swiping')
   document.documentElement.classList.remove('is-grabbing')
@@ -1290,9 +1199,25 @@ function endSwipe(event: PointerEvent) {
   }
 
   const committed = wasDragging && Math.abs(dx) >= SWIPE_THRESHOLD
-  // Only kill the synthetic click for a real channel swipe — not for tap slop.
+  // Only kill the synthetic click for a real page/channel swipe — not for tap slop.
   if (event.type === 'pointerup' && committed) {
     suppressClickGestureId = gestureId
+  }
+
+  if (kind === 'menu') {
+    if (!wasDragging) return
+    // Settle touch swipes immediately so the next tap hits a stationary tile.
+    const animate = pointerType !== 'touch'
+    const pageCount = getMenuPageCount()
+    if (committed) {
+      const targetPage = dx < 0 ? menuPage + 1 : menuPage - 1
+      if (targetPage >= 0 && targetPage < pageCount) {
+        setMenuPage(targetPage, animate)
+        return
+      }
+    }
+    syncMenuCarousel(animate)
+    return
   }
 
   if (!wasDragging) {
@@ -1616,18 +1541,40 @@ app.addEventListener('pointerdown', (event) => {
     else playSelect()
   }
 
-  // Menu paging is native scroll-snap on [data-channel-board].
-  // Keep pointer swipes only for channel-detail stage switching.
-  if (view !== 'menu' || openDialog || !activeChannel) return
-  if (channelStarted || channelSwitching) return
+  if (view !== 'menu' || openDialog) return
 
   const target = event.target as HTMLElement
+
+  if (!activeChannel) {
+    if (getMenuPageCount() <= 1) return
+    const board = target.closest<HTMLElement>('[data-channel-board]')
+    if (!board) return
+    if (target.closest('.page-arrow, .menu-page-dots')) return
+    swipe = {
+      kind: 'menu',
+      pointerId: event.pointerId,
+      pointerType: event.pointerType,
+      gestureId: pointerGestureId,
+      startX: event.clientX,
+      startY: event.clientY,
+      dx: 0,
+      dy: 0,
+      tracking: true,
+      dragging: false,
+      captureEl: board,
+    }
+    return
+  }
+
+  if (channelStarted || channelSwitching) return
+
   const stage = target.closest<HTMLElement>('[data-channel-stage]')
   if (!stage) return
   if (target.closest('.stage-arrow, .channel-dock, .wii-pill-btn, a')) return
 
   // Don't capture yet — wait until a real horizontal drag starts
   swipe = {
+    kind: 'stage',
     pointerId: event.pointerId,
     pointerType: event.pointerType,
     gestureId: pointerGestureId,
@@ -1652,7 +1599,7 @@ app.addEventListener('pointermove', (event) => {
     if (Math.abs(swipe.dx) < lock && Math.abs(swipe.dy) < lock) return
     if (Math.abs(swipe.dy) > Math.abs(swipe.dx)) {
       swipe.tracking = false
-      clearStagePanelInlineStyles()
+      if (swipe.kind === 'stage') clearStagePanelInlineStyles()
       return
     }
     swipe.dragging = true
@@ -1666,6 +1613,19 @@ app.addEventListener('pointermove', (event) => {
         /* ignore */
       }
     }
+  }
+
+  if (swipe.kind === 'menu') {
+    const rail = app.querySelector<HTMLElement>('[data-channel-rail]')
+    if (!rail) return
+    const pageCount = getMenuPageCount()
+    const atEdge =
+      (menuPage <= 0 && swipe.dx > 0) ||
+      (menuPage >= pageCount - 1 && swipe.dx < 0)
+    const offset = atEdge ? swipe.dx * 0.28 : swipe.dx
+    rail.style.transition = 'none'
+    rail.style.transform = `translate3d(${menuCurrentX + offset}px, 0, 0)`
+    return
   }
 
   const panel = app.querySelector<HTMLElement>('[data-stage-panel]')
