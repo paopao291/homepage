@@ -1236,26 +1236,14 @@ html.has-custom-mouse-cursor.is-grabbing * {
   background: linear-gradient(180deg, var(--rb-stop-0) 0%, var(--rb-stop-1) 42%, var(--rb-stop-2) 100%);
 }
 
-/* Thin top strip: bottom edge sits at 26/104 (25%) of R (same as the curve's left end) */
+/* Layout flex pieces — white floor is .ribbon-floor (one SVG). */
 .ribbon-band {
   position: relative;
   flex: 1 1 auto;
   height: 100%;
 }
 
-.ribbon-band::after {
-  content: '';
-  position: absolute;
-  left: 0;
-  right: 0;
-  top: calc(25% - 1.3px);
-  bottom: -2px;
-  background: var(--rb-bg);
-  border-top: 2.6px solid var(--rb-line);
-  box-shadow: 0 -2px 0 rgba(255, 255, 255, 0.32);
-}
-
-/* S-curve from the strip down into the tab; height = R, width follows the viewBox ratio */
+/* S-curve width spacer; height = R, width follows the viewBox ratio */
 .ribbon-curve {
   position: relative;
   z-index: 1;
@@ -1264,18 +1252,15 @@ html.has-custom-mouse-cursor.is-grabbing * {
   height: var(--rb-h);
   width: auto;
   aspect-ratio: 130 / 104;
-  /* Hide subpixel hairline seams between the three pieces */
   margin-inline: -0.5px;
   overflow: visible;
+  pointer-events: none;
 }
 
-.ribbon-curve-hi {
-  transform: translateY(-2.3px);
-}
-
-/* Thick tab: bottom edge at 90/104 (86.5385%) of R. Width = title + padding (ref ≈ 3.3 R at minimum). */
+/* Thick tab. Width = title + padding (ref ≈ 3.3 R at minimum). */
 .ribbon-tab {
   position: relative;
+  z-index: 1;
   flex: none;
   box-sizing: border-box;
   display: flex;
@@ -1286,16 +1271,52 @@ html.has-custom-mouse-cursor.is-grabbing * {
   padding: 0 calc(var(--rb-h) * 0.5) calc(var(--rb-h) * 0.245);
 }
 
-.ribbon-tab::after {
-  content: '';
+/*
+ * Continuous white floor under band → S-curve → tab.
+ * Behind the title; edge strokes sit above in .ribbon-edge.
+ */
+.ribbon-floor {
   position: absolute;
-  left: 0;
-  right: 0;
-  top: calc(86.5385% - 1.3px);
-  bottom: -2px;
-  background: var(--rb-bg);
-  border-top: 2.6px solid var(--rb-line);
-  box-shadow: 0 -2px 0 rgba(255, 255, 255, 0.32);
+  inset: 0;
+  z-index: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.ribbon-floor-fill {
+  fill: var(--rb-bg);
+}
+
+/*
+ * Continuous ribbon edge (band → S-curve → tab) as one SVG path.
+ * viewBox/path are written in CSS pixels by syncRibbonEdge().
+ */
+.ribbon-edge {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.ribbon-edge-line {
+  fill: none;
+  stroke: var(--rb-line);
+  stroke-width: 2.6;
+  stroke-linecap: square;
+  stroke-linejoin: round;
+}
+
+.ribbon-edge-hi {
+  fill: none;
+  stroke: rgba(255, 255, 255, 0.32);
+  stroke-width: 2;
+  stroke-linecap: square;
+  stroke-linejoin: round;
 }
 
 .ribbon-title {
@@ -1392,6 +1413,9 @@ html.has-custom-mouse-cursor.is-grabbing * {
   inset: 0;
   width: auto;
   display: block;
+  /* Size discs against the stage band so short viewports don't clip under the ribbon */
+  container-type: size;
+  container-name: disc-stage;
 }
 
 .stage-showcase {
@@ -1478,7 +1502,8 @@ html.has-custom-mouse-cursor.is-grabbing * {
 .hero-wii-disc,
 .hero-empty-disc {
   display: block;
-  width: min(21vw, 41vh);
+  /* Cap with cqh so diameter stays below the 60.6% baseline (no phantom ribbon-height clip) */
+  width: min(26vw, 48vh, 58cqh);
   height: auto;
   aspect-ratio: 1;
   object-fit: contain;
@@ -1489,7 +1514,7 @@ html.has-custom-mouse-cursor.is-grabbing * {
 
 .hero-gc-disc {
   display: block;
-  width: min(14.1vw, 27.5vh);
+  width: min(17.4vw, 32vh, 39cqh);
   height: auto;
   aspect-ratio: 1;
   object-fit: contain;
@@ -2322,11 +2347,11 @@ html.has-custom-mouse-cursor.is-grabbing * {
 
   .hero-wii-disc,
   .hero-empty-disc {
-    width: min(38vw, 30vh);
+    width: min(44vw, 36vh, 56cqh);
   }
 
   .hero-gc-disc {
-    width: min(25.5vw, 20vh);
+    width: min(29.5vw, 24vh, 37.5cqh);
   }
 
   .stage-visual-reflection {
@@ -3552,24 +3577,13 @@ html.has-custom-mouse-cursor.is-grabbing * {
   background: var(--flat-ribbon);
 }
 
-:root[data-style='flat'] .ribbon-band::after {
-  top: calc(25% - 0.5px);
-  border-top: 1px solid var(--flat-border);
-  box-shadow: none;
-}
-
-:root[data-style='flat'] .ribbon-tab::after {
-  top: calc(86.5385% - 0.5px);
-  border-top: 1px solid var(--flat-border);
-  box-shadow: none;
-}
-
-:root[data-style='flat'] .ribbon-curve path:last-of-type {
-  stroke-width: 1;
-}
-
-:root[data-style='flat'] .ribbon-curve-hi {
+:root[data-style='flat'] .ribbon-edge-hi {
   opacity: 0;
+}
+
+:root[data-style='flat'] .ribbon-edge-line {
+  stroke: var(--flat-border);
+  stroke-width: 1;
 }
 
 :root[data-style='flat'] .ribbon-title {

@@ -208,6 +208,66 @@ const menuGridObserver = new ResizeObserver(() => {
   syncMenuCarousel(false)
 })
 
+/** Keeps the Disc Channel ribbon edge as one SVG path across band / S-curve / tab. */
+let ribbonEdgeObserver: ResizeObserver | null = null
+
+function syncRibbonEdge() {
+  const ribbon = app.querySelector<HTMLElement>('[data-channel-ribbon]')
+  const curve = app.querySelector<SVGSVGElement>('[data-ribbon-curve]')
+  const floor = app.querySelector<SVGSVGElement>('[data-ribbon-floor]')
+  const edge = app.querySelector<SVGSVGElement>('[data-ribbon-edge]')
+  const fill = floor?.querySelector<SVGPathElement>('.ribbon-floor-fill')
+  const hi = edge?.querySelector<SVGPathElement>('.ribbon-edge-hi')
+  const line = edge?.querySelector<SVGPathElement>('.ribbon-edge-line')
+  if (!ribbon || !curve || !floor || !edge || !fill || !hi || !line || ribbon.hidden) return
+
+  // Layout box for viewBox (ignores CRT zoom transform). Piece X positions use
+  // getBoundingClientRect deltas scaled back into layout space so zoom cancels out.
+  const w = ribbon.clientWidth
+  const h = ribbon.clientHeight
+  if (w < 2 || h < 2) return
+
+  const vb = `0 0 ${w} ${h}`
+  floor.setAttribute('viewBox', vb)
+  edge.setAttribute('viewBox', vb)
+
+  const rr = ribbon.getBoundingClientRect()
+  const cr = curve.getBoundingClientRect()
+  const inv = w / Math.max(rr.width, 1)
+  const xCurve0 = (cr.left - rr.left) * inv
+  const xCurve1 = (cr.right - rr.left) * inv
+
+  // Original curve viewBox 0 0 130 104: y=26 (25%) → y=90 (86.5385%)
+  const sy = h / 104
+  const y0 = 26 * sy
+  const y1 = 90 * sy
+  const sx = (xCurve1 - xCurve0) / 130
+  const c1x = xCurve0 + 64 * sx
+  const c2x = xCurve0 + 78 * sx
+
+  const edgeD = `M0,${y0} L${xCurve0},${y0} C${c1x},${y0} ${c2x},${y1} ${xCurve1},${y1} L${w},${y1}`
+  line.setAttribute('d', edgeD)
+  // Match the old .ribbon-curve-hi translateY(-2.3px) gloss offset
+  hi.setAttribute(
+    'd',
+    `M0,${y0 - 2.3} L${xCurve0},${y0 - 2.3} C${c1x},${y0 - 2.3} ${c2x},${y1 - 2.3} ${xCurve1},${y1 - 2.3} L${w},${y1 - 2.3}`,
+  )
+  // One white floor under the whole edge — no band/curve/tab seams
+  fill.setAttribute('d', `${edgeD} L${w},${h + 2} L0,${h + 2} Z`)
+}
+
+function bindRibbonEdge() {
+  ribbonEdgeObserver?.disconnect()
+  ribbonEdgeObserver = null
+  const ribbon = app.querySelector<HTMLElement>('[data-channel-ribbon]')
+  if (!ribbon || ribbon.hidden) return
+  ribbonEdgeObserver = new ResizeObserver(() => syncRibbonEdge())
+  ribbonEdgeObserver.observe(ribbon)
+  const tab = ribbon.querySelector<HTMLElement>('[data-ribbon-tab]')
+  if (tab) ribbonEdgeObserver.observe(tab)
+  requestAnimationFrame(() => syncRibbonEdge())
+}
+
 /** Channel-detail stage swipe only — menu paging is Embla. */
 type SwipeState = {
   pointerId: number
@@ -413,28 +473,21 @@ function renderChannelPreview(channel: Channel): string {
           data-channel-ribbon
           ${isDisc ? '' : 'hidden aria-hidden="true"'}
         >
-          <span class="ribbon-band" aria-hidden="true"></span>
-          <svg class="ribbon-curve" viewBox="0 0 130 104" aria-hidden="true">
-            <path d="M0,26 C64,26 78,90 130,90 L130,108 L0,108 Z" fill="var(--rb-bg, #fffffd)"/>
-            <path
-              class="ribbon-curve-hi"
-              d="M0,26 C64,26 78,90 130,90"
-              fill="none"
-              stroke="rgba(255, 255, 255, 0.32)"
-              stroke-width="2"
-              vector-effect="non-scaling-stroke"
-            />
-            <path
-              d="M0,26 C64,26 78,90 130,90"
-              fill="none"
-              stroke="var(--rb-line, #6c7f8e)"
-              stroke-width="2.6"
-              vector-effect="non-scaling-stroke"
-            />
+          <!-- Continuous white floor (behind title); path filled by syncRibbonEdge() -->
+          <svg class="ribbon-floor" data-ribbon-floor aria-hidden="true">
+            <path class="ribbon-floor-fill" />
           </svg>
-          <div class="ribbon-tab">
+          <span class="ribbon-band" data-ribbon-band aria-hidden="true"></span>
+          <!-- Width spacer for the S-curve; fill lives on .ribbon-floor -->
+          <svg class="ribbon-curve" data-ribbon-curve viewBox="0 0 130 104" aria-hidden="true"></svg>
+          <div class="ribbon-tab" data-ribbon-tab>
             <h2 class="ribbon-title" data-ribbon-title>${channel.title}</h2>
           </div>
+          <!-- Continuous band→curve→tab edge stroke; path coords filled by syncRibbonEdge() -->
+          <svg class="ribbon-edge" data-ribbon-edge aria-hidden="true">
+            <path class="ribbon-edge-hi" fill="none" />
+            <path class="ribbon-edge-line" fill="none" />
+          </svg>
         </header>
 
         <div class="channel-stage ${channelStarted && !isCamera ? 'is-started' : ''} ${stageFullbleed ? 'is-fullbleed' : ''}" data-channel-stage>
@@ -1085,6 +1138,11 @@ function renderMenu(): string {
 function renderFull() {
   app.innerHTML = view === 'warning' ? renderWarning() : renderMenu()
   if (view === 'menu') bindMenuGrid()
+  if (view === 'menu' && activeChannel?.kind === 'disc') bindRibbonEdge()
+  else {
+    ribbonEdgeObserver?.disconnect()
+    ribbonEdgeObserver = null
+  }
 }
 
 function renderOverlays() {
@@ -1097,6 +1155,11 @@ function renderOverlays() {
     ${activeChannel ? renderChannelPreview(activeChannel) : ''}
     ${renderDialog()}
   `
+  if (activeChannel?.kind === 'disc') bindRibbonEdge()
+  else {
+    ribbonEdgeObserver?.disconnect()
+    ribbonEdgeObserver = null
+  }
 }
 
 /** Update Camera Channel Start/Stop without remounting the CRT detail (avoids a close flash). */
@@ -1201,6 +1264,7 @@ function openChannel(channel: Channel) {
 
   channelEnterTimer = window.setTimeout(() => {
     app.querySelector('.channel-crt-frame.is-entering')?.classList.remove('is-entering')
+    syncRibbonEdge()
   }, CHANNEL_ENTER_CLEANUP_MS)
 }
 
@@ -1245,6 +1309,7 @@ function applyChannelChrome(channel: Channel) {
     ribbon.hidden = !isDisc
     ribbon.classList.toggle('is-spacer', !isDisc)
     ribbon.setAttribute('aria-hidden', isDisc ? 'false' : 'true')
+    if (isDisc) requestAnimationFrame(() => syncRibbonEdge())
   }
   if (stage) {
     stage.classList.toggle('is-fullbleed', isCamera || (!isDisc && !channelStarted))
