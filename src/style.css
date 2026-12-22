@@ -678,6 +678,12 @@ html.has-custom-mouse-cursor.is-grabbing * {
   transition: opacity 0.14s ease, transform 0.14s ease;
 }
 
+/* The carousel clips its edges. Open the last row's labels into the grid. */
+.channel-col > .channel:last-child .channel-tooltip {
+  top: auto;
+  bottom: calc(100% + 0.15rem);
+}
+
 .channel.is-hand-hover .channel-tooltip,
 .channel:focus-visible .channel-tooltip {
   opacity: 1;
@@ -3217,6 +3223,30 @@ html.has-custom-mouse-cursor.is-grabbing * {
 :root[data-style='flat'] .menu-scene::before,
 :root[data-style='flat'][data-theme='dark'] .menu-scene::before {
   box-shadow: none;
+}
+
+/* Keep a stationary hit area and an opaque backing over the adjacent page. */
+:root[data-style='flat'] .page-arrow {
+  --arrow-size: clamp(2.75rem, 5.6vw, 3.5rem);
+  width: var(--arrow-size);
+  height: var(--arrow-size);
+  padding: calc(var(--arrow-size) * 0.2);
+  border: 1px solid var(--flat-border-strong);
+  border-radius: 50%;
+  background: var(--flat-card);
+  animation: none;
+}
+
+:root[data-style='flat'] .page-arrow.is-prev { left: clamp(0px, 4vw - 1.5rem, 1.25rem); }
+:root[data-style='flat'] .page-arrow.is-next { right: clamp(0px, 4vw - 1.5rem, 1.25rem); }
+
+:root[data-style='flat'] .page-arrow:is(:hover, .is-hand-hover):not(:disabled) {
+  transform: translateY(-50%);
+  background: var(--flat-card-hover);
+}
+
+:root[data-style='flat'] .page-arrow:focus-visible {
+  box-shadow: inset 0 0 0 3px var(--flat-ink);
 }
 
 /* Page & Stage arrows — flat monochrome kite silhouette */

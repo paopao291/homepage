@@ -58,11 +58,45 @@
   opacity: var(--tile-art);
 }
 
-/* Leave room for the existing arrows and dock, without cropping the print. */
+/* Put navigation beside the dock buttons so neither arrow covers the print. */
+.channel-layout:has(.photo-stage) {
+  --photo-button: clamp(2.75rem, 8.5vh, 6rem);
+  --photo-pad: clamp(0.6rem, 1.8vh, 1.5rem);
+  --photo-edge: max(0.25rem, 5vw - 0.75rem,
+    env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px));
+  --photo-arrow: clamp(2.75rem, 5vw, 4.5rem);
+}
+
+.channel-stage:has(.photo-stage) .stage-arrow {
+  top: calc(100% + var(--photo-pad) + var(--photo-button) / 2 + 1px);
+  width: var(--photo-arrow);
+  height: var(--photo-button);
+  padding: 0.3rem;
+}
+
+.channel-stage:has(.photo-stage) .stage-arrow.is-prev { left: var(--photo-edge); }
+.channel-stage:has(.photo-stage) .stage-arrow.is-next { right: var(--photo-edge); }
+
+.channel-stage:has(.photo-stage) + .channel-dock {
+  padding: var(--photo-pad) calc(var(--photo-edge) + var(--photo-arrow) + 0.5rem)
+    calc(var(--photo-pad) + env(safe-area-inset-bottom, 0px));
+  gap: clamp(0.5rem, 3vw, 4rem);
+}
+
+.channel-stage:has(.photo-stage) + .channel-dock .wii-pill-btn {
+  flex: 1 1 0;
+  min-width: 0;
+  max-width: min(32vw, 30rem);
+  height: var(--photo-button);
+  padding-inline: 0.25rem;
+  font-size: clamp(0.9rem, min(3.8vw, 4vh), 2.4rem);
+}
+
 .photo-stage {
   container-type: size;
   display: grid;
   place-items: center;
+  padding-top: env(safe-area-inset-top, 0px);
   background: color-mix(in srgb, var(--banner-fill) 7%, #fafafa);
   color: #1b1b1c;
   opacity: clamp(0, (var(--channel-open) - 0.2) / 0.64, 1);
@@ -74,8 +108,23 @@
 }
 
 .photo-stage figure {
+  --caption: clamp(1.6rem, 5cqh, 2.6rem);
   margin: 0;
-  width: min(78cqw, max(13rem, calc(136cqh - 3.75rem)));
+  /* Fit the 3:2 print inside the curved CRT, including its top corners. */
+  width: min(89cqw, calc((93cqh - var(--caption)) * 1.5));
+}
+
+/* With more headroom the photo can extend closer to the sides. */
+@container (aspect-ratio < 5/4) {
+  .photo-stage figure { width: min(94cqw, calc((84cqh - var(--caption)) * 1.5)); }
+}
+
+@container (aspect-ratio < 1/1) {
+  .photo-stage figure { width: 96cqw; }
+}
+
+@container (aspect-ratio > 7/4) {
+  .photo-stage figure { width: calc((96cqh - var(--caption)) * 1.5); }
 }
 
 .photo-stage img,
@@ -88,9 +137,9 @@
 
 .photo-stage figcaption {
   display: flex;
-  align-items: baseline;
+  align-items: center;
   gap: 0.6em;
-  margin-top: clamp(0.45rem, 1.6cqh, 1rem);
+  height: var(--caption);
   font: 700 clamp(1rem, min(2.8cqh, 5cqw), 1.4rem)/1.2 var(--font-en);
 }
 
