@@ -1,0 +1,116 @@
+/* Grayscale multiplication keeps the original swatch in the highlights. */
+.photo-tile {
+  isolation: isolate;
+  pointer-events: none;
+}
+
+.photo-color,
+.photo-ink {
+  position: absolute;
+  inset: 0;
+  background: var(--photo) center / cover no-repeat;
+}
+
+.photo-ink {
+  mix-blend-mode: multiply;
+  filter: grayscale(1) brightness(1.13) contrast(1.32);
+  opacity: 0.84;
+}
+
+/* Dense shadows in the night train and panning shot need light ink. */
+.photo-ink.is-light {
+  mix-blend-mode: screen;
+  filter: grayscale(1) contrast(1.15) brightness(1.32);
+}
+
+/* Fade the original print to reveal the same crop in the tile's two tones. */
+.photo-color {
+  transition: opacity 240ms ease-out;
+}
+
+.channel:is(:focus-visible, .is-hand-hover) .photo-color {
+  opacity: 0;
+  transition-duration: 180ms;
+}
+
+@media (hover: hover) {
+  :root:not(.photo-keyboard) .channel:hover .photo-color {
+    opacity: 0;
+    transition-duration: 180ms;
+  }
+
+  /* A pointer moving to another photo takes priority over retained focus. */
+  :root:not(.photo-keyboard) .channel-board:has(.channel:hover .photo-tile)
+    .channel:focus-visible:not(:hover) .photo-color {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .photo-tile .photo-color {
+    transition: none !important;
+  }
+}
+
+.channel-crt-frame > .photo-tile {
+  position: absolute;
+  inset: 0;
+  opacity: var(--tile-art);
+}
+
+/* Leave room for the existing arrows and dock, without cropping the print. */
+.photo-stage {
+  container-type: size;
+  display: grid;
+  place-items: center;
+  background: color-mix(in srgb, var(--banner-fill) 7%, #fafafa);
+  color: #1b1b1c;
+  opacity: clamp(0, (var(--channel-open) - 0.2) / 0.64, 1);
+}
+
+:root[data-theme='dark'] .photo-stage {
+  background: color-mix(in srgb, var(--banner-fill) 8%, #111113);
+  color: #f8f8fa;
+}
+
+.photo-stage figure {
+  margin: 0;
+  width: min(78cqw, max(13rem, calc(136cqh - 3.75rem)));
+}
+
+.photo-stage img,
+.photo-notes img {
+  display: block;
+  width: 100%;
+  height: auto;
+  pointer-events: none;
+}
+
+.photo-stage figcaption {
+  display: flex;
+  align-items: baseline;
+  gap: 0.6em;
+  margin-top: clamp(0.45rem, 1.6cqh, 1rem);
+  font: 700 clamp(1rem, min(2.8cqh, 5cqw), 1.4rem)/1.2 var(--font-en);
+}
+
+.photo-stage figcaption::before {
+  content: '';
+  width: 0.65em;
+  height: 0.65em;
+  border-radius: 50%;
+  background: var(--banner-fill);
+}
+
+.photo-stage figcaption span {
+  margin-left: auto;
+  font-size: 0.76em;
+  letter-spacing: 0.04em;
+  font-weight: 600;
+}
+
+.photo-notes img {
+  max-height: 38vh;
+  object-fit: contain;
+  margin-block: 1rem;
+}

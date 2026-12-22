@@ -1,4 +1,5 @@
 import './style.css'
+import { renderPhotoStage, renderPhotoTile, syncPhotoOrigin } from './photos'
 import { pages, type Channel } from './data'
 import {
   FLAT_BLOOM_KEYFRAMES,
@@ -361,7 +362,7 @@ function renderChannelTile(channel: Channel, index: number, bloomKey: string): s
       ${flatBloom}
       <span class="channel-bezel"${bezelClip}>
         <span class="channel-screen">
-          ${renderChannelBanner(channel.id)}
+          ${channel.photo ? renderPhotoTile(channel) : renderChannelBanner(channel.id)}
           ${touchLabel}
           <span class="channel-gloss" aria-hidden="true"></span>
         </span>
@@ -373,6 +374,8 @@ function renderChannelTile(channel: Channel, index: number, bloomKey: string): s
 }
 
 function renderStagePanel(channel: Channel): string {
+  if (channel.photo) return renderPhotoStage(channel, channelStarted)
+
   const isDisc = channel.kind === 'disc'
   const isCamera = channel.kind === 'camera'
   const notes =
@@ -527,7 +530,7 @@ function renderDialog(): string {
           <header class="wii-dialog-head">SD Card Menu</header>
           <div class="wii-dialog-body">
             <p class="sd-lead"><strong>Saved Channels</strong></p>
-            <p class="sd-sub">${games.length} mock game channels installed across ${pages.length} pages.</p>
+            <p class="sd-sub">${games.length} works across ${pages.length} pages.</p>
             <div class="sd-quick-list">
               ${games
                 .map(
@@ -557,7 +560,7 @@ function renderDialog(): string {
               <div class="memo-pin" aria-hidden="true"></div>
               <p class="memo-title">Today's Play History</p>
               <p class="memo-text">
-                Select any channel from the Wii Menu to preview its banner and launch the mock game screen.
+                Choose a photograph from the Wii Menu. Press Start to see its details.
               </p>
             </div>
           </div>
@@ -1247,6 +1250,7 @@ function positionChannel(frame: HTMLElement, id: string) {
   trackTile()
 
   // Bring the original icon or touch caption to the tile endpoint.
+  syncPhotoOrigin(frame, tile)
   frame.querySelector('.tile-art')?.remove()
   const art = tile.querySelector<HTMLElement>('.disc-spin-wrap, .channel-touch-label')
   if (!art || tile.classList.contains('is-webcam-live')) return
