@@ -149,6 +149,28 @@ function buildNormalizedPath(
 const TILE_CLIP_D = buildNormalizedPath(0.008, TILE_CURVE_SEGMENTS, 1, 1)
 const CHANNEL_CLIP_D = buildNormalizedPath(0.006, CHANNEL_CURVE_SEGMENTS, 1, 1)
 
+// CSS can interpolate matching shape() commands, whereas switching SVG
+// clip-path URLs is discrete. Use the same cubic curves as the actual tiles.
+function clipShape(startY: number, segments: typeof TILE_CURVE_SEGMENTS) {
+  const pct = (n: number) => `${Number((n * 100).toFixed(4))}%`
+  const point = (x: number, y: number) => `${pct(x)} ${pct(y)}`
+  const curves = segments.map(([x1, y1, x2, y2, x, y]) =>
+    `curve to ${point(x, y)} with ${point(x1, y1)} / ${point(x2, y2)}`,
+  )
+  return `shape(from 50% ${pct(startY)}, ${curves.join(', ')}, close)`
+}
+
+// Snap the controls to corners and edge midpoints for the portrait rectangle.
+const squareEdges = TILE_CURVE_SEGMENTS.map(segment =>
+  segment.map(n => Math.round(n * 2) / 2) as CubicSeg,
+)
+
+export const channelClipStyles = `
+  --tile-clip: ${clipShape(0.008, TILE_CURVE_SEGMENTS)};
+  --wide-clip: ${clipShape(0.006, CHANNEL_CURVE_SEGMENTS)};
+  --portrait-clip: ${clipShape(0, squareEdges)};
+`
+
 /** Channel tile aspect — used so OBB circles read round on screen. */
 const TILE_ASPECT = 16 / 10.8
 

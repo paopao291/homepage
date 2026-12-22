@@ -234,6 +234,7 @@ html.has-custom-mouse-cursor.is-grabbing * {
    Wii Home Menu
    ========================================================================== */
 .menu {
+  --zoom-timing: 460ms cubic-bezier(0.4, 0, 0.2, 1);
   /* Shared size unit: footer orbs + page arrows stay in lockstep */
   --orb-size: clamp(4.7rem, 8.9vw, 7rem);
   /*
@@ -264,8 +265,8 @@ html.has-custom-mouse-cursor.is-grabbing * {
    * Mid-transition shows darkened tiles around the growing CRT — see ref open ~0.3–0.5s.
    */
   transition:
-    transform 0.46s cubic-bezier(0.4, 0, 0.2, 1),
-    filter 0.46s cubic-bezier(0.4, 0, 0.2, 1);
+    transform var(--zoom-timing),
+    filter var(--zoom-timing);
   will-change: transform, filter;
 }
 
@@ -771,8 +772,13 @@ html.has-custom-mouse-cursor.is-grabbing * {
 }
 
 /* Non-disc channels: solid fluorescent fill from --accent */
+.channel-crt-frame.is-game-view,
 .banner-solid {
-  background: var(--accent, #ff10f0);
+  --banner-fill: var(--accent, #ff10f0);
+}
+
+.banner-solid {
+  background: var(--banner-fill);
 }
 
 /* ==========================================================================
@@ -1071,76 +1077,116 @@ html.has-custom-mouse-cursor.is-grabbing * {
 /* ==========================================================================
    Channel Preview Screen (Authentic Disc Channel Reference)
    ========================================================================== */
-/* No full-screen box — a covering layer paints the menu <video> black during zoom */
 .channel-view {
   display: contents;
 }
 
+/* The aperture and the full-size layout share one reversible zoom. */
+@property --channel-open {
+  syntax: '<number>';
+  inherits: true;
+  initial-value: 1;
+}
+
 .channel-crt-frame {
   position: fixed;
-  inset: 0;
   z-index: 30;
-  width: auto;
-  height: auto;
-  overflow: hidden;
+  display: grid;
+  background: var(--frame-bg, #fff);
+  outline: none;
+  --channel-open: 1;
+  --closed: calc(1 - var(--channel-open));
+  --tile-art: clamp(0, (0.3 - var(--channel-open)) / 0.25, 1);
+  /* Keep the tile's aspect at lift-off, then uncover the cropped axis
+     quadratically. Distribute each gap around the original tile centre. */
+  --remaining-x: calc(var(--closed) * (var(--gap-x, 0px) + var(--channel-open) * var(--crop-x, 0px)));
+  --remaining-y: calc(var(--closed) * (var(--gap-y, 0px) + var(--channel-open) * var(--crop-y, 0px)));
+  inset: calc(var(--remaining-y) * var(--anchor-y, 0.5)) auto auto
+    calc(var(--remaining-x) * var(--anchor-x, 0.5));
+  width: calc(100% - var(--remaining-x));
+  height: calc(100% - var(--remaining-y));
+  grid-template: calc(100% + var(--remaining-y)) / calc(100% + var(--remaining-x));
+  place-content: center;
+  overflow: clip;
+  clip-path: url(#wiiChannelClip);
+  transition: --channel-open var(--zoom-timing), clip-path var(--zoom-timing);
+}
+
+.channel-crt-frame.is-at-tile {
+  --channel-open: 0;
+  pointer-events: none;
+}
+
+.channel-layout {
   display: grid;
   grid-template-rows: auto 1fr auto;
-  background: #fff;
-  clip-path: url(#wiiChannelClip);
-  transform-origin: center center;
-  will-change: transform, opacity;
+  transform: scale(calc(var(--channel-open) + var(--closed) * var(--zoom-scale, 1)));
 }
 
-.channel-crt-frame.is-entering {
-  animation: crtTileZoomIn 0.46s cubic-bezier(0.4, 0, 0.2, 1) both;
+.channel.is-zoom-source {
+  visibility: hidden;
+  transition: none;
 }
 
-/* Live webcam stays on the tile/stage — don't opacity-fade the CRT over it */
-.channel-crt-frame.is-entering.is-webcam-carry {
-  animation: crtTileZoomInOpaque 0.46s cubic-bezier(0.4, 0, 0.2, 1) both;
+/* An early Escape returns to the original hover size. Let normal hover
+   transitions resume from that exact size when the tile becomes visible. */
+.menu-scene:not(.is-channel-open) .channel.is-zoom-source {
+  transform: scale(var(--source-scale, 1));
 }
 
-/* Staggered reveal after the CRT frame lands (measured from real Wii Menu video) */
-.channel-crt-frame.is-entering:not(.is-webcam-carry) .stage-panel {
-  animation: stageRevealIn 0.22s ease-out 0.44s both;
+.channel-crt-frame > :is(.channel-gloss, .tile-frame-img) {
+  opacity: var(--tile-art);
 }
 
-.channel-crt-frame.is-entering .channel-top-ribbon {
-  animation: ribbonSlideIn 0.2s cubic-bezier(0.22, 0.9, 0.3, 1) 0.58s both;
+/* Continue the banner behind the dock while it slides into place. */
+.channel-crt-frame.is-game-view {
+  --frame-bg: var(--banner-fill);
 }
 
-.channel-crt-frame.is-entering .stage-arrow.is-prev {
-  animation: arrowSlideInPrev 0.2s cubic-bezier(0.22, 0.9, 0.3, 1) 0.58s both;
+.channel-crt-frame.is-disc-view {
+  --showcase: clamp(0, (var(--channel-open) - 0.3) / 0.5, 1);
 }
 
-.channel-crt-frame.is-entering .stage-arrow.is-next {
-  animation: arrowSlideInNext 0.2s cubic-bezier(0.22, 0.9, 0.3, 1) 0.58s both;
-}
-
-/* Closing: reverse zoom — same duration/easing as menu un-zoom + brighten */
-.channel-crt-frame.is-closing {
+.tile-art {
   pointer-events: none;
-  animation: crtTileZoomOut 0.46s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+  scale: calc(var(--tile-art) * var(--art-scale));
 }
 
-.channel-crt-frame.is-closing.is-webcam-carry {
-  animation: crtTileZoomOutOpaque 0.46s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+.tile-art.disc-spin-wrap {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  translate: -50% -50%;
 }
 
-.channel-crt-frame.is-closing .channel-top-ribbon {
-  animation: ribbonSlideOut 0.12s ease-in forwards;
+.tile-art.disc-spin-wrap img {
+  animation: none;
 }
 
-.channel-crt-frame.is-closing .stage-arrow {
+.tile-art.channel-touch-label {
+  transform: none;
+  translate: -50% 0;
+  transform-origin: bottom;
+}
+
+.is-disc-view .stage-visual-stack {
+  transform: scale(var(--showcase));
+}
+
+/* Stagger controls on entry without delaying a mid-zoom reversal. */
+.channel-dock,
+.channel-top-ribbon {
+  transition: opacity 150ms 310ms, transform 190ms ease-out 310ms, visibility 0s 310ms;
+}
+
+.is-at-tile :is(.channel-dock, .channel-top-ribbon) {
   opacity: 0;
-  transition: opacity 0.1s ease-out;
+  visibility: hidden;
+  transition: opacity 100ms, transform 140ms ease-in, visibility 0s 140ms;
 }
 
-/* Keep stage content until near the tile handoff (ref keeps the white panel readable while shrinking) */
-.channel-crt-frame.is-closing:not(.is-webcam-carry) .stage-panel {
-  opacity: 0;
-  transition: opacity 0.1s ease-in 0.34s;
-}
+.is-at-tile .channel-dock { transform: translateY(24%); }
+.is-at-tile .channel-top-ribbon { transform: translateY(-100%); }
 
 /*
  * Same row template for Disc and games so stage-arrow Y stays locked.
@@ -1154,11 +1200,6 @@ html.has-custom-mouse-cursor.is-grabbing * {
     clamp(1.35rem, 3.1vh, 3rem) + clamp(4.7rem, 14vh, 9.5rem) +
       clamp(1.85rem, 6.8vh, 5rem) + 1.8px
   );
-}
-
-.channel-crt-frame.is-disc-view,
-.channel-crt-frame.is-game-view {
-  grid-template-rows: auto 1fr auto;
 }
 
 /* Non-Disc: invisible spacer only (preserves Disc arrow Y) */
@@ -1190,6 +1231,11 @@ html.has-custom-mouse-cursor.is-grabbing * {
 /* Banner paints through the spacer row; arrows still center on the Disc stage band */
 .channel-crt-frame.is-game-view .channel-stage.is-fullbleed {
   overflow: visible;
+}
+
+/* A subpixel edge of the stage can show below the scaled banner. */
+.channel-crt-frame.is-game-view .channel-stage.is-fullbleed:not([data-switch]) {
+  background: var(--banner-fill);
 }
 
 .channel-crt-frame.is-game-view .channel-stage.is-fullbleed .stage-panel {
@@ -1580,7 +1626,7 @@ html.has-custom-mouse-cursor.is-grabbing * {
   margin: 0;
   width: max-content;
   max-width: 90%;
-  transform: translate(-50%, -50%);
+  transform: translate(-50%, -50%) scale(var(--showcase));
   font-size: clamp(1.25rem, min(2.8vw, 5vh), 3.6rem);
   color: #5a6168;
   letter-spacing: 0.02em;
@@ -1611,7 +1657,13 @@ html.has-custom-mouse-cursor.is-grabbing * {
   padding: 0;
   margin: 0;
   filter: drop-shadow(0 2px 4px rgba(24, 92, 138, 0.3));
-  transition: transform 0.15s ease, filter 0.15s ease, opacity 0.15s ease;
+  transition: transform 0.15s ease, filter 0.15s ease, opacity 0.15s ease, visibility 0s 350ms;
+}
+
+.is-at-tile .stage-arrow {
+  visibility: hidden;
+  opacity: 0;
+  transition: opacity 100ms, visibility 0s 100ms;
 }
 
 .stage-arrow.is-prev { left: clamp(1.8rem, 3.8vw, 3rem); right: auto; }
@@ -2118,107 +2170,6 @@ html.has-custom-mouse-cursor.is-grabbing * {
   to { opacity: 1; }
 }
 
-@keyframes crtTileZoomIn {
-  0% {
-    /* Ref: selected tile is already solid as it starts expanding */
-    opacity: 0.92;
-    transform: translate3d(var(--zoom-dx, 0px), var(--zoom-dy, 0px), 0)
-      scale(var(--zoom-sx, 0.24), var(--zoom-sy, 0.24));
-  }
-  12% {
-    opacity: 1;
-  }
-  100% {
-    opacity: 1;
-    transform: translate3d(0, 0, 0) scale(1, 1);
-  }
-}
-
-@keyframes crtTileZoomInOpaque {
-  0% {
-    transform: translate3d(var(--zoom-dx, 0px), var(--zoom-dy, 0px), 0)
-      scale(var(--zoom-sx, 0.24), var(--zoom-sy, 0.24));
-  }
-  100% {
-    transform: translate3d(0, 0, 0) scale(1, 1);
-  }
-}
-
-@keyframes crtTileZoomOut {
-  0% {
-    opacity: 1;
-    transform: translate3d(0, 0, 0) scale(1, 1);
-  }
-  /* Stay solid while shrinking; dissolve only as it lands on the tile */
-  82% {
-    opacity: 1;
-  }
-  100% {
-    opacity: 0;
-    transform: translate3d(var(--zoom-dx, 0px), var(--zoom-dy, 0px), 0)
-      scale(var(--zoom-sx, 0.24), var(--zoom-sy, 0.24));
-  }
-}
-
-@keyframes crtTileZoomOutOpaque {
-  0% {
-    transform: translate3d(0, 0, 0) scale(1, 1);
-  }
-  100% {
-    transform: translate3d(var(--zoom-dx, 0px), var(--zoom-dy, 0px), 0)
-      scale(var(--zoom-sx, 0.24), var(--zoom-sy, 0.24));
-  }
-}
-
-@keyframes stageRevealIn {
-  from {
-    opacity: 0;
-  }
-  to {
-    opacity: 1;
-  }
-}
-
-@keyframes ribbonSlideIn {
-  from {
-    transform: translate3d(0, -100%, 0);
-  }
-  to {
-    transform: translate3d(0, 0, 0);
-  }
-}
-
-@keyframes ribbonSlideOut {
-  from {
-    transform: translate3d(0, 0, 0);
-  }
-  to {
-    transform: translate3d(0, -100%, 0);
-  }
-}
-
-@keyframes arrowSlideInPrev {
-  from {
-    opacity: 0;
-    transform: translate3d(-28px, -50%, 0);
-  }
-  to {
-    opacity: 1;
-    transform: translate3d(0, -50%, 0);
-  }
-}
-
-@keyframes arrowSlideInNext {
-  from {
-    opacity: 0;
-    transform: translate3d(28px, -50%, 0);
-  }
-  to {
-    opacity: 1;
-    transform: translate3d(0, -50%, 0);
-  }
-}
-
 @keyframes warningBlink {
   0%, 49% { opacity: 1; }
   50%, 100% { opacity: 0.22; }
@@ -2321,11 +2272,30 @@ html.has-custom-mouse-cursor.is-grabbing * {
   }
 }
 
+/* The paths share their control points with the menu and interpolate even
+   when switching between the portrait rectangle and the wide CRT. */
+@supports (clip-path: shape(from 0% 0%, line to 100% 100%, close)) {
+  .channel-crt-frame {
+    clip-path: var(--wide-clip);
+  }
+
+  .channel-crt-frame.is-at-tile {
+    clip-path: var(--tile-clip);
+  }
+}
+
 /* Portrait viewports: avoid stretching the 16:9 CRT clip curve vertically */
 @media (max-aspect-ratio: 4/5) {
   .channel-crt-frame {
     clip-path: none;
-    -webkit-clip-path: none;
+    border-radius: calc(9% * var(--closed)) / calc(12% * var(--closed));
+  }
+
+  @supports (clip-path: shape(from 0% 0%, line to 100% 100%, close)) {
+    .channel-crt-frame {
+      clip-path: var(--portrait-clip);
+      border-radius: 0;
+    }
   }
 
   .channel-top-ribbon {
@@ -2873,7 +2843,7 @@ html.has-custom-mouse-cursor.is-grabbing * {
 
 /* Channel Preview Screen (Disc Channel & Game Channels) */
 :root[data-theme='dark'] .channel-crt-frame {
-  background: #12171e;
+  background: var(--frame-bg, #12171e);
 }
 
 :root[data-theme='dark'] .channel-top-ribbon {
@@ -3350,12 +3320,12 @@ html.has-custom-mouse-cursor.is-grabbing * {
 }
 
 /* Dark mode sinks the swatches toward the canvas so they don't vibrate on near-black. */
-:root[data-style='flat'] .banner-solid {
-  background: var(--flat-main, var(--accent));
+:root[data-style='flat'] :is(.banner-solid, .channel-crt-frame.is-game-view) {
+  --banner-fill: var(--flat-main, var(--accent));
 }
 
-:root[data-style='flat'][data-theme='dark'] .banner-solid {
-  background: color-mix(in oklab, var(--flat-main, var(--accent)) 78%, #0e0e10);
+:root[data-style='flat'][data-theme='dark'] :is(.banner-solid, .channel-crt-frame.is-game-view) {
+  --banner-fill: color-mix(in oklab, var(--flat-main, var(--accent)) 78%, #0e0e10);
 }
 
 /* Tooltip pill — crisp 1px hairline outline, no shadow */
@@ -3564,7 +3534,7 @@ html.has-custom-mouse-cursor.is-grabbing * {
 /* Channel Preview Screen — crisp monochrome S-curve ribbon, stage, dock */
 :root[data-style='flat'] .channel-crt-frame,
 :root[data-style='flat'][data-theme='dark'] .channel-crt-frame {
-  background: var(--flat-stage);
+  background: var(--frame-bg, var(--flat-stage));
 }
 
 :root[data-style='flat'] .channel-top-ribbon,
@@ -3595,7 +3565,12 @@ html.has-custom-mouse-cursor.is-grabbing * {
 
 :root[data-style='flat'] .channel-stage,
 :root[data-style='flat'][data-theme='dark'] .channel-stage {
-  background: var(--flat-stage);
+  background: var(--disc-surface, var(--flat-stage));
+}
+
+:root[data-style='flat'] .is-disc-view {
+  --disc-surface: color-mix(in srgb, var(--flat-card) calc(100% * var(--tile-art)), var(--flat-stage));
+  --frame-bg: var(--disc-surface);
 }
 
 :root[data-style='flat'] .channel-stage::before,

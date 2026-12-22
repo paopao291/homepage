@@ -2,6 +2,7 @@ import './style.css'
 import { pages, type Channel } from './data'
 import {
   FLAT_BLOOM_KEYFRAMES,
+  channelClipStyles,
   mailOrbSvg,
   renderChannelBanner,
   renderChannelHeroVisual,
@@ -168,9 +169,6 @@ let hoveredId: string | null = null
 let channelSwitching = false
 let channelSwitchTimer = 0
 let channelClosing = false
-let channelCloseTimer = 0
-let channelEnterTimer = 0
-let animateChannelEnter = false
 let menuPage = 0
 let menuColsPerPage = 4
 let menuRowsPerPage = 3
@@ -182,19 +180,6 @@ let menuEmbla: EmblaCarouselType | null = null
 let menuEmblaQuiet = false
 let lastClockKey = ''
 
-type ChannelTransitionOrigin = {
-  dx: number
-  dy: number
-  sx: number
-  sy: number
-  originX: number
-  originY: number
-}
-
-let lastChannelOrigin: ChannelTransitionOrigin | null = null
-const CHANNEL_ENTER_CLEANUP_MS = 820
-const CHANNEL_CLOSE_DURATION_MS = 480
-
 const menuGridObserver = new ResizeObserver(() => {
   if (view !== 'menu') return
   const stage = app.querySelector<HTMLElement>('.stage')
@@ -203,9 +188,14 @@ const menuGridObserver = new ResizeObserver(() => {
   const nextGrid = estimateMenuGrid(board.clientWidth, stage.clientHeight)
   if (nextGrid.cols !== menuColsPerPage || nextGrid.rows !== menuRowsPerPage) {
     rebuildMenuRail()
-    return
+  } else {
+    syncMenuCarousel(false)
   }
-  syncMenuCarousel(false)
+  // A breakpoint can replace the source button, even during a reversal.
+  if (activeChannel) {
+    const frame = app.querySelector<HTMLElement>('.channel-crt-frame')
+    if (frame && (channelClosing || channelZoom(frame))) positionChannel(frame, activeChannel.id)
+  }
 })
 
 /** Keeps the Disc Channel ribbon edge as one SVG path across band / S-curve / tab. */
@@ -457,17 +447,10 @@ function renderChannelPreview(channel: Channel): string {
   const backAction = isCamera || !channelStarted ? 'close-detail' : 'back-to-banner'
   const backLabel = isCamera || !channelStarted ? 'Wii Menu' : 'Back'
   const startLabel = isCamera ? (handOn ? 'Stop' : handLoading ? '…' : 'Start') : 'Start'
-  /* Avoid opacity fade over a live webcam (reads as a black cut before the CRT lands). */
-  const webcamCarry = hasWebcamStream()
-  const origin = lastChannelOrigin
-  const zoomVars = origin
-    ? `--zoom-dx:${origin.dx.toFixed(1)}px;--zoom-dy:${origin.dy.toFixed(1)}px;--zoom-sx:${origin.sx.toFixed(4)};--zoom-sy:${origin.sy.toFixed(4)};`
-    : ''
-  const enterClass = animateChannelEnter ? ' is-entering' : ''
-
   return `
-    <div class="channel-view is-open" data-channel-view>
-      <div class="channel-crt-frame ${isDisc ? 'is-disc-view' : 'is-game-view'}${isCamera ? ' is-camera-view' : ''}${webcamCarry ? ' is-webcam-carry' : ''}${enterClass}" role="dialog" aria-modal="true" aria-label="${channel.title}" style="--accent:${channel.accent};${flatSwatchVars(channel)}${zoomVars}">
+    <div class="channel-view is-open" data-channel-view style="${channelClipStyles}">
+      <div class="channel-crt-frame ${isDisc ? 'is-disc-view' : 'is-game-view'}${isCamera ? ' is-camera-view' : ''}" role="dialog" tabindex="-1" aria-modal="true" aria-label="${channel.title}" style="--accent:${channel.accent};${flatSwatchVars(channel)}">
+        <div class="channel-layout">
         <header
           class="channel-top-ribbon${isDisc ? '' : ' is-spacer'}"
           data-channel-ribbon
@@ -526,6 +509,8 @@ function renderChannelPreview(channel: Channel): string {
             <span>${startLabel}</span>
           </button>
         </footer>
+        </div>
+        ${styleMode === 'classic' ? `<span class="channel-gloss" aria-hidden="true"></span>${wiiTileFrameSvg}` : ''}
       </div>
     </div>
   `
@@ -843,7 +828,9 @@ function ensureMenuEmbla() {
 
   menuEmbla = EmblaCarousel(board, menuEmblaOptions())
   menuEmbla.on('select', onMenuEmblaSelect)
+  menuEmbla.on('scroll', followChannelTile).on('settle', followChannelTile)
   menuEmbla.on('reInit', () => {
+    followChannelTile()
     updateMenuOffpageClasses()
     updateMenuPageArrows()
   })
@@ -945,6 +932,11 @@ function rebuildMenuRail() {
   menuRowsPerPage = nextGrid.rows
   const columns = buildMenuColumns(menuColsPerPage, menuRowsPerPage)
   menuTotalCols = columns.length
+  if (activeChannel) {
+    const id = activeChannel.id
+    const column = columns.findIndex(items => items.some(item => item.id === id))
+    if (column >= 0) menuPage = Math.floor(column / menuColsPerPage)
+  }
   const pageCount = getMenuPageCount()
   menuPage = Math.max(0, Math.min(pageCount - 1, menuPage))
 
@@ -1018,7 +1010,7 @@ function setMenuPage(next: number, animate = true) {
   if (clamped === menuPage) return
   const direction = clamped > menuPage ? 'next' : 'prev'
   menuPage = clamped
-  playSwipe()
+  if (animate) playSwipe()
   if (menuEmbla) {
     menuEmblaQuiet = true
     menuEmbla.scrollTo(clamped, !animate)
@@ -1027,7 +1019,7 @@ function setMenuPage(next: number, animate = true) {
   } else {
     syncMenuCarousel(animate)
   }
-  replayFlatChannelBloom(direction)
+  if (animate) replayFlatChannelBloom(direction)
 }
 
 function renderMenu(): string {
@@ -1151,6 +1143,8 @@ function renderOverlays() {
     renderFull()
     return
   }
+  const scene = app.querySelector<HTMLElement>('[data-menu-scene]')
+  if (scene) scene.inert = !!activeChannel
   root.innerHTML = `
     ${activeChannel ? renderChannelPreview(activeChannel) : ''}
     ${renderDialog()}
@@ -1188,89 +1182,101 @@ function findChannel(id: string): Channel | undefined {
   return undefined
 }
 
-function measureChannelOrigin(
-  channelId: string,
-  fallback?: ChannelTransitionOrigin | null,
-): ChannelTransitionOrigin {
-  const vw = Math.max(1, window.innerWidth)
-  const vh = Math.max(1, window.innerHeight)
-  const scene = app.querySelector<HTMLElement>('[data-menu-scene]')
-  const tile = app.querySelector<HTMLElement>(`[data-channel-id="${channelId}"]`)
-
-  // Only read live tile rect when the menu scene is not currently zoomed/scaled
-  if (tile && (!scene || !scene.classList.contains('is-channel-open'))) {
-    const rect = tile.getBoundingClientRect()
-    const visible =
-      rect.width > 16 &&
-      rect.height > 16 &&
-      rect.right > 0 &&
-      rect.left < vw &&
-      rect.bottom > 0 &&
-      rect.top < vh
-    if (visible) {
-      const originX = rect.left + rect.width / 2
-      const originY = rect.top + rect.height / 2
-      return {
-        dx: originX - vw / 2,
-        dy: originY - vh / 2,
-        sx: Math.max(0.12, Math.min(0.92, rect.width / vw)),
-        sy: Math.max(0.12, Math.min(0.92, rect.height / vh)),
-        originX,
-        originY,
-      }
-    }
-  }
-
-  if (fallback) return fallback
-
-  return {
-    dx: 0,
-    dy: 0,
-    sx: 0.24,
-    sy: 0.24,
-    originX: vw / 2,
-    originY: vh / 2,
-  }
+function channelZoom(frame: HTMLElement) {
+  return frame.getAnimations().find(
+    motion => motion instanceof CSSTransition && motion.transitionProperty === '--channel-open',
+  )
 }
 
-function setMenuSceneZoom(open: boolean, origin: ChannelTransitionOrigin | null) {
-  const scene = app.querySelector<HTMLElement>('[data-menu-scene]')
-  if (!scene) return
-  if (origin) {
-    scene.style.setProperty('--menu-origin-x', `${origin.originX.toFixed(1)}px`)
-    scene.style.setProperty('--menu-origin-y', `${origin.originY.toFixed(1)}px`)
+// Embla's selected page changes before its rail stops. Follow the live centre
+// through the last scroll/settle event, keeping the lift-off size on Escape.
+let trackTile: (() => void) | null = null
+
+function followChannelTile() {
+  trackTile?.()
+}
+
+function positionChannel(frame: HTMLElement, id: string) {
+  const scene = app.querySelector<HTMLElement>('[data-menu-scene]')!
+  const tile = scene.querySelector<HTMLElement>(`[data-channel-id="${id}"]`)!
+  const page = tile.closest<HTMLElement>('[data-menu-page]')!
+  setMenuPage(Number(page.dataset.menuPage), false)
+
+  // Finish the incoming tile's reveal so it cannot resume half clipped at handoff.
+  for (const el of [tile, tile.querySelector('.flat-bloom-path')]) {
+    el?.getAnimations().forEach(motion => {
+      if (motion instanceof CSSAnimation && ['channelWake', 'flatBloomMorph'].includes(motion.animationName)) {
+        motion.finish()
+      }
+    })
   }
-  scene.classList.toggle('is-channel-open', open)
+  const w = scene.offsetWidth
+  const h = scene.offsetHeight
+  const bounds = scene.getBoundingClientRect()
+  const box = tile.getBoundingClientRect()
+  const scale = bounds.width / w
+  const width = box.width / scale
+  const height = box.height / scale
+  const originY = (box.top + box.height / 2 - bounds.top) / scale
+  const setX = (menu: DOMRect, button: DOMRect) => {
+    const x = (button.left + button.width / 2 - menu.left) * w / menu.width
+    scene.style.setProperty('--menu-origin-x', `${x}px`)
+    frame.style.setProperty('--anchor-x', String((x - width / 2) / Math.max(1, w - width)))
+  }
+  scene.style.setProperty('--menu-origin-y', `${originY}px`)
+  // Cover the tile with the full layout. Only the excess on the long axis
+  // is cropped. The frame opens that crop independently of the uniform zoom.
+  const cover = Math.max(width / w, height / h)
+  frame.style.setProperty('--zoom-scale', String(cover))
+  frame.style.setProperty('--crop-x', `${w - width / cover}px`)
+  frame.style.setProperty('--crop-y', `${h - height / cover}px`)
+  frame.style.setProperty('--gap-x', `${w - width}px`)
+  frame.style.setProperty('--gap-y', `${h - height}px`)
+  frame.style.setProperty('--anchor-y', String((originY - height / 2) / Math.max(1, h - height)))
+
+  // The opaque frame replaces its source, even when returning to another page.
+  const previous = scene.querySelector('.is-zoom-source')
+  if (previous !== tile) {
+    previous?.classList.remove('is-zoom-source')
+    tile.classList.add('is-zoom-source')
+  }
+
+  const tileScale = String(width / parseFloat(getComputedStyle(tile).width))
+  scene.style.setProperty('--source-scale', tileScale)
+  trackTile = () => setX(scene.getBoundingClientRect(), tile.getBoundingClientRect())
+  trackTile()
+
+  // Bring the original icon or touch caption to the tile endpoint.
+  frame.querySelector('.tile-art')?.remove()
+  const art = tile.querySelector<HTMLElement>('.disc-spin-wrap, .channel-touch-label')
+  if (!art || tile.classList.contains('is-webcam-live')) return
+  const copy = art.cloneNode(true) as HTMLElement
+  copy.classList.add('tile-art')
+  copy.setAttribute('aria-hidden', 'true')
+  copy.style.setProperty('--art-scale', tileScale)
+  const image = art.querySelector('img')
+  if (image) copy.querySelector('img')!.style.transform = getComputedStyle(image).transform
+  frame.appendChild(copy)
 }
 
 function openChannel(channel: Channel) {
-  if (channel.kind === 'empty') return
-  window.clearTimeout(channelCloseTimer)
-  window.clearTimeout(channelEnterTimer)
-  channelClosing = false
+  if (activeChannel || channel.kind === 'empty') return
   playChannelOpen()
-
-  const origin = measureChannelOrigin(channel.id)
-  lastChannelOrigin = origin
   activeChannel = channel
   channelStarted = false
   openDialog = null
-  animateChannelEnter = true
-
-  setMenuSceneZoom(true, origin)
   renderOverlays()
-  animateChannelEnter = false
+
+  const frame = app.querySelector<HTMLElement>('.channel-crt-frame')!
+  const scene = app.querySelector<HTMLElement>('[data-menu-scene]')!
+  frame.classList.add('is-at-tile')
+  positionChannel(frame, channel.id)
   syncWebcamSlot()
-
-  channelEnterTimer = window.setTimeout(() => {
-    app.querySelector('.channel-crt-frame.is-entering')?.classList.remove('is-entering')
-    syncRibbonEdge()
-  }, CHANNEL_ENTER_CLEANUP_MS)
-}
-
-function blurFocusedControl() {
-  const focused = document.activeElement
-  if (focused instanceof HTMLElement) focused.blur()
+  // Resolve the measured start before launching both halves of the zoom.
+  void frame.offsetWidth
+  scene.classList.add('is-channel-open')
+  frame.classList.remove('is-at-tile')
+  frame.focus({ preventScroll: true })
 }
 
 function clearStagePanelInlineStyles() {
@@ -1393,8 +1399,8 @@ function endSwipe(event: PointerEvent) {
   }
 }
 
-function switchActiveChannel(delta: number) {
-  if (!activeChannel || channelSwitching || channelStarted) return
+async function switchActiveChannel(delta: number) {
+  if (!activeChannel || channelClosing || channelSwitching || channelStarted) return
   const idx = allActiveChannels.findIndex((c) => c.id === activeChannel?.id)
   if (idx === -1) return
   const nextIdx = (idx + delta + allActiveChannels.length) % allActiveChannels.length
@@ -1405,13 +1411,18 @@ function switchActiveChannel(delta: number) {
   const title = app.querySelector<HTMLElement>('[data-ribbon-title]')
   const stage = app.querySelector<HTMLElement>('[data-channel-stage]')
 
-  playSwipe()
   channelSwitching = true
   window.clearTimeout(channelSwitchTimer)
-  blurFocusedControl()
-
   const nextChannel = allActiveChannels[nextIdx]
+  const frame = stage?.closest<HTMLElement>('.channel-crt-frame')
+  const opening = frame && channelZoom(frame)
+  if (opening) {
+    await Promise.allSettled([opening.finished])
+    if (channelClosing || !stage?.isConnected) return
+  }
 
+  frame?.focus({ preventScroll: true })
+  playSwipe()
   if (!panel || !stage) {
     activeChannel = nextChannel
     channelStarted = false
@@ -1432,9 +1443,9 @@ function switchActiveChannel(delta: number) {
     title?.setAttribute('data-switch', `enter-${dir}`)
 
     requestAnimationFrame(() => {
+      if (channelClosing) return
       stage.dataset.switch = `enter-${dir}-active`
       title?.setAttribute('data-switch', `enter-${dir}-active`)
-      blurFocusedControl()
     })
 
     channelSwitchTimer = window.setTimeout(() => {
@@ -1445,51 +1456,57 @@ function switchActiveChannel(delta: number) {
   }, 140)
 }
 
-function closeDetail() {
+async function closeDetail() {
   if (!activeChannel || channelClosing) return
   playBack()
   channelClosing = true
-  window.clearTimeout(channelCloseTimer)
-  window.clearTimeout(channelEnterTimer)
   window.clearTimeout(channelSwitchTimer)
   channelSwitching = false
 
-  const frame = app.querySelector<HTMLElement>('.channel-crt-frame')
-  const scene = app.querySelector<HTMLElement>('[data-menu-scene]')
-  const targetOrigin = lastChannelOrigin ?? measureChannelOrigin(activeChannel.id)
+  const id = activeChannel.id
+  const frame = app.querySelector<HTMLElement>('.channel-crt-frame')!
+  const scene = app.querySelector<HTMLElement>('[data-menu-scene]')!
+  frame.querySelectorAll('[data-switch]').forEach(el => el.removeAttribute('data-switch'))
+  clearStagePanelInlineStyles()
 
-  if (!frame) {
-    setMenuSceneZoom(false, targetOrigin)
-    if (hasWebcamStream()) parkWebcamPreview()
-    activeChannel = null
-    channelStarted = false
-    channelClosing = false
-    renderOverlays()
-    syncWebcamSlot()
-    return
+  // An in-flight opening already tracks its source. Remeasuring a hidden
+  // button here would drop its hover scale and move the reversal point.
+  if (!channelZoom(frame)) positionChannel(frame, id)
+  frame.focus({ preventScroll: true })
+  frame.querySelector<HTMLElement>('.channel-layout')!.inert = true
+  frame.classList.add('is-at-tile')
+  scene.classList.remove('is-channel-open')
+  await Promise.allSettled(frame.getAnimations().map(motion => motion.finished))
+
+  trackTile = null
+  scene.querySelector('.is-zoom-source')?.classList.remove('is-zoom-source')
+  scene.style.removeProperty('--source-scale')
+  if (hasWebcamStream()) parkWebcamPreview()
+  activeChannel = null
+  channelStarted = false
+  channelClosing = false
+  renderOverlays()
+  syncWebcamSlot()
+  scene.querySelector<HTMLElement>(`[data-channel-id="${id}"]`)?.focus({ preventScroll: true })
+}
+
+function showGame(started: boolean) {
+  channelStarted = started
+  renderOverlays()
+  const target = started ? '[data-dock-back]' : '[data-dock-start]'
+  app.querySelector<HTMLElement>(target)?.focus({ preventScroll: true })
+}
+
+function keepChannelFocus(event: KeyboardEvent) {
+  const frame = app.querySelector<HTMLElement>('.channel-crt-frame')!
+  const items = Array.from(frame.querySelectorAll<HTMLElement>('button:enabled, a[href], [tabindex="0"]'))
+    .filter(el => getComputedStyle(el).visibility === 'visible')
+  const end = event.shiftKey ? items[0] : items.at(-1)
+  if (channelClosing || document.activeElement === frame || document.activeElement === end || !frame.contains(document.activeElement)) {
+    event.preventDefault()
+    const next = event.shiftKey ? items.at(-1) : items[0]
+    if (!channelClosing) next?.focus({ preventScroll: true })
   }
-
-  frame.style.setProperty('--zoom-dx', `${targetOrigin.dx.toFixed(1)}px`)
-  frame.style.setProperty('--zoom-dy', `${targetOrigin.dy.toFixed(1)}px`)
-  frame.style.setProperty('--zoom-sx', targetOrigin.sx.toFixed(4))
-  frame.style.setProperty('--zoom-sy', targetOrigin.sy.toFixed(4))
-  frame.classList.remove('is-entering')
-  frame.classList.add('is-closing')
-
-  if (scene) {
-    scene.style.setProperty('--menu-origin-x', `${targetOrigin.originX.toFixed(1)}px`)
-    scene.style.setProperty('--menu-origin-y', `${targetOrigin.originY.toFixed(1)}px`)
-    scene.classList.remove('is-channel-open')
-  }
-
-  channelCloseTimer = window.setTimeout(() => {
-    if (hasWebcamStream()) parkWebcamPreview()
-    activeChannel = null
-    channelStarted = false
-    channelClosing = false
-    renderOverlays()
-    syncWebcamSlot()
-  }, CHANNEL_CLOSE_DURATION_MS)
 }
 
 const MENU_FONTS_HREF =
@@ -1613,11 +1630,11 @@ app.addEventListener('click', (event) => {
   }
   if (action === 'back-to-banner') {
     playBack()
-    channelStarted = false
-    renderOverlays()
+    showGame(false)
     return
   }
   if (action === 'start-channel' && activeChannel) {
+    if (channelSwitching || channelClosing) return
     if (activeChannel.kind === 'camera') {
       if (!isHandPointerSupported()) return
       playSelectUnlessRecent()
@@ -1631,8 +1648,7 @@ app.addEventListener('click', (event) => {
     }
     if (activeChannel.kind === 'game') {
       playSelectUnlessRecent()
-      channelStarted = true
-      renderOverlays()
+      showGame(true)
     }
     return
   }
@@ -1696,7 +1712,7 @@ app.addEventListener('pointerdown', (event) => {
 
   // Menu paging is Embla. Keep pointer swipes only for channel-detail switching.
   if (view !== 'menu' || openDialog || !activeChannel) return
-  if (channelStarted || channelSwitching) return
+  if (channelStarted || channelSwitching || channelClosing) return
 
   const target = event.target as HTMLElement
   const stage = target.closest<HTMLElement>('[data-channel-stage]')
@@ -1792,6 +1808,11 @@ window.addEventListener('keydown', (event) => {
 
   if (view !== 'menu') return
 
+  if (event.key === 'Tab' && activeChannel) {
+    keepChannelFocus(event)
+    return
+  }
+
   if (event.key === 'Escape') {
     if (openDialog) {
       playBack()
@@ -1801,8 +1822,7 @@ window.addEventListener('keydown', (event) => {
     }
     if (channelStarted) {
       playBack()
-      channelStarted = false
-      renderOverlays()
+      showGame(false)
       return
     }
     if (activeChannel) {
@@ -1811,12 +1831,20 @@ window.addEventListener('keydown', (event) => {
     return
   }
 
-  if (event.key === 'ArrowLeft') {
-    if (activeChannel && !channelStarted) switchActiveChannel(-1)
-    else if (!activeChannel && !openDialog) setMenuPage(menuPage - 1)
-  } else if (event.key === 'ArrowRight') {
-    if (activeChannel && !channelStarted) switchActiveChannel(1)
-    else if (!activeChannel && !openDialog) setMenuPage(menuPage + 1)
+  if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return
+  if (openDialog || channelStarted) return
+  event.preventDefault()
+  const step = event.key === 'ArrowLeft' ? -1 : 1
+  if (activeChannel) {
+    switchActiveChannel(step)
+    return
+  }
+  const previous = menuPage
+  setMenuPage(menuPage + step)
+  if (previous !== menuPage) {
+    // Enter during paging should open the incoming page's channel.
+    app.querySelector<HTMLElement>(`[data-menu-page="${menuPage}"] [data-channel-id]`)
+      ?.focus({ preventScroll: true })
   }
 })
 
