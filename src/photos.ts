@@ -71,12 +71,32 @@ export function syncPhotoStrip(strip: HTMLElement, channels: Channel[], current:
 }
 
 // Preserve the current fade at the tile end of the reversible zoom.
-export function syncPhotoOrigin(frame: HTMLElement, tile: HTMLElement | null) {
+export function syncPhotoOrigin(frame: HTMLElement, tile: HTMLElement | null, tileHeight: number) {
   frame.querySelector(':scope > .photo-tile')?.remove()
   const source = tile?.querySelector<HTMLElement>('.photo-tile')
   if (!source) return
   const copy = source.cloneNode(true) as HTMLElement
   const color = source.querySelector<HTMLElement>('.photo-color')!
   copy.querySelector<HTMLElement>('.photo-color')!.style.opacity = getComputedStyle(color).opacity
+  // Reproduce object-fit: cover at both endpoints. The thumbnail starts
+  // centred, then its focal point moves to the final crop above the dock.
+  const slide = frame.querySelector<HTMLElement>('.photo-stage [data-offset="0"]')
+  if (slide) {
+    const image = slide.querySelector('img')!
+    const ratio = Number(image.getAttribute('width')) / Number(image.getAttribute('height'))
+    const [fx, fy] = slide.style.getPropertyValue('--focus').trim().split(/\s+/).map(parseFloat)
+    const height = Math.max(slide.offsetHeight, slide.offsetWidth / ratio)
+    const width = height * ratio
+    const dock = frame.querySelector<HTMLElement>('.channel-dock')!
+    const x = (slide.offsetWidth - width) * (Number.isFinite(fx) ? fx / 100 - 0.5 : 0)
+    const y = (slide.offsetHeight - height) * (Number.isFinite(fy) ? fy / 100 - 0.5 : 0)
+    copy.style.width = `${width}px`
+    copy.style.height = `${height}px`
+    copy.style.setProperty('--photo-x', `${x}px`)
+    copy.style.setProperty('--photo-y', `${y - dock.offsetHeight / 2}px`)
+    copy.style.setProperty('--photo-scale', String(tileHeight / height))
+    copy.style.setProperty('--photo', `url("${image.src}"), var(--preview)`)
+    copy.style.setProperty('--preview', slide.style.getPropertyValue('--preview'))
+  }
   frame.appendChild(copy)
 }

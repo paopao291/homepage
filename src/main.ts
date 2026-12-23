@@ -44,10 +44,6 @@ import {
   syncWebcamSlot,
 } from './handPointerFacade'
 import { initMouseCursor } from './mouseCursor'
-import EmblaCarousel, {
-  type EmblaCarouselType,
-  type EmblaOptionsType,
-} from 'embla-carousel'
 
 type View = 'warning' | 'menu'
 type DialogKind = 'options' | 'sd' | 'board' | null
@@ -176,11 +172,7 @@ let menuPage = 0
 let menuColsPerPage = 4
 let menuRowsPerPage = 3
 let menuTotalCols = 0
-/** Side inset used by Embla `align` so active pages keep Wii peek margins. */
-let menuSideMargin = 0
-let menuEmbla: EmblaCarouselType | null = null
-/** Skip swipe SFX/bloom when we initiated the scroll ourselves. */
-let menuEmblaQuiet = false
+let menuPageStride = 0
 let lastClockKey = ''
 
 type ChannelTransitionOrigin = {
@@ -202,7 +194,7 @@ const menuGridObserver = new ResizeObserver(() => {
   if (nextGrid.cols !== menuColsPerPage || nextGrid.rows !== menuRowsPerPage) {
     rebuildMenuRail()
   } else {
-    syncMenuCarousel(false)
+    syncMenuCarousel()
   }
 
   // Split-view resizing can replace the tile while the frame is moving.
@@ -281,11 +273,11 @@ function bindRibbonEdge() {
 type SwipeState = {
   pointerId: number
   pointerType: string
-  gestureId: number
+  tile: HTMLElement | null
   startX: number
   startY: number
-  dx: number
-  dy: number
+  hasPrev: boolean
+  hasNext: boolean
   tracking: boolean
   dragging: boolean
   captureEl: HTMLElement
@@ -295,17 +287,9 @@ type SwipeState = {
 }
 
 let swipe: SwipeState | null = null
-/** Monotonic id per press; click suppress is tied to a gesture so it cannot stick. */
-let pointerGestureId = 0
-/** A horizontal drag, even one that snaps back, must not open a tile. */
-let suppressClickGestureId = 0
-// Track the finger early, but require a deliberate drag to change channels.
-const SWIPE_AXIS_LOCK_MOUSE = 18
-const SWIPE_AXIS_LOCK_TOUCH = 6
-
-function axisLockFor(pointerType: string) {
-  return pointerType === 'touch' ? SWIPE_AXIS_LOCK_TOUCH : SWIPE_AXIS_LOCK_MOUSE
-}
+// Ignore only the compatibility click belonging to the current press.
+let suppressPointerClick = false
+const TAP_SLOP = 10
 
 const weekdays = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'] as const
 const allActiveChannels: Channel[] = pages
@@ -814,72 +798,11 @@ function updateMenuOffpageClasses(rail?: HTMLElement | null) {
   if (focusedPage && Number(focusedPage.dataset.menuPage) !== menuPage) focusCurrentPage()
 }
 
-function menuEmblaOptions(): EmblaOptionsType {
-  return {
-    // Snap only to pages; peek spacers are siblings but not snap targets.
-    slides: '.channel-page',
-    // Inset every page by the Wii side margin (spacers make scroll target 0 valid).
-    align: () => menuSideMargin,
-    containScroll: false,
-    dragFree: false,
-    skipSnaps: false,
-    duration: 28,
-    startIndex: menuPage,
-    // Touch follows the finger directly. Embla still owns snap positions and mouse dragging.
-    watchDrag: touchMenu.matches ? false : (_, event) =>
-      event.type === 'mousedown' && view === 'menu' && !activeChannel && !openDialog,
-  }
+function positionMenuRail(rail: HTMLElement) {
+  rail.style.transform = `translate3d(${-menuPage * menuPageStride}px, 0, 0)`
 }
 
-function destroyMenuEmbla() {
-  menuEmbla?.destroy()
-  menuEmbla = null
-  menuEmblaQuiet = false
-}
-
-function onMenuEmblaSelect() {
-  if (!menuEmbla) return
-  const index = menuEmbla.selectedScrollSnap()
-  const quiet = menuEmblaQuiet
-  menuEmblaQuiet = false
-  if (index === menuPage) {
-    updateMenuOffpageClasses()
-    updateMenuPageArrows()
-    return
-  }
-  const direction = index > menuPage ? 'next' : 'prev'
-  menuPage = index
-  updateMenuOffpageClasses()
-  updateMenuPageArrows()
-  if (!quiet) {
-    playSwipe()
-    replayFlatChannelBloom(direction)
-  }
-}
-
-function ensureMenuEmbla() {
-  const board = app.querySelector<HTMLElement>('[data-channel-board]')
-  if (!board) return
-
-  if (menuEmbla) {
-    menuEmbla.reInit(menuEmblaOptions())
-    const current = menuEmbla.selectedScrollSnap()
-    if (current !== menuPage) {
-      menuEmblaQuiet = true
-      menuEmbla.scrollTo(menuPage, true)
-    }
-    return
-  }
-
-  menuEmbla = EmblaCarousel(board, menuEmblaOptions())
-  menuEmbla.on('select', onMenuEmblaSelect)
-  menuEmbla.on('reInit', () => {
-    updateMenuOffpageClasses()
-    updateMenuPageArrows()
-  })
-}
-
-function syncMenuCarousel(_animate = true) {
+function syncMenuCarousel() {
   if (view !== 'menu') return
   const stage = app.querySelector<HTMLElement>('.stage')
   const board = app.querySelector<HTMLElement>('[data-channel-board]')
@@ -920,7 +843,7 @@ function syncMenuCarousel(_animate = true) {
 
   const colWidth = Math.max(76, Math.min(colWidthByWidth, colWidthByHeight))
   const actualPageWidth = colsPerPage * colWidth + Math.max(0, colsPerPage - 1) * gap
-  menuSideMargin = Math.max(baseSideMargin, (board.clientWidth - actualPageWidth) / 2)
+  const menuSideMargin = Math.max(baseSideMargin, (board.clientWidth - actualPageWidth) / 2)
   // Short viewports can leave a whole extra column beside the centered grid.
   // Keep the same peek as a width-limited grid, at most half a tile.
   const peek = Math.min(baseSideMargin - gap, colWidth / 2)
@@ -946,7 +869,8 @@ function syncMenuCarousel(_animate = true) {
     colEl.style.width = `${colWidth}px`
   })
 
-  ensureMenuEmbla()
+  menuPageStride = actualPageWidth + menuSideMargin - peek
+  positionMenuRail(rail)
   updateMenuOffpageClasses(rail)
   updateMenuPageArrows()
 }
@@ -972,7 +896,6 @@ function rebuildMenuRail() {
   if (!stage || !board || !rail) return
 
   const focusedId = document.activeElement?.closest<HTMLElement>('[data-channel-id]')?.dataset.channelId
-  destroyMenuEmbla()
 
   if (styleMode === 'flat') ensureFlatBloomKeyframes()
   const nextGrid = estimateMenuGrid(board.clientWidth, stage.clientHeight)
@@ -993,19 +916,18 @@ function rebuildMenuRail() {
     const start = p * menuColsPerPage
     pagesHtml.push(renderChannelPage(columns.slice(start, start + menuColsPerPage), p))
   }
-  // Spacers are not snap targets (see slides: '.channel-page') but reserve Wii peek room.
+  // Leave room for the adjacent page at either edge.
   rail.innerHTML =
     `<div class="channel-peek-spacer" aria-hidden="true"></div>` +
     pagesHtml.join('') +
     `<div class="channel-peek-spacer" aria-hidden="true"></div>`
-  syncMenuCarousel(false)
+  syncMenuCarousel()
   if (focusedId) app.querySelector<HTMLElement>(`[data-channel-id="${focusedId}"]`)?.focus({ preventScroll: true })
   syncWebcamSlot()
 }
 
 function bindMenuGrid() {
   menuGridObserver.disconnect()
-  destroyMenuEmbla()
   const stage = app.querySelector<HTMLElement>('.stage')
   const board = app.querySelector('[data-channel-board]')
   if (!stage || !board) return
@@ -1013,62 +935,21 @@ function bindMenuGrid() {
   rebuildMenuRail()
 }
 
-/**
- * Flat-only: replay circle→pillow bloom on the active page's tiles.
- * `next` staggers left → right; `prev` (left arrow) staggers right → left.
- */
-function replayFlatChannelBloom(direction: 'next' | 'prev' = 'next') {
-  if (styleMode !== 'flat' || view !== 'menu' || touchMenu.matches) return
-  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
-
-  ensureFlatBloomKeyframes()
+function setMenuPage(next: number, animate = true) {
   const rail = app.querySelector<HTMLElement>('[data-channel-rail]')
   if (!rail) return
-
-  const colsPerPage = Math.max(1, menuColsPerPage)
-  const first = menuPage * colsPerPage
-  const last = first + colsPerPage - 1
-  const maxLocalCol = colsPerPage - 1
-  const paths: SVGPathElement[] = []
-
-  rail.querySelectorAll<HTMLElement>('.channel-col').forEach((col, index) => {
-    if (index < first || index > last) return
-    const localCol = index - first
-    const staggerCol = direction === 'prev' ? maxLocalCol - localCol : localCol
-    col.querySelectorAll<HTMLElement>('.channel').forEach((channel, row) => {
-      channel.style.setProperty('--i', String(staggerCol * menuRowsPerPage + row))
-      const path = channel.querySelector<SVGPathElement>('.flat-bloom-path')
-      if (path) paths.push(path)
-    })
-  })
-
-  if (!paths.length) return
-
-  paths.forEach((el) => {
-    el.style.animation = 'none'
-  })
-  void rail.offsetWidth
-  paths.forEach((el) => {
-    el.style.removeProperty('animation')
-  })
-}
-
-function setMenuPage(next: number, animate = true) {
-  const pageCount = getMenuPageCount()
-  const clamped = Math.max(0, Math.min(pageCount - 1, next))
-  if (clamped === menuPage) return
-  const direction = clamped > menuPage ? 'next' : 'prev'
+  const clamped = Math.max(0, Math.min(getMenuPageCount() - 1, next))
+  const delta = clamped - menuPage
+  if (!delta) return
+  const offset = takeOffset(rail)
   menuPage = clamped
-  if (animate) playSwipe()
-  if (menuEmbla) {
-    menuEmblaQuiet = true
-    menuEmbla.scrollTo(clamped, !animate)
-    updateMenuOffpageClasses()
-    updateMenuPageArrows()
-  } else {
-    syncMenuCarousel(animate)
+  positionMenuRail(rail)
+  updateMenuOffpageClasses(rail)
+  updateMenuPageArrows()
+  if (animate) {
+    settleTrack(rail, offset + delta * menuPageStride)
+    playSwipe()
   }
-  if (animate) replayFlatChannelBloom(direction)
 }
 
 function showChannelPage(id: string) {
@@ -1297,7 +1178,7 @@ function measureChannelOrigin(
     const width = box.width / scale
     const height = box.height / scale
     const visible = width > 16 && height > 16 &&
-      left >= -1 && left + width <= vw + 1 && top + height > 0 && top < vh
+      left < vw && left + width > 0 && top + height > 0 && top < vh
     if (visible) {
       const originX = left + width / 2
       const originY = top + height / 2
@@ -1361,7 +1242,7 @@ function setZoomOrigin(frame: HTMLElement, scene: HTMLElement, origin: ChannelTr
   }
 
   // Bring the original icon or touch caption to the tile endpoint.
-  syncPhotoOrigin(frame, tile)
+  syncPhotoOrigin(frame, tile, touchMenu.matches ? height / cover : height)
   frame.querySelector('.tile-art')?.remove()
   if (!tile) return
   const tileScale = String(width / parseFloat(getComputedStyle(tile).width))
@@ -1479,61 +1360,65 @@ function applyChannelChrome(channel: Channel) {
   syncWebcamSlot()
 }
 
-// Keep the live drag separate from Embla's transform. An interrupted slide
-// continues from the displayed offset instead of jumping to its destination.
+// A new press stops the snap under the pointer. Read computed style only
+// when interrupting an actual animation, never on the normal drag path.
+const snaps = new WeakMap<HTMLElement, Animation>()
+
 function takeOffset(track: HTMLElement) {
-  const offset = Number.parseFloat(getComputedStyle(track).translate) || 0
-  for (const motion of track.getAnimations()) {
-    if (motion.id === 'page-snap') motion.cancel()
+  const motion = snaps.get(track)
+  let offset = Number.parseFloat(track.style.translate) || 0
+  if (motion?.playState === 'running') {
+    offset = Number.parseFloat(getComputedStyle(track).translate) || 0
+    motion.cancel()
   }
+  snaps.delete(track)
+  track.style.removeProperty('translate')
   return offset
 }
 
 function settleTrack(track: HTMLElement, from: number) {
   track.style.removeProperty('translate')
   if (Math.abs(from) < 1) return
-  track.animate([{ translate: `${from}px` }, { translate: '0px' }], {
-    id: 'page-snap',
-    duration: Math.min(225, 130 + Math.abs(from) * 0.25),
-    easing: 'cubic-bezier(0.18, 0.8, 0.25, 1)',
+  const motion = track.animate([{ translate: `${from}px` }, { translate: '0px' }], {
+    duration: Math.min(165, 85 + Math.abs(from) * 0.22),
+    easing: 'cubic-bezier(0.18, 0.75, 0.25, 1)',
   })
+  snaps.set(track, motion)
 }
 
 function endSwipe(event: PointerEvent) {
   if (!swipe || swipe.pointerId !== event.pointerId) return
-
-  const { dx, dragging: wasDragging, pointerId, pointerType, gestureId, captureEl, track, startTime } = swipe
+  const { dragging, tracking, pointerType, tile, captureEl, track, offset, startX, startY, startTime } = swipe
   swipe = null
-  captureEl.classList.remove('is-swiping')
-  document.documentElement.classList.remove('is-grabbing')
-
-  if (wasDragging && pointerType !== 'touch') {
-    try {
-      captureEl.releasePointerCapture(pointerId)
-    } catch {
-      /* already released */
+  app.removeEventListener(swipeMoveEvent, moveSwipe)
+  const released = event.type === 'pointerup'
+  const dx = event.clientX - startX
+  const distance = Math.abs(dx)
+  if (!dragging) {
+    // A small amount of finger movement is still a tap. Activate the original
+    // tile before the browser can retarget a delayed click to a moving page.
+    if (released && tracking && tile && pointerType === 'touch' &&
+        Math.hypot(dx, event.clientY - startY) < TAP_SLOP) {
+      const channel = findChannel(tile.dataset.channelId!)
+      if (channel) {
+        suppressPointerClick = true
+        openChannel(channel)
+      }
     }
+    if (track && offset) settleTrack(track, offset)
+    return
   }
 
-  if (!wasDragging) return
-  suppressClickGestureId = gestureId
-  const distance = Math.abs(dx)
+  captureEl.classList.remove('is-swiping')
+  document.documentElement.classList.remove('is-grabbing')
+  suppressPointerClick = released
   const flick = distance >= 20 && distance / Math.max(1, event.timeStamp - startTime) > 0.45
-  const commit = event.type === 'pointerup' &&
-    (pointerType === 'touch' ? distance >= 44 || flick : distance >= 56)
+  const commit = released && (pointerType === 'touch' ? distance >= 44 || flick : distance >= 56)
   const delta = dx < 0 ? 1 : -1
   if (track?.matches('[data-channel-rail]')) {
     const next = menuPage + delta
-    const move = commit && next >= 0 && next < getMenuPageCount()
-    const offset = takeOffset(track)
-    if (move) {
-      const stride = track.querySelector<HTMLElement>('.channel-page')!.offsetWidth
-      setMenuPage(next, false)
-      playSwipe()
-      settleTrack(track, offset + delta * stride)
-    } else {
-      settleTrack(track, offset)
-    }
+    if (commit && next >= 0 && next < getMenuPageCount()) setMenuPage(next)
+    else settleTrack(track, takeOffset(track))
     return
   }
 
@@ -1694,10 +1579,10 @@ function tickClock() {
 }
 
 app.addEventListener('click', (event) => {
-  if (event.detail > 0 && suppressClickGestureId !== 0 && suppressClickGestureId === pointerGestureId) {
+  if (event.detail > 0 && suppressPointerClick) {
     event.preventDefault()
     event.stopPropagation()
-    suppressClickGestureId = 0
+    suppressPointerClick = false
     return
   }
 
@@ -1838,7 +1723,7 @@ app.addEventListener('click', (event) => {
 app.addEventListener('pointerdown', (event) => {
   if (event.button !== 0) return
 
-  pointerGestureId += 1
+  if (event.isPrimary) suppressPointerClick = false
 
   // Confirm chime on press (not click) so Wii buttons feel immediate.
   // Skip back/close — those keep playBack on the click handler.
@@ -1861,44 +1746,47 @@ app.addEventListener('pointerdown', (event) => {
   if (channelStarted || channelSwitching || channelClosing) return
 
   const target = event.target as HTMLElement
-  const menuDrag = !activeChannel && (event.pointerType === 'touch' || touchMenu.matches)
+  const menuDrag = !activeChannel
   const stage = target.closest<HTMLElement>(menuDrag ? '.stage' : '[data-channel-stage]')
   if (!stage || target.closest('[data-action], a')) return
   if (menuDrag && getMenuPageCount() < 2) return
 
-  // Don't capture yet — wait until a real horizontal drag starts
+  const track = stage.querySelector<HTMLElement>(menuDrag ? '[data-channel-rail]' : '.photo-strip')
+  const offset = track ? takeOffset(track) : 0
+  if (track && offset) track.style.translate = `${offset}px`
   swipe = {
     pointerId: event.pointerId,
     pointerType: event.pointerType,
-    gestureId: pointerGestureId,
+    tile: menuDrag ? target.closest<HTMLElement>('[data-channel-id]') : null,
     startX: event.clientX,
     startY: event.clientY,
-    dx: 0,
-    dy: 0,
+    hasPrev: menuDrag ? menuPage > 0 : !!track?.querySelector('[data-offset="-1"]'),
+    hasNext: menuDrag ? menuPage < getMenuPageCount() - 1 : !!track?.querySelector('[data-offset="1"]'),
     tracking: true,
     dragging: false,
     captureEl: stage,
-    track: stage.querySelector<HTMLElement>(menuDrag ? '[data-channel-rail]' : '.photo-strip'),
-    offset: 0,
+    track,
+    offset,
     startTime: event.timeStamp,
   }
+  app.addEventListener(swipeMoveEvent, moveSwipe, { passive: true })
 })
 
-app.addEventListener('pointermove', (event) => {
+function moveSwipe(event: Event) {
+  if (!(event instanceof PointerEvent)) return
   if (!swipe || swipe.pointerId !== event.pointerId || !swipe.tracking) return
 
-  swipe.dx = event.clientX - swipe.startX
-  swipe.dy = event.clientY - swipe.startY
+  const dx = event.clientX - swipe.startX
+  const dy = event.clientY - swipe.startY
 
   if (!swipe.dragging) {
-    const lock = axisLockFor(swipe.pointerType)
-    if (Math.abs(swipe.dx) < lock && Math.abs(swipe.dy) < lock) return
-    if (Math.abs(swipe.dy) > Math.abs(swipe.dx)) {
+    const lock = swipe.pointerType === 'touch' ? TAP_SLOP : 5
+    if (Math.hypot(dx, dy) < lock) return
+    if (Math.abs(dy) > Math.abs(dx)) {
       swipe.tracking = false
       return
     }
     swipe.dragging = true
-    if (swipe.track) swipe.offset = takeOffset(swipe.track)
     swipe.captureEl.classList.add('is-swiping')
     // Touch: skip capture — setPointerCapture often swallows the following click on mobile.
     if (swipe.pointerType !== 'touch') {
@@ -1911,11 +1799,9 @@ app.addEventListener('pointermove', (event) => {
     }
   }
 
-  const { track, dx, offset } = swipe
+  const { track, offset } = swipe
   if (track) {
-    const atEdge = track.matches('[data-channel-rail]')
-      ? (dx > 0 ? menuPage === 0 : menuPage === getMenuPageCount() - 1)
-      : !track.querySelector(dx > 0 ? '[data-offset="-1"]' : '[data-offset="1"]')
+    const atEdge = dx > 0 ? !swipe.hasPrev : !swipe.hasNext
     // Only resist at the end of the rail or at a Disc/Camera boundary.
     const x = offset + (atEdge ? dx * 0.18 : dx)
     track.style.translate = `${x}px`
@@ -1923,16 +1809,20 @@ app.addEventListener('pointermove', (event) => {
   }
   const panel = swipe.captureEl.querySelector<HTMLElement>('[data-stage-panel]')
   if (!panel) return
-  const distance = Math.abs(swipe.dx)
-  const x = distance <= 132 ? swipe.dx : Math.sign(swipe.dx) * (132 + (distance - 132) * 0.3)
+  const distance = Math.abs(dx)
+  const x = distance <= 132 ? dx : Math.sign(dx) * (132 + (distance - 132) * 0.3)
   panel.style.setProperty('--drag-x', `${x}px`)
   panel.style.opacity = String(1 - Math.min(0.28, Math.abs(x) / 320))
-})
+}
 
+// Use the latest hardware sample where supported, without waiting for the
+// browser to deliver a coalesced pointermove at the next render.
+const swipeMoveEvent = 'onpointerrawupdate' in window ? 'pointerrawupdate' : 'pointermove'
 app.addEventListener('pointerup', endSwipe)
 app.addEventListener('pointercancel', endSwipe)
 
 app.addEventListener('pointerover', (event) => {
+  if (event.pointerType === 'touch' || swipe?.dragging) return
   const interactive = (event.target as HTMLElement).closest<HTMLElement>(
     '[data-channel-id], .wii-orb-btn, .sd-card-btn, .wii-pill-btn, .page-arrow, .stage-arrow',
   )

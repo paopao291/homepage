@@ -8,7 +8,10 @@
 .photo-ink {
   position: absolute;
   inset: 0;
-  background: var(--photo) center / cover no-repeat;
+  background-image: var(--photo);
+  background-position: center;
+  background-size: cover;
+  background-repeat: no-repeat;
 }
 
 .photo-ink {
@@ -54,29 +57,40 @@
 
 .channel-crt-frame > .photo-tile {
   position: absolute;
-  inset: 0;
-  opacity: var(--tile-art);
+  z-index: 4;
+  left: 50%;
+  top: 50%;
+  overflow: visible;
+  transform:
+    translate(calc(-50% + var(--channel-open) * var(--photo-x, 0px)),
+              calc(-50% + var(--channel-open) * var(--photo-y, 0px)))
+    scale(calc(var(--channel-open) + var(--closed) * var(--photo-scale, 1)));
+  opacity: clamp(0, var(--closed) * 12, 1);
+}
+
+/* Cover the strip of the previous crop as the bottom bar slides in. */
+.channel-crt-frame > .photo-tile::after {
+  content: '';
+  position: absolute;
+  inset: 100% 0 -100%;
+  background: var(--frame-bg);
 }
 
 @media (hover: none) {
-  /* Match the crop of the thumbnail inside the uniformly scaled viewport. */
+  .channel:not(:focus-visible, .is-hand-hover) .photo-ink {
+    display: none;
+  }
+
   .channel-crt-frame > .photo-tile {
-    inset: calc(var(--crop-y) / 2) calc(var(--crop-x) / 2);
-    width: auto;
-    height: auto;
-    transition: opacity 105ms ease-in;
+    transition: transform var(--channel-zoom), opacity 80ms ease-in 245ms;
   }
 
-  .is-at-tile > .photo-tile {
-    transition-delay: 185ms;
+  .channel-crt-frame > .tile-art {
+    z-index: 5;
   }
 
-  .photo-stage {
-    transition: opacity 155ms ease-out 100ms;
-  }
-
-  .is-at-tile .photo-stage {
-    transition-delay: 25ms;
+  .channel-crt-frame.is-at-tile > .photo-tile {
+    transition-delay: 0s, 15ms;
   }
 }
 
@@ -95,8 +109,9 @@
   background: #101010;
 }
 
-.photo-stage {
-  opacity: clamp(0, (var(--channel-open) - 0.2) / 0.64, 1);
+/* Keep the preview opaque beneath the fading thumbnail and the dock. */
+.channel-crt-frame.is-game-view:has(.photo-stage) {
+  --frame-bg: var(--flat-dock, #dadeda);
 }
 
 .photo-strip {

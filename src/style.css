@@ -286,7 +286,6 @@ html.has-custom-mouse-cursor.is-grabbing * {
   background: linear-gradient(180deg, #dde2e6 0%, #f1f4f6 14%, #f4f6f8 68%, #e6ebef 100%);
   transform-origin: var(--menu-origin-x, 50%) var(--menu-origin-y, 50%);
   transform: scale(1);
-  filter: brightness(1);
   /*
    * Real Wii zoom keeps the menu visible while dimming it (not opacity→0→black).
    * Mid-transition shows darkened tiles around the growing CRT — see ref open ~0.3–0.5s.
@@ -294,7 +293,7 @@ html.has-custom-mouse-cursor.is-grabbing * {
   transition:
     transform var(--channel-zoom),
     filter var(--channel-zoom);
-  will-change: transform, filter;
+  will-change: transform;
 }
 
 .menu-scene.is-channel-open {
@@ -358,10 +357,6 @@ html.has-custom-mouse-cursor.is-grabbing * {
 }
 
 .channel-board {
-  /*
-    Embla viewport: continuous Wii peek with page snaps.
-    Drag/tap conflict is handled by Embla; we only size pages.
-  */
   width: 100%;
   height: auto;
   margin-block: auto;
@@ -431,7 +426,7 @@ html.has-custom-mouse-cursor.is-grabbing * {
 .channel-rail {
   display: flex;
   align-items: stretch;
-  /* No container gap: spacers must sit flush so Embla align math stays exact. */
+  will-change: translate;
   gap: 0;
   touch-action: pan-y pinch-zoom;
 }
@@ -448,7 +443,6 @@ html.has-custom-mouse-cursor.is-grabbing * {
   gap: var(--channel-gap);
   min-width: 0;
   box-sizing: content-box;
-  /* Padding (not margin) so Embla includes page-to-page spacing in slide size */
   padding-right: var(--page-gap, var(--channel-gap));
 }
 
@@ -469,16 +463,10 @@ html.has-custom-mouse-cursor.is-grabbing * {
   animation-play-state: paused !important;
 }
 
-/* Keep adjacent pages fully drawn throughout a touch drag, including columns
-   whose animations would otherwise be paused at their first frame. */
-@media (hover: none) {
-  .channel-page:not(.is-initial-page) :is(.channel, .flat-bloom-path) {
-    animation: none !important;
-  }
-}
-
-.channel-col[inert] .channel-touch-label {
-  display: none;
+/* Only the initial page has an entrance. Neighbouring tiles and captions
+   must be fully painted before the first drag brings them into view. */
+.channel-page:not(.is-initial-page) :is(.channel, .flat-bloom-path) {
+  animation: none !important;
 }
 
 /* ========== Glossy Wii Page Arrows (Floating over Peek Edges) ========== */
