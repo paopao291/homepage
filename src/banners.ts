@@ -151,13 +151,19 @@ const CHANNEL_CLIP_D = buildNormalizedPath(0.006, CHANNEL_CURVE_SEGMENTS, 1, 1)
 
 // CSS can interpolate matching shape() commands, whereas switching SVG
 // clip-path URLs is discrete. Use the same cubic curves as the actual tiles.
-function clipShape(startY: number, segments: typeof TILE_CURVE_SEGMENTS) {
+function clipShape(startY: number, segments: typeof TILE_CURVE_SEGMENTS, width = 1, height = 1) {
   const pct = (n: number) => `${Number((n * 100).toFixed(4))}%`
-  const point = (x: number, y: number) => `${pct(x)} ${pct(y)}`
+  const point = (x: number, y: number) =>
+    `${pct(0.5 + (x - 0.5) * width)} ${pct(0.5 + (y - 0.5) * height)}`
   const curves = segments.map(([x1, y1, x2, y2, x, y]) =>
     `curve to ${point(x, y)} with ${point(x1, y1)} / ${point(x2, y2)}`,
   )
-  return `shape(from 50% ${pct(startY)}, ${curves.join(', ')}, close)`
+  return `shape(from ${point(0.5, startY)}, ${curves.join(', ')}, close)`
+}
+
+// In a fixed-size frame the tile occupies only the centre of the scaled viewport.
+export function tileClipShape(width = 1, height = 1) {
+  return clipShape(0.008, TILE_CURVE_SEGMENTS, width, height)
 }
 
 // Snap the controls to corners and edge midpoints for the portrait rectangle.
@@ -166,7 +172,7 @@ const squareEdges = TILE_CURVE_SEGMENTS.map(segment =>
 )
 
 export const channelClipStyles = `
-  --tile-clip: ${clipShape(0.008, TILE_CURVE_SEGMENTS)};
+  --tile-clip: ${tileClipShape()};
   --wide-clip: ${clipShape(0.006, CHANNEL_CURVE_SEGMENTS)};
   --portrait-clip: ${clipShape(0, squareEdges)};
 `

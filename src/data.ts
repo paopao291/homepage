@@ -6,7 +6,7 @@ export type Channel = {
   subtitle?: string
   kind: ChannelKind
   accent: string
-  photo?: { alt: string; lightInk?: boolean }
+  photo?: { alt: string; focus?: string; featured?: boolean; lightInk?: boolean }
   genre?: string
   year?: string
   players?: string
@@ -31,7 +31,7 @@ export const pages: Channel[][] = [
       kind: 'game',
       accent: '#39ff14',
       genre: 'Twilight',
-      photo: { alt: '赤いジャケットをなびかせ、夕暮れの空を背に走る人。' },
+      photo: { focus: '68% 50%', featured: true, alt: '赤いジャケットをなびかせ、夕暮れの空を背に走る人。' },
     },
     {
       id: 'game-02',
@@ -39,7 +39,7 @@ export const pages: Channel[][] = [
       kind: 'game',
       accent: '#ff10f0',
       genre: 'Botanical',
-      photo: { alt: '青空に透ける、薄くひだの寄った赤いポピーの花びら。' },
+      photo: { focus: '59% 50%', alt: '青空に透ける、薄くひだの寄った赤いポピーの花びら。' },
     },
     {
       id: 'game-03',
@@ -47,7 +47,7 @@ export const pages: Channel[][] = [
       kind: 'game',
       accent: '#00f0ff',
       genre: 'Coast',
-      photo: { alt: '白いしぶきを巻き上げながら崩れる、青緑の波。' },
+      photo: { focus: '47% 51%', featured: true, alt: '白いしぶきを巻き上げながら崩れる、青緑の波。' },
     },
     {
       id: 'game-04',
@@ -55,7 +55,7 @@ export const pages: Channel[][] = [
       kind: 'game',
       accent: '#ffff33',
       genre: 'Landscape',
-      photo: { alt: '朝の光を浴びる丘に、一本の大きな木が影を落とす。' },
+      photo: { focus: '49% 48%', alt: '朝の光を浴びる丘に、一本の大きな木が影を落とす。' },
     },
     {
       id: 'game-05',
@@ -63,7 +63,7 @@ export const pages: Channel[][] = [
       kind: 'game',
       accent: '#ff073a',
       genre: 'Automotive',
-      photo: { lightInk: true, alt: '流れる背景を横切る赤いクーペ。' },
+      photo: { focus: '4% 51%', lightInk: true, alt: '流れる背景を横切る赤いクーペ。' },
     },
     {
       id: 'game-06',
@@ -71,7 +71,7 @@ export const pages: Channel[][] = [
       kind: 'game',
       accent: '#7df9ff',
       genre: 'Travel',
-      photo: { alt: '朝もやの山々の上を漂う、赤、黄、青の気球。' },
+      photo: { focus: '49% 42%', featured: true, alt: '朝もやの山々の上を漂う、赤、黄、青の気球。' },
     },
     {
       id: 'game-07',
@@ -79,7 +79,7 @@ export const pages: Channel[][] = [
       kind: 'game',
       accent: '#bc13fe',
       genre: 'Architecture',
-      photo: { alt: '青空を切り取るコンクリートの外階段と、斜めに伸びる影。' },
+      photo: { focus: '57% 50%', alt: '青空を切り取るコンクリートの外階段と、斜めに伸びる影。' },
     },
     {
       id: 'camera',
@@ -107,7 +107,7 @@ export const pages: Channel[][] = [
       kind: 'game',
       accent: '#fe019a',
       genre: 'Still Life',
-      photo: { alt: '水面を跳ね上げるブラッドオレンジの断面。' },
+      photo: { focus: '51% 50%', alt: '水面を跳ね上げるブラッドオレンジの断面。' },
     },
     {
       id: 'game-09',
@@ -115,7 +115,7 @@ export const pages: Channel[][] = [
       kind: 'game',
       accent: '#ccff00',
       genre: 'City',
-      photo: { lightInk: true, alt: '雨のホームに映り込む、夜の電車のヘッドライト。' },
+      photo: { focus: '42% 54%', lightInk: true, alt: '雨のホームに映り込む、夜の電車のヘッドライト。' },
     },
     {
       id: 'game-10',
@@ -123,7 +123,7 @@ export const pages: Channel[][] = [
       kind: 'game',
       accent: '#00ff9f',
       genre: 'Portrait',
-      photo: { alt: '光の差す窓辺で、テーブル越しにこちらを見つめる白黒の猫。' },
+      photo: { focus: '46% 58%', featured: true, alt: '光の差す窓辺で、テーブル越しにこちらを見つめる白黒の猫。' },
     },
     { id: 'e5', title: '', kind: 'empty', accent: '' },
     { id: 'e6', title: '', kind: 'empty', accent: '' },

@@ -110,7 +110,8 @@ html.has-custom-mouse-cursor.is-grabbing * {
 .warning {
   --warning-font: Helvetica Neue, Helvetica, Arial, 'Nimbus Sans', sans-serif;
   display: flex;
-  align-items: center;
+  align-items: safe center;
+  overflow-y: auto;
   justify-content: center;
   background: #000;
   color: #fff;
@@ -164,6 +165,32 @@ html.has-custom-mouse-cursor.is-grabbing * {
   letter-spacing: 0.045em;
   line-height: 1.55;
   color: #fff;
+}
+
+@media (max-width: 440px) {
+  .warning-badge,
+  .warning-lead {
+    text-wrap: balance;
+  }
+
+  .warning-lead br {
+    display: none;
+  }
+}
+
+@media (max-height: 400px) {
+  .warning {
+    padding-block: 0.7rem;
+  }
+
+  .warning-inner {
+    gap: 0.8rem;
+  }
+
+  .warning-badge,
+  .warning-lead {
+    margin-bottom: 0.85rem;
+  }
 }
 
 .warning-online {
@@ -234,7 +261,7 @@ html.has-custom-mouse-cursor.is-grabbing * {
    Wii Home Menu
    ========================================================================== */
 .menu {
-  --zoom-timing: 460ms cubic-bezier(0.4, 0, 0.2, 1);
+  --channel-zoom: 460ms cubic-bezier(0.4, 0, 0.2, 1);
   /* Shared size unit: footer orbs + page arrows stay in lockstep */
   --orb-size: clamp(4.7rem, 8.9vw, 7rem);
   /*
@@ -265,8 +292,8 @@ html.has-custom-mouse-cursor.is-grabbing * {
    * Mid-transition shows darkened tiles around the growing CRT — see ref open ~0.3–0.5s.
    */
   transition:
-    transform var(--zoom-timing),
-    filter var(--zoom-timing);
+    transform var(--channel-zoom),
+    filter var(--channel-zoom);
   will-change: transform, filter;
 }
 
@@ -300,6 +327,7 @@ html.has-custom-mouse-cursor.is-grabbing * {
 
 /* ========== Stage & fluid channel board ========== */
 .stage {
+  touch-action: pan-y pinch-zoom;
   --glow-gutter: clamp(1.25rem, 2.4cqh, 1.75rem);
   --channel-gap: clamp(0.5rem, min(1.2vw, 1.3cqh), 1.15rem);
   position: relative;
@@ -338,7 +366,7 @@ html.has-custom-mouse-cursor.is-grabbing * {
   height: auto;
   margin-block: auto;
   position: relative;
-  overflow: hidden;
+  overflow: clip;
   padding: var(--glow-gutter) 0;
 }
 
@@ -373,6 +401,7 @@ html.has-custom-mouse-cursor.is-grabbing * {
 }
 
 .menu-page-dot {
+  position: relative;
   appearance: none;
   border: 0;
   padding: 0;
@@ -384,6 +413,13 @@ html.has-custom-mouse-cursor.is-grabbing * {
     width 0.22s cubic-bezier(0.2, 0.85, 0.3, 1),
     background-color 0.2s ease,
     box-shadow 0.2s ease;
+}
+
+/* Extend the hit area into the gap without changing the visible dots. */
+.menu-page-dot::before {
+  content: '';
+  position: absolute;
+  inset: -0.65rem -0.22rem;
 }
 
 .menu-page-dot.is-active {
@@ -413,10 +449,10 @@ html.has-custom-mouse-cursor.is-grabbing * {
   min-width: 0;
   box-sizing: content-box;
   /* Padding (not margin) so Embla includes page-to-page spacing in slide size */
-  padding-right: var(--channel-gap);
+  padding-right: var(--page-gap, var(--channel-gap));
 }
 
-.channel-page:last-of-type {
+.channel-page:has(+ .channel-peek-spacer) {
   padding-right: 0;
 }
 
@@ -431,6 +467,18 @@ html.has-custom-mouse-cursor.is-grabbing * {
 /* Fully off-page columns (beyond peek) — freeze infinite banner/static loops. */
 .channel-col.is-offpage * {
   animation-play-state: paused !important;
+}
+
+/* Keep adjacent pages fully drawn throughout a touch drag, including columns
+   whose animations would otherwise be paused at their first frame. */
+@media (hover: none) {
+  .channel-page:not(.is-initial-page) :is(.channel, .flat-bloom-path) {
+    animation: none !important;
+  }
+}
+
+.channel-col[inert] .channel-touch-label {
+  display: none;
 }
 
 /* ========== Glossy Wii Page Arrows (Floating over Peek Edges) ========== */
@@ -778,8 +826,8 @@ html.has-custom-mouse-cursor.is-grabbing * {
 }
 
 /* Non-disc channels: solid fluorescent fill from --accent */
-.channel-crt-frame.is-game-view,
-.banner-solid {
+.channel,
+.channel-crt-frame {
   --banner-fill: var(--accent, #ff10f0);
 }
 
@@ -1115,7 +1163,7 @@ html.has-custom-mouse-cursor.is-grabbing * {
   place-content: center;
   overflow: clip;
   clip-path: url(#wiiChannelClip);
-  transition: --channel-open var(--zoom-timing), clip-path var(--zoom-timing);
+  transition: --channel-open var(--channel-zoom), clip-path var(--channel-zoom);
 }
 
 .channel-crt-frame.is-at-tile {
@@ -1179,20 +1227,33 @@ html.has-custom-mouse-cursor.is-grabbing * {
   transform: scale(var(--showcase));
 }
 
-/* Stagger controls on entry without delaying a mid-zoom reversal. */
+/* Visibility follows the delay so hidden buttons cannot intercept input. */
 .channel-dock,
-.channel-top-ribbon {
-  transition: opacity 150ms 310ms, transform 190ms ease-out 310ms, visibility 0s 310ms;
+.channel-top-ribbon,
+.stage-arrow .wii-arrow-img {
+  --reveal-delay: 310ms;
+  transition:
+    transform 190ms cubic-bezier(0.22, 0.9, 0.3, 1) var(--reveal-delay),
+    opacity 150ms ease-out var(--reveal-delay),
+    visibility 0s var(--reveal-delay);
 }
 
-.is-at-tile :is(.channel-dock, .channel-top-ribbon) {
+.stage-arrow .wii-arrow-img {
+  --reveal-delay: 420ms;
+}
+
+.is-at-tile .channel-dock,
+.is-at-tile .channel-top-ribbon,
+.is-at-tile .stage-arrow .wii-arrow-img {
   opacity: 0;
   visibility: hidden;
-  transition: opacity 100ms, transform 140ms ease-in, visibility 0s 140ms;
+  transition: transform 140ms ease-in, opacity 110ms ease-in, visibility 0s 140ms;
 }
 
 .is-at-tile .channel-dock { transform: translateY(24%); }
 .is-at-tile .channel-top-ribbon { transform: translateY(-100%); }
+.is-at-tile .stage-arrow.is-prev .wii-arrow-img { transform: translateX(-24px); }
+.is-at-tile .stage-arrow.is-next .wii-arrow-img { transform: translateX(24px); }
 
 /*
  * Same row template for Disc and games so stage-arrow Y stays locked.
@@ -1663,13 +1724,12 @@ html.has-custom-mouse-cursor.is-grabbing * {
   padding: 0;
   margin: 0;
   filter: drop-shadow(0 2px 4px rgba(24, 92, 138, 0.3));
-  transition: transform 0.15s ease, filter 0.15s ease, opacity 0.15s ease, visibility 0s 350ms;
+  transition: transform 0.15s ease, filter 0.15s ease, opacity 0.15s ease, visibility 0s 420ms;
 }
 
 .is-at-tile .stage-arrow {
   visibility: hidden;
-  opacity: 0;
-  transition: opacity 100ms, visibility 0s 100ms;
+  transition: visibility 0s 140ms;
 }
 
 .stage-arrow.is-prev { left: clamp(1.8rem, 3.8vw, 3rem); right: auto; }
@@ -1695,6 +1755,11 @@ html.has-custom-mouse-cursor.is-grabbing * {
   display: grid;
   place-items: center;
   min-height: 0;
+  transform: translateX(var(--drag-x, 0px));
+}
+
+.channel-stage:not(.is-swiping, [data-switch]) .stage-panel {
+  transition: transform 180ms ease-out, opacity 180ms ease-out;
 }
 
 .channel-stage[data-switch] .stage-arrow {
@@ -1706,24 +1771,16 @@ html.has-custom-mouse-cursor.is-grabbing * {
   animation: stageSlideOut 0.14s ease forwards;
 }
 
-.channel-stage[data-switch='exit-next'] .stage-panel {
+.channel-stage[data-switch*='-next'] .stage-panel {
   --slide-x: -36px;
 }
 
-.channel-stage[data-switch='exit-prev'] .stage-panel {
+.channel-stage[data-switch*='-prev'] .stage-panel {
   --slide-x: 36px;
 }
 
 .channel-stage[data-switch^='enter-'] .stage-panel {
   opacity: 0;
-}
-
-.channel-stage[data-switch='enter-next'] .stage-panel {
-  transform: translateX(36px);
-}
-
-.channel-stage[data-switch='enter-prev'] .stage-panel {
-  transform: translateX(-36px);
 }
 
 .channel-stage[data-switch$='-active'] .stage-panel {
@@ -2065,7 +2122,8 @@ html.has-custom-mouse-cursor.is-grabbing * {
 }
 
 .wii-dialog {
-  width: min(480px, 94vw);
+  width: min(480px, 100%);
+  max-height: calc(100dvh - 2rem);
   border-radius: 26px;
   border: 3px solid #55c3f3;
   background: linear-gradient(180deg, #ffffff 0%, #f1f6f9 75%, #e5edf2 100%);
@@ -2074,7 +2132,7 @@ html.has-custom-mouse-cursor.is-grabbing * {
     0 0 0 1px rgba(255, 255, 255, 0.85),
     0 0 18px rgba(72, 198, 255, 0.35),
     inset 0 2px 3px rgba(255, 255, 255, 0.96);
-  overflow: hidden;
+  overflow: auto;
   animation: fadeIn 0.24s cubic-bezier(0.2, 0.9, 0.3, 1) both;
 }
 
@@ -2104,7 +2162,6 @@ html.has-custom-mouse-cursor.is-grabbing * {
   font-size: 1.05rem;
 }
 
-.opt-tagline,
 .sd-sub {
   margin: 0 0 1.1rem;
   font-size: 0.9rem;
@@ -2117,6 +2174,47 @@ html.has-custom-mouse-cursor.is-grabbing * {
   justify-content: center;
   gap: 0.65rem;
   margin-bottom: 0.9rem;
+}
+
+.opt-style {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 10rem));
+  margin: 0.7rem 0 1.2rem;
+}
+
+.opt-style .wii-pill-btn {
+  min-width: 0;
+  padding: 0 0.35rem;
+}
+
+.opt-style span::before {
+  box-sizing: border-box;
+  content: '';
+  display: inline-block;
+  width: 1em;
+  height: 1em;
+  margin-right: 0.5em;
+  border: 1px solid currentColor;
+  border-radius: 50%;
+  vertical-align: -0.12em;
+}
+
+.opt-style [aria-pressed='true'] span::before {
+  background: currentColor;
+  background-clip: content-box;
+  padding: 2px;
+}
+
+@media (max-height: 450px) {
+  .wii-dialog:has(.opt-style) .wii-dialog-head,
+  .wii-dialog:has(.opt-style) .wii-dialog-body,
+  .wii-dialog:has(.opt-style) .wii-dialog-actions {
+    padding-block: 0.5rem;
+  }
+
+  .opt-toggles {
+    margin-block: 0.45rem;
+  }
 }
 
 .sd-quick-list {
@@ -2184,13 +2282,14 @@ html.has-custom-mouse-cursor.is-grabbing * {
 @keyframes stageSlideOut {
   to {
     opacity: 0;
-    transform: translateX(var(--slide-x, -42px));
+    transform: translateX(calc(var(--drag-x, 0px) + var(--slide-x)));
   }
 }
 
 @keyframes stageSlideIn {
   from {
     opacity: 0;
+    transform: translateX(calc(-1 * var(--slide-x)));
   }
   to {
     opacity: 1;
@@ -3067,7 +3166,6 @@ html.has-custom-mouse-cursor.is-grabbing * {
   color: #d2dde8;
 }
 
-:root[data-theme='dark'] .opt-tagline,
 :root[data-theme='dark'] .sd-sub {
   color: #94a5b6;
 }
@@ -3350,11 +3448,11 @@ html.has-custom-mouse-cursor.is-grabbing * {
 }
 
 /* Dark mode sinks the swatches toward the canvas so they don't vibrate on near-black. */
-:root[data-style='flat'] :is(.banner-solid, .channel-crt-frame.is-game-view) {
+:root[data-style='flat'] :is(.channel, .channel-crt-frame) {
   --banner-fill: var(--flat-main, var(--accent));
 }
 
-:root[data-style='flat'][data-theme='dark'] :is(.banner-solid, .channel-crt-frame.is-game-view) {
+:root[data-style='flat'][data-theme='dark'] :is(.channel, .channel-crt-frame) {
   --banner-fill: color-mix(in oklab, var(--flat-main, var(--accent)) 78%, #0e0e10);
 }
 
@@ -3767,9 +3865,7 @@ html.has-custom-mouse-cursor.is-grabbing * {
   color: var(--flat-ink);
 }
 
-:root[data-style='flat'] .opt-tagline,
 :root[data-style='flat'] .sd-sub,
-:root[data-style='flat'][data-theme='dark'] .opt-tagline,
 :root[data-style='flat'][data-theme='dark'] .sd-sub {
   color: var(--flat-muted);
 }
@@ -3811,18 +3907,67 @@ html.has-custom-mouse-cursor.is-grabbing * {
 }
 
 /* ==========================================================================
-   Touch Devices: remove blue tap-highlight, focus rings & sticky hover glow
+   Touch devices: channel zoom and hover behaviour
    ========================================================================== */
 @media (hover: none) {
-  button:focus,
-  button:focus-visible,
-  a:focus,
-  a:focus-visible,
-  [role='button']:focus,
-  [role='button']:focus-visible,
-  .channel-dock .wii-pill-btn:focus-visible,
-  :root[data-theme='dark'] .channel-dock .wii-pill-btn:focus-visible {
-    outline: none !important;
+  .menu {
+    --channel-zoom: 360ms cubic-bezier(0.3, 0, 0.2, 1);
+  }
+
+  /* Zoom the entire viewport as one layer. The clip uncovers the excess
+     around the tile without resizing the grid or its contents per frame. */
+  .channel-crt-frame {
+    --remaining-x: 0px;
+    --remaining-y: 0px;
+    transition: transform var(--channel-zoom), clip-path var(--channel-zoom);
+  }
+
+  .channel-crt-frame.is-at-tile {
+    transform: translate(var(--tile-x), var(--tile-y)) scale(var(--zoom-scale));
+  }
+
+  @supports not (clip-path: shape(from 0% 0%, line to 100% 100%, close)) {
+    .channel-crt-frame {
+      clip-path: inset(0 round 0);
+    }
+
+    .channel-crt-frame.is-at-tile {
+      clip-path: inset(calc(var(--crop-y) / 2) calc(var(--crop-x) / 2) round 9% / 12%);
+    }
+  }
+
+  .channel-layout {
+    transform: none;
+  }
+
+  .channel-crt-frame > .tile-art {
+    scale: calc(var(--tile-art) * var(--art-scale) / var(--zoom-scale));
+    transition: scale 110ms ease-out;
+  }
+
+  .channel-crt-frame.is-at-tile > .tile-art {
+    transition-delay: 205ms;
+  }
+
+  .tile-art.channel-touch-label {
+    /* The label sits 9% above the bottom of the cropped thumbnail. */
+    bottom: calc(var(--crop-y) / 2 + (100% - var(--crop-y)) * 0.09);
+  }
+
+  .is-disc-view :is(.stage-visual-stack, .stage-caption) {
+    transition: transform 200ms ease-out 70ms;
+  }
+
+  .channel-dock, .channel-top-ribbon {
+    --reveal-delay: 190ms;
+  }
+
+  .stage-arrow .wii-arrow-img {
+    --reveal-delay: 280ms;
+  }
+
+  .channel-crt-frame:not(.is-at-tile) .stage-arrow {
+    transition-delay: 0s, 0s, 0s, 280ms;
   }
 
   .channel:focus-visible,
@@ -3847,4 +3992,14 @@ html.has-custom-mouse-cursor.is-grabbing * {
   .channel:focus-visible .channel-tooltip {
     opacity: 0;
   }
+}
+
+/* Remain visible with a hardware keyboard, including on a touch screen. */
+.menu :is(button, a):focus-visible {
+  outline: 2px solid var(--flat-ink, var(--wii-cyan-deep)) !important;
+  outline-offset: 2px;
+}
+
+.channel:focus-visible {
+  border-radius: 9% / 12%;
 }

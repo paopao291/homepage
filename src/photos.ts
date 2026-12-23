@@ -21,31 +21,53 @@ export function renderPhotoTile(channel: Channel) {
   `
 }
 
-export function renderPhotoStage(channel: Channel, started: boolean) {
-  const src = `/photos/${channel.id}.webp`
-  const image = `<img src="${src}" width="1536" height="1024" draggable="false" lang="ja" alt="${started ? '' : channel.photo?.alt}" />`
-  if (started) {
-    return `
-      <article class="channel-app-sheet photo-notes">
-        <div class="channel-app-header">
-          <span class="channel-app-dot" style="--dot:${channel.accent}"></span>
-          <h3>${channel.title}</h3>
-          <span class="mock-badge">${channel.genre}</span>
-        </div>
-        ${image}
-        <p class="channel-app-lead" lang="ja">${channel.photo?.alt}</p>
-      </article>
-    `
-  }
-
+function photoSlide(channel: Channel, offset: number) {
+  const photo = channel.photo!
   return `
-    <div class="stage-fullbleed photo-stage">
-      <figure>
-        ${image}
-        <figcaption>${channel.title}<span>${channel.genre}</span></figcaption>
-      </figure>
-    </div>
+    <figure data-photo="${channel.id}" data-offset="${offset}"
+            style="--focus:${photo.focus ?? 'center'}; --preview:url('/photos/${channel.id}-sm.webp')"
+            aria-hidden="${offset !== 0}">
+      <img src="/photos/${channel.id}.webp" fetchpriority="${offset === 0 ? 'high' : 'low'}"
+           width="1536" height="1024" draggable="false" lang="ja" alt="${photo.alt}" />
+    </figure>
   `
+}
+
+function nearbyPhotos(channels: Channel[], current: Channel) {
+  const index = channels.indexOf(current)
+  return [-1, 0, 1].flatMap(offset => {
+    const channel = channels[(index + offset + channels.length) % channels.length]
+    return channel?.photo ? [{ channel, offset }] : []
+  })
+}
+
+export function renderPhotoStage(channels: Channel[], current: Channel, started: boolean) {
+  if (started) {
+    return `<div class="photo-original">
+      <img src="/photos/${current.id}.webp" draggable="false" lang="ja" alt="${current.photo!.alt}" />
+    </div>`
+  }
+  const slides = nearbyPhotos(channels, current)
+    .map(({ channel, offset }) => photoSlide(channel, offset)).join('')
+  return `<div class="photo-stage"><div class="photo-strip">${slides}</div></div>`
+}
+
+// Keep the two photos visible during the swipe mounted and decoded. Only the
+// newly adjacent slide needs to load, outside the viewport.
+export function syncPhotoStrip(strip: HTMLElement, channels: Channel[], current: Channel) {
+  const remaining = new Set(strip.querySelectorAll<HTMLElement>('[data-photo]'))
+  for (const { channel, offset } of nearbyPhotos(channels, current)) {
+    const slide = strip.querySelector<HTMLElement>(`[data-photo="${channel.id}"]`)
+    if (!slide) {
+      strip.insertAdjacentHTML('beforeend', photoSlide(channel, offset))
+      continue
+    }
+    remaining.delete(slide)
+    slide.dataset.offset = String(offset)
+    slide.setAttribute('aria-hidden', String(offset !== 0))
+    if (!offset) slide.querySelector('img')!.fetchPriority = 'high'
+  }
+  for (const slide of remaining) slide.remove()
 }
 
 // Preserve the current fade at the tile end of the reversible zoom.

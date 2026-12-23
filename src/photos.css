@@ -58,108 +58,77 @@
   opacity: var(--tile-art);
 }
 
-/* Put navigation beside the dock buttons so neither arrow covers the print. */
-.channel-layout:has(.photo-stage) {
-  --photo-button: clamp(2.75rem, 8.5vh, 6rem);
-  --photo-pad: clamp(0.6rem, 1.8vh, 1.5rem);
-  --photo-edge: max(0.25rem, 5vw - 0.75rem,
-    env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px));
-  --photo-arrow: clamp(2.75rem, 5vw, 4.5rem);
+@media (hover: none) {
+  /* Match the crop of the thumbnail inside the uniformly scaled viewport. */
+  .channel-crt-frame > .photo-tile {
+    inset: calc(var(--crop-y) / 2) calc(var(--crop-x) / 2);
+    width: auto;
+    height: auto;
+    transition: opacity 105ms ease-in;
+  }
+
+  .is-at-tile > .photo-tile {
+    transition-delay: 185ms;
+  }
+
+  .photo-stage {
+    transition: opacity 155ms ease-out 100ms;
+  }
+
+  .is-at-tile .photo-stage {
+    transition-delay: 25ms;
+  }
 }
 
-.channel-stage:has(.photo-stage) .stage-arrow {
-  top: calc(100% + var(--photo-pad) + var(--photo-button) / 2 + 1px);
-  width: var(--photo-arrow);
-  height: var(--photo-button);
-  padding: 0.3rem;
+/* The panel reaches through the invisible ribbon and stops at the dock. */
+.photo-stage,
+.photo-original,
+.photo-strip,
+.photo-stage figure {
+  position: absolute;
+  inset: 0;
 }
 
-.channel-stage:has(.photo-stage) .stage-arrow.is-prev { left: var(--photo-edge); }
-.channel-stage:has(.photo-stage) .stage-arrow.is-next { right: var(--photo-edge); }
-
-.channel-stage:has(.photo-stage) + .channel-dock {
-  padding: var(--photo-pad) calc(var(--photo-edge) + var(--photo-arrow) + 0.5rem)
-    calc(var(--photo-pad) + env(safe-area-inset-bottom, 0px));
-  gap: clamp(0.5rem, 3vw, 4rem);
-}
-
-.channel-stage:has(.photo-stage) + .channel-dock .wii-pill-btn {
-  flex: 1 1 0;
-  min-width: 0;
-  max-width: min(32vw, 30rem);
-  height: var(--photo-button);
-  padding-inline: 0.25rem;
-  font-size: clamp(0.9rem, min(3.8vw, 4vh), 2.4rem);
+.photo-stage,
+.photo-original {
+  overflow: hidden;
+  background: #101010;
 }
 
 .photo-stage {
-  container-type: size;
-  display: grid;
-  place-items: center;
-  padding-top: env(safe-area-inset-top, 0px);
-  background: color-mix(in srgb, var(--banner-fill) 7%, #fafafa);
-  color: #1b1b1c;
   opacity: clamp(0, (var(--channel-open) - 0.2) / 0.64, 1);
 }
 
-:root[data-theme='dark'] .photo-stage {
-  background: color-mix(in srgb, var(--banner-fill) 8%, #111113);
-  color: #f8f8fa;
+.photo-strip {
+  will-change: translate;
 }
 
 .photo-stage figure {
-  --caption: clamp(1.6rem, 5cqh, 2.6rem);
+  right: auto;
+  width: 100%;
   margin: 0;
-  /* Fit the 3:2 print inside the curved CRT, including its top corners. */
-  width: min(89cqw, calc((93cqh - var(--caption)) * 1.5));
+  /* Reuse the menu thumbnail until the full-size image is ready. */
+  background: var(--preview) var(--focus) / cover no-repeat;
 }
 
-/* With more headroom the photo can extend closer to the sides. */
-@container (aspect-ratio < 5/4) {
-  .photo-stage figure { width: min(94cqw, calc((84cqh - var(--caption)) * 1.5)); }
-}
-
-@container (aspect-ratio < 1/1) {
-  .photo-stage figure { width: 96cqw; }
-}
-
-@container (aspect-ratio > 7/4) {
-  .photo-stage figure { width: calc((96cqh - var(--caption)) * 1.5); }
-}
+.photo-stage figure[data-offset="-1"] { left: -100%; }
+.photo-stage figure[data-offset="1"] { left: 100%; }
 
 .photo-stage img,
-.photo-notes img {
+.photo-original img {
   display: block;
   width: 100%;
-  height: auto;
+  height: 100%;
   pointer-events: none;
+  object-fit: cover;
+  object-position: var(--focus, center);
 }
 
-.photo-stage figcaption {
-  display: flex;
-  align-items: center;
-  gap: 0.6em;
-  height: var(--caption);
-  font: 700 clamp(1rem, min(2.8cqh, 5cqw), 1.4rem)/1.2 var(--font-en);
-}
-
-.photo-stage figcaption::before {
-  content: '';
-  width: 0.65em;
-  height: 0.65em;
-  border-radius: 50%;
-  background: var(--banner-fill);
-}
-
-.photo-stage figcaption span {
-  margin-left: auto;
-  font-size: 0.76em;
-  letter-spacing: 0.04em;
-  font-weight: 600;
-}
-
-.photo-notes img {
-  max-height: 38vh;
+.photo-original img {
   object-fit: contain;
-  margin-block: 1rem;
+}
+
+:root .channel-stage:has(.photo-stage) .stage-arrow .wii-arrow-img {
+  filter: brightness(0) invert(1) drop-shadow(0 1px 2px rgb(0 0 0 / 55%));
+  opacity: 0.85;
 }

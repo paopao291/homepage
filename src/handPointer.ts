@@ -246,13 +246,15 @@ function interactiveKey(el: HTMLElement): string {
   return (
     el.dataset.channelId ??
     el.dataset.jumpChannel ??
+    el.dataset.styleChoice ??
     el.dataset.action ??
     el.className
   )
 }
 
 function isDisabledControl(el: HTMLElement): boolean {
-  return el instanceof HTMLButtonElement && el.disabled
+  return (el instanceof HTMLButtonElement && el.disabled) ||
+    !!el.closest('[inert]') || getComputedStyle(el).visibility === 'hidden'
 }
 
 function getActiveHitScope(): ParentNode {
