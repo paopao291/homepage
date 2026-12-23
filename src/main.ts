@@ -1236,6 +1236,12 @@ function setZoomOrigin(frame: HTMLElement, scene: HTMLElement, origin: ChannelTr
   if (touchMenu.matches) {
     frame.style.setProperty('--tile-x', `${origin.originX - w / 2}px`)
     frame.style.setProperty('--tile-y', `${origin.originY - h / 2}px`)
+    // Crossfade directly to the spinning menu disc. No duplicate icon or
+    // animated SVG outline is needed for the touch transition.
+    if (frame.classList.contains('is-disc-view')) {
+      scene.querySelector('.is-zoom-source')?.classList.remove('is-zoom-source')
+      return
+    }
     frame.style.setProperty('--tile-clip', tileClipShape(width / (w * cover), height / (h * cover)))
   } else {
     frame.style.setProperty('--gap-x', `${w - width}px`)

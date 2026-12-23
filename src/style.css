@@ -3316,15 +3316,12 @@ html.has-custom-mouse-cursor.is-grabbing * {
   box-shadow: none;
 }
 
-/* Keep a stationary hit area and an opaque backing over the adjacent page. */
+/* Keep the full hit area while only the arrow is visible. */
 :root[data-style='flat'] .page-arrow {
   --arrow-size: clamp(2.75rem, 5.6vw, 3.5rem);
   width: var(--arrow-size);
   height: var(--arrow-size);
   padding: calc(var(--arrow-size) * 0.2);
-  border: 1px solid var(--flat-border-strong);
-  border-radius: 50%;
-  background: var(--flat-card);
   animation: none;
 }
 
@@ -3333,11 +3330,6 @@ html.has-custom-mouse-cursor.is-grabbing * {
 
 :root[data-style='flat'] .page-arrow:is(:hover, .is-hand-hover):not(:disabled) {
   transform: translateY(-50%);
-  background: var(--flat-card-hover);
-}
-
-:root[data-style='flat'] .page-arrow:focus-visible {
-  box-shadow: inset 0 0 0 3px var(--flat-ink);
 }
 
 /* Page & Stage arrows — flat monochrome kite silhouette */
@@ -3947,8 +3939,48 @@ html.has-custom-mouse-cursor.is-grabbing * {
     bottom: calc(var(--crop-y) / 2 + (100% - var(--crop-y)) * 0.09);
   }
 
-  .is-disc-view :is(.stage-visual-stack, .stage-caption) {
-    transition: transform 200ms ease-out 70ms;
+  /* Keep the menu at its native size behind the shrinking Disc Channel. */
+  .menu-scene:has(+ [data-overlay-root] .is-disc-view) {
+    transform: none;
+    filter: none;
+    transition: opacity 280ms ease-out;
+  }
+
+  .menu-scene.is-channel-open:has(+ [data-overlay-root] .is-disc-view) {
+    opacity: 0.08;
+  }
+
+  .channel-crt-frame.is-disc-view {
+    --channel-zoom: 300ms cubic-bezier(0.28, 0.08, 0.2, 1);
+    --tile-art: 0;
+    --showcase: 1;
+    clip-path: inset(0 round 0);
+    transition: transform var(--channel-zoom), clip-path var(--channel-zoom), opacity 100ms ease-out;
+  }
+
+  .channel-crt-frame.is-disc-view.is-at-tile {
+    clip-path: inset(calc(var(--crop-y) / 2) calc(var(--crop-x) / 2) round 1.75rem);
+    opacity: 0;
+    transition: transform var(--channel-zoom), clip-path var(--channel-zoom), opacity 150ms ease-out 110ms;
+  }
+
+  /* Let the caption and both discs clear the crop before the tile appears. */
+  .is-disc-view .stage-caption {
+    transition: opacity 120ms ease-out 125ms;
+  }
+
+  .is-disc-view.is-at-tile .stage-caption {
+    opacity: 0;
+    transition: opacity 120ms ease-out;
+  }
+
+  .is-disc-view .stage-visual-stack {
+    transition: transform 200ms ease-out 60ms;
+  }
+
+  .is-disc-view.is-at-tile .stage-visual-stack {
+    transform: scale(0);
+    transition: transform 190ms ease-in;
   }
 
   .channel-dock, .channel-top-ribbon {
