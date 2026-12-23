@@ -8,10 +8,7 @@
 .photo-ink {
   position: absolute;
   inset: 0;
-  background-image: var(--photo);
-  background-position: center;
-  background-size: cover;
-  background-repeat: no-repeat;
+  background: var(--photo) center / cover no-repeat;
 }
 
 .photo-ink {
@@ -55,47 +52,86 @@
   }
 }
 
-.channel-crt-frame > .photo-tile {
-  position: absolute;
-  z-index: 4;
-  left: 50%;
-  top: 50%;
-  overflow: visible;
-  transform:
-    translate(calc(-50% + var(--channel-open) * var(--photo-x, 0px)),
-              calc(-50% + var(--channel-open) * var(--photo-y, 0px)))
-    scale(calc(var(--channel-open) + var(--closed) * var(--photo-scale, 1)));
-  opacity: clamp(0, var(--closed) * 12, 1);
+/* Keep the menu at its native resolution behind a moving photo. */
+.menu-scene.is-photo-zoom {
+  transition: opacity 280ms ease-out;
+  transform: none;
+  filter: none;
 }
 
-/* Cover the strip of the previous crop as the bottom bar slides in. */
-.channel-crt-frame > .photo-tile::after {
-  content: '';
-  position: absolute;
-  inset: 100% 0 -100%;
-  background: var(--frame-bg);
+.menu-scene.is-photo-zoom.is-channel-open {
+  opacity: 0.08;
+}
+
+.channel-crt-frame.is-photo-zoom {
+  --remaining-x: 0px;
+  --remaining-y: 0px;
+  --frame-bg: transparent;
+  --channel-zoom: 300ms cubic-bezier(0.28, 0.08, 0.2, 1);
+  clip-path: none;
+  border-radius: 0;
+  transition: none;
+}
+
+.is-photo-zoom > .channel-layout,
+.channel-crt-frame.is-photo-zoom.is-at-tile {
+  transform: none;
+}
+
+.channel-crt-frame.is-photo-zoom .channel-stage.is-fullbleed:not([data-switch]) {
+  background: transparent;
+}
+
+/* Two fixed-size overflow clips reveal the photo without resizing the grid,
+   interpolating a path or scaling the controls. */
+.is-photo-zoom .photo-stage {
+  transition: transform var(--channel-zoom), opacity 34ms ease-out;
+}
+
+.is-photo-zoom .photo-window {
+  transition: transform var(--channel-zoom);
+}
+
+.is-photo-zoom.is-at-tile .photo-stage {
+  transform: translate(var(--photo-left), var(--photo-top));
+  opacity: 0;
+  transition: transform var(--channel-zoom), opacity 50ms ease-in 250ms;
+}
+
+.is-photo-zoom.is-at-tile .photo-window {
+  transform: translate(var(--photo-dx), var(--photo-dy));
+}
+
+.is-photo-zoom .channel-dock {
+  --reveal-delay: 135ms;
+}
+
+.is-photo-zoom .stage-arrow .wii-arrow-img {
+  --reveal-delay: 160ms;
+}
+
+.channel-crt-frame.is-photo-zoom:not(.is-at-tile) .stage-arrow {
+  transition-delay: 0s, 0s, 0s, 160ms;
+}
+
+.is-photo-zoom.is-at-tile :is(.channel-dock, .stage-arrow .wii-arrow-img) {
+  transform: none;
+  transition: opacity 65ms ease-out, visibility 0s 65ms;
+}
+
+.is-photo-zoom > :is(.channel-gloss, .tile-frame-img) {
+  display: none;
 }
 
 @media (hover: none) {
   .channel:not(:focus-visible, .is-hand-hover) .photo-ink {
     display: none;
   }
-
-  .channel-crt-frame > .photo-tile {
-    transition: transform var(--channel-zoom), opacity 80ms ease-in 245ms;
-  }
-
-  .channel-crt-frame > .tile-art {
-    z-index: 5;
-  }
-
-  .channel-crt-frame.is-at-tile > .photo-tile {
-    transition-delay: 0s, 15ms;
-  }
 }
 
 /* The panel reaches through the invisible ribbon and stops at the dock. */
 .photo-stage,
+.photo-window,
 .photo-original,
 .photo-strip,
 .photo-stage figure {
@@ -103,15 +139,14 @@
   inset: 0;
 }
 
-.photo-stage,
+.photo-stage {
+  overflow: clip;
+}
+
+.photo-window,
 .photo-original {
   overflow: hidden;
   background: #101010;
-}
-
-/* Keep the preview opaque beneath the fading thumbnail and the dock. */
-.channel-crt-frame.is-game-view:has(.photo-stage) {
-  --frame-bg: var(--flat-dock, #dadeda);
 }
 
 .photo-strip {
@@ -122,8 +157,29 @@
   right: auto;
   width: 100%;
   margin: 0;
-  /* Reuse the menu thumbnail until the full-size image is ready. */
-  background: var(--preview) var(--focus) / cover no-repeat;
+  container-type: size;
+  overflow: clip;
+}
+
+/* Use one 3:2 image throughout the zoom. Load detail asynchronously over
+   the existing thumbnail, with both resolutions sharing the same transform. */
+.photo-print {
+  width: max(100cqw, 150cqh);
+  aspect-ratio: 3 / 2;
+  background: var(--preview) center / cover no-repeat;
+  transform-origin: 0 0;
+  transform: translate(calc((100cqw - 100%) * var(--fx)), calc((100cqh - 100%) * var(--fy))) scale(1);
+}
+
+.is-photo-zoom [data-offset="0"] .photo-print {
+  transition: transform var(--channel-zoom);
+}
+
+.is-photo-zoom.is-at-tile [data-offset="0"] .photo-print {
+  transform:
+    translate(calc((100cqw - var(--photo-dx)) / 2 - 50% * var(--photo-scale)),
+              calc((100cqh - var(--photo-dy)) / 2 - 50% * var(--photo-scale)))
+    scale(var(--photo-scale));
 }
 
 .photo-stage figure[data-offset="-1"] { left: -100%; }
@@ -136,7 +192,6 @@
   height: 100%;
   pointer-events: none;
   object-fit: cover;
-  object-position: var(--focus, center);
 }
 
 .photo-original img {
@@ -145,5 +200,15 @@
 
 :root .channel-stage:has(.photo-stage) .stage-arrow .wii-arrow-img {
   filter: brightness(0) invert(1) drop-shadow(0 1px 2px rgb(0 0 0 / 55%));
+}
+
+.is-photo-zoom:not(.is-at-tile) .stage-arrow .wii-arrow-img {
   opacity: 0.85;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .menu-scene.is-photo-zoom,
+  .channel-crt-frame.is-photo-zoom * {
+    transition: none !important;
+  }
 }

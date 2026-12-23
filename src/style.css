@@ -1154,6 +1154,11 @@ html.has-custom-mouse-cursor.is-grabbing * {
   transition: --channel-open var(--channel-zoom), clip-path var(--channel-zoom);
 }
 
+.channel-crt-frame.is-preparing,
+.channel-crt-frame.is-preparing * {
+  transition: none !important;
+}
+
 .channel-crt-frame.is-at-tile {
   --channel-open: 0;
   pointer-events: none;

@@ -202,7 +202,7 @@ const menuGridObserver = new ResizeObserver(() => {
   if (activeChannel) {
     const frame = app.querySelector<HTMLElement>('.channel-crt-frame')
     const scene = app.querySelector<HTMLElement>('[data-menu-scene]')
-    if (frame && scene && (channelClosing || isZooming(frame))) {
+    if (frame && scene && (channelClosing || zoomAnimations(frame).length > 0)) {
       lastChannelOrigin = measureChannelOrigin(activeChannel.id)
       setZoomOrigin(frame, scene, lastChannelOrigin)
     }
@@ -456,7 +456,7 @@ function renderChannelPreview(channel: Channel): string {
   const startLabel = isCamera ? (handOn ? 'Stop' : handLoading ? '…' : 'Start') : 'Start'
   return `
     <div class="channel-view is-open" data-channel-view style="${channelClipStyles}">
-      <div class="channel-crt-frame ${isDisc ? 'is-disc-view' : 'is-game-view'}${isCamera ? ' is-camera-view' : ''}" role="dialog" tabindex="-1" aria-modal="true" aria-label="${channel.title}" style="--accent:${channel.accent};${flatSwatchVars(channel)}">
+      <div class="channel-crt-frame ${isDisc ? 'is-disc-view' : 'is-game-view'}${isCamera ? ' is-camera-view' : ''}${channel.photo ? ' is-photo-zoom' : ''}" role="dialog" tabindex="-1" aria-modal="true" aria-label="${channel.title}" style="--accent:${channel.accent};${flatSwatchVars(channel)}">
         <div class="channel-layout">
         <header
           class="channel-top-ribbon${isDisc ? '' : ' is-spacer'}"
@@ -1203,14 +1203,24 @@ function measureChannelOrigin(
   }
 }
 
-function isZooming(frame: HTMLElement) {
-  return frame.getAnimations().some(
+function zoomAnimations(frame: Element) {
+  const layer = frame.querySelector('.photo-stage') ?? frame
+  return layer.getAnimations().filter(
     (motion) => motion instanceof CSSTransition &&
       (motion.transitionProperty === '--channel-open' || motion.transitionProperty === 'transform'),
   )
 }
 
 function setZoomOrigin(frame: HTMLElement, scene: HTMLElement, origin: ChannelTransitionOrigin) {
+  frame.querySelector('.tile-art')?.remove()
+  const photo = frame.classList.contains('is-photo-zoom') && !channelStarted
+  scene.classList.toggle('is-photo-zoom', photo)
+  if (photo) {
+    scene.querySelector('.is-zoom-source')?.classList.remove('is-zoom-source')
+    syncPhotoOrigin(frame, origin)
+    return
+  }
+
   scene.style.setProperty('--menu-origin-x', `${origin.originX}px`)
   scene.style.setProperty('--menu-origin-y', `${origin.originY}px`)
 
@@ -1242,8 +1252,6 @@ function setZoomOrigin(frame: HTMLElement, scene: HTMLElement, origin: ChannelTr
   }
 
   // Bring the original icon or touch caption to the tile endpoint.
-  syncPhotoOrigin(frame, tile, touchMenu.matches ? height / cover : height)
-  frame.querySelector('.tile-art')?.remove()
   if (!tile) return
   const tileScale = String(width / parseFloat(getComputedStyle(tile).width))
   scene.style.setProperty('--source-scale', tileScale)
@@ -1272,15 +1280,13 @@ function openChannel(channel: Channel) {
   const frame = app.querySelector<HTMLElement>('.channel-crt-frame')!
   // Measuring the source can flush styles before the tile crop is ready.
   // Start the transition only once the frame is at the measured endpoint.
-  frame.style.transition = 'none'
-  frame.classList.add('is-at-tile')
+  frame.classList.add('is-preparing', 'is-at-tile')
   setZoomOrigin(frame, scene, lastChannelOrigin)
   syncWebcamSlot()
   // Commit the tile geometry before starting both transitions in the same frame.
   void frame.offsetWidth
-  frame.style.removeProperty('transition')
   scene.classList.add('is-channel-open')
-  frame.classList.remove('is-at-tile')
+  frame.classList.remove('is-preparing', 'is-at-tile')
   frame.focus({ preventScroll: true })
 }
 
@@ -1312,6 +1318,10 @@ function applyChannelChrome(channel: Channel) {
     frame.classList.toggle('is-disc-view', isDisc)
     frame.classList.toggle('is-game-view', !isDisc)
     frame.classList.toggle('is-camera-view', isCamera)
+    if (frame.classList.contains('is-photo-zoom') !== !!channel.photo) {
+      frame.classList.toggle('is-photo-zoom', !!channel.photo)
+      app.querySelector('[data-menu-scene]')?.classList.toggle('is-photo-zoom', !!channel.photo)
+    }
   }
   if (ribbon) {
     ribbon.hidden = !isDisc
@@ -1458,7 +1468,8 @@ async function switchActiveChannel(delta: number) {
   channelSwitching = true
   window.clearTimeout(channelSwitchTimer)
   // Keep the first arrow/swipe queued during a zoom; Escape still reverses it.
-  const zoom = stage?.closest('.channel-crt-frame')?.getAnimations()
+  const frame = stage?.closest('.channel-crt-frame')
+  const zoom = frame && zoomAnimations(frame)
   if (zoom?.length) {
     await Promise.allSettled(zoom.map((motion) => motion.finished))
     if (channelClosing || !stage?.isConnected) return
@@ -1513,11 +1524,11 @@ async function closeDetail() {
   clearStageDrag()
   // During reversal the hidden tile has already lost its hover scale. Keep
   // the original geometry until the opening transition has settled.
-  const reversing = lastChannelOrigin?.tile?.dataset.channelId === id && isZooming(frame)
+  const reversing = lastChannelOrigin?.tile?.dataset.channelId === id && zoomAnimations(frame).length > 0
   if (!reversing) {
     setZoomOrigin(frame, scene, measureChannelOrigin(id, lastChannelOrigin))
     // Establish the hidden state of the new thumbnail and label before closing.
-    if (touchMenu.matches) void frame.offsetWidth
+    void frame.offsetWidth
   }
   frame.focus({ preventScroll: true })
   frame.querySelector<HTMLElement>('.channel-layout')!.inert = true
@@ -1525,7 +1536,7 @@ async function closeDetail() {
   scene.classList.remove('is-channel-open')
 
   // A quick Escape reverses the in-flight transition and shortens its duration.
-  await Promise.allSettled(frame.getAnimations().map((motion) => motion.finished))
+  await Promise.allSettled(zoomAnimations(frame).map((motion) => motion.finished))
   if (hasWebcamStream()) parkWebcamPreview()
   activeChannel = null
   channelStarted = false
@@ -1533,6 +1544,7 @@ async function closeDetail() {
   lastChannelOrigin = null
   scene.querySelector('.is-zoom-source')?.classList.remove('is-zoom-source')
   scene.style.removeProperty('--source-scale')
+  scene.classList.remove('is-photo-zoom')
   renderOverlays()
   syncWebcamSlot()
   app.querySelector<HTMLElement>(`[data-channel-id="${id}"]`)?.focus({ preventScroll: true })

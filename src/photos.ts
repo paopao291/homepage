@@ -23,12 +23,15 @@ export function renderPhotoTile(channel: Channel) {
 
 function photoSlide(channel: Channel, offset: number) {
   const photo = channel.photo!
+  const [x, y] = (photo.focus ?? '50% 50%').split(' ').map(value => parseFloat(value) / 100)
   return `
     <figure data-photo="${channel.id}" data-offset="${offset}"
-            style="--focus:${photo.focus ?? 'center'}; --preview:url('/photos/${channel.id}-sm.webp')"
+            style="--fx:${x}; --fy:${y}; --preview:url('/photos/${channel.id}-sm.webp')"
             aria-hidden="${offset !== 0}">
-      <img src="/photos/${channel.id}.webp" fetchpriority="${offset === 0 ? 'high' : 'low'}"
-           width="1536" height="1024" draggable="false" lang="ja" alt="${photo.alt}" />
+      <div class="photo-print">
+        <img src="/photos/${channel.id}.webp" fetchpriority="${offset === 0 ? 'high' : 'low'}"
+             decoding="async" width="1536" height="1024" draggable="false" lang="ja" alt="${photo.alt}" />
+      </div>
     </figure>
   `
 }
@@ -49,7 +52,9 @@ export function renderPhotoStage(channels: Channel[], current: Channel, started:
   }
   const slides = nearbyPhotos(channels, current)
     .map(({ channel, offset }) => photoSlide(channel, offset)).join('')
-  return `<div class="photo-stage"><div class="photo-strip">${slides}</div></div>`
+  return `<div class="photo-stage">
+    <div class="photo-window"><div class="photo-strip">${slides}</div></div>
+  </div>`
 }
 
 // Keep the two photos visible during the swipe mounted and decoded. Only the
@@ -70,33 +75,23 @@ export function syncPhotoStrip(strip: HTMLElement, channels: Channel[], current:
   for (const slide of remaining) slide.remove()
 }
 
-// Preserve the current fade at the tile end of the reversible zoom.
-export function syncPhotoOrigin(frame: HTMLElement, tile: HTMLElement | null, tileHeight: number) {
-  frame.querySelector(':scope > .photo-tile')?.remove()
-  const source = tile?.querySelector<HTMLElement>('.photo-tile')
-  if (!source) return
-  const copy = source.cloneNode(true) as HTMLElement
-  const color = source.querySelector<HTMLElement>('.photo-color')!
-  copy.querySelector<HTMLElement>('.photo-color')!.style.opacity = getComputedStyle(color).opacity
-  // Reproduce object-fit: cover at both endpoints. The thumbnail starts
-  // centred, then its focal point moves to the final crop above the dock.
-  const slide = frame.querySelector<HTMLElement>('.photo-stage [data-offset="0"]')
-  if (slide) {
-    const image = slide.querySelector('img')!
-    const ratio = Number(image.getAttribute('width')) / Number(image.getAttribute('height'))
-    const [fx, fy] = slide.style.getPropertyValue('--focus').trim().split(/\s+/).map(parseFloat)
-    const height = Math.max(slide.offsetHeight, slide.offsetWidth / ratio)
-    const width = height * ratio
-    const dock = frame.querySelector<HTMLElement>('.channel-dock')!
-    const x = (slide.offsetWidth - width) * (Number.isFinite(fx) ? fx / 100 - 0.5 : 0)
-    const y = (slide.offsetHeight - height) * (Number.isFinite(fy) ? fy / 100 - 0.5 : 0)
-    copy.style.width = `${width}px`
-    copy.style.height = `${height}px`
-    copy.style.setProperty('--photo-x', `${x}px`)
-    copy.style.setProperty('--photo-y', `${y - dock.offsetHeight / 2}px`)
-    copy.style.setProperty('--photo-scale', String(tileHeight / height))
-    copy.style.setProperty('--photo', `url("${image.src}"), var(--preview)`)
-    copy.style.setProperty('--preview', slide.style.getPropertyValue('--preview'))
-  }
-  frame.appendChild(copy)
+// The stage clips the top left and the window clips the bottom right. Moving
+// those two corners independently keeps the image at its natural aspect ratio.
+export function syncPhotoOrigin(frame: HTMLElement, tile: {
+  width: number
+  height: number
+  originX: number
+  originY: number
+}) {
+  const stage = frame.querySelector<HTMLElement>('.photo-stage')!
+  const w = stage.offsetWidth
+  const h = stage.offsetHeight
+  const { width, height, originX, originY } = tile
+  // One pixel of bleed on each side covers fractional tile edges.
+  const scale = Math.max(width + 2, (height + 2) * 1.5) / Math.max(w, h * 1.5)
+  frame.style.setProperty('--photo-left', `${originX - width / 2}px`)
+  frame.style.setProperty('--photo-top', `${originY - height / 2}px`)
+  frame.style.setProperty('--photo-dx', `${width - w}px`)
+  frame.style.setProperty('--photo-dy', `${height - h}px`)
+  frame.style.setProperty('--photo-scale', String(scale))
 }
