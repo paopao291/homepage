@@ -481,8 +481,8 @@ html.has-custom-mouse-cursor.is-grabbing * {
   border: 0;
   background: transparent;
   /* Sheet glyph ~33×52 (aspect ~0.63). Height under orb. */
-  width: calc(var(--orb-size) * 0.44);
-  height: calc(var(--orb-size) * 0.7);
+  width: calc(var(--orb-size, 4.7rem) * 0.5);
+  height: calc(var(--orb-size, 4.7rem) * 0.8);
   padding: 0;
   filter: drop-shadow(0 2px 4px rgba(24, 82, 128, 0.28));
   transition: transform 0.16s ease, filter 0.16s ease, opacity 0.22s ease;
@@ -1670,8 +1670,8 @@ html.has-custom-mouse-cursor.is-grabbing * {
   border: 0;
   outline: none;
   background: transparent;
-  width: calc(var(--orb-size, 4.7rem) * 0.53);
-  height: calc(var(--orb-size, 4.7rem) * 0.86);
+  width: calc(var(--orb-size, 4.7rem) * 0.5);
+  height: calc(var(--orb-size, 4.7rem) * 0.8);
   padding: 0;
   margin: 0;
   filter: drop-shadow(0 2px 4px rgba(24, 92, 138, 0.3));
@@ -2402,8 +2402,8 @@ html.has-custom-mouse-cursor.is-grabbing * {
   }
 
   .page-arrow {
-    width: clamp(1.25rem, 5vw, 1.65rem);
-    height: clamp(2rem, 8vw, 2.65rem);
+    width: clamp(1.45rem, 6vw, 1.85rem);
+    height: clamp(2.35rem, 9.6vw, 3rem);
   }
 
   .page-arrow.is-prev {
@@ -3268,12 +3268,16 @@ html.has-custom-mouse-cursor.is-grabbing * {
   box-shadow: none;
 }
 
-/* Keep the full hit area while only the arrow is visible. */
-:root[data-style='flat'] .page-arrow {
-  --arrow-size: clamp(2.75rem, 5.6vw, 3.5rem);
+/* Keep a generous hit area and identical arrow size across menu & detail views. */
+:root[data-style='flat'] .page-arrow,
+:root[data-style='flat'] .stage-arrow {
+  --arrow-size: clamp(3rem, 6.4vw, 4rem);
   width: var(--arrow-size);
   height: var(--arrow-size);
-  padding: calc(var(--arrow-size) * 0.2);
+  padding: calc(var(--arrow-size) * 0.12);
+}
+
+:root[data-style='flat'] .page-arrow {
   animation: none;
 }
 
