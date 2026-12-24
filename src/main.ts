@@ -2,17 +2,14 @@ import './style.css'
 import { renderPhotoStage, renderPhotoTile, syncPhotoOrigin, syncPhotoStrip } from './photos'
 import { pages, type Channel } from './data'
 import {
-  FLAT_BLOOM_KEYFRAMES,
   channelClipStyles,
   mailOrbSvg,
   renderChannelBanner,
   renderChannelHeroVisual,
-  renderFlatBloomClip,
   renderSevenSegClock,
   renderWiiArrow,
   sdCardSvg,
   tileClipShape,
-  TILE_BLOOM_CLIP_D,
   wiiTileDefsSvg,
   wiiTileFrameSvg,
 } from './banners'
@@ -118,31 +115,6 @@ function setThemeMode(next: ThemeMode) {
   } catch {
     /* ignore storage errors */
   }
-}
-
-function ensureFlatBloomKeyframes() {
-  const id = 'flat-bloom-keyframes'
-  let style = document.getElementById(id) as HTMLStyleElement | null
-  if (!style) {
-    style = document.createElement('style')
-    style.id = id
-    document.head.appendChild(style)
-  }
-  // Continuous single-curve bloom: tiny circle → smooth monotonic morph into the CRT pillow.
-  const stops = FLAT_BLOOM_KEYFRAMES.map(
-    ({ pct, d }) => `  ${pct}% { d: path("${d}"); }`,
-  ).join('\n')
-  style.textContent = `
-@keyframes flatBloomMorph {
-${stops}
-}
-@media (prefers-reduced-motion: reduce) {
-  :root[data-style='flat'] .flat-bloom-path {
-    animation: none !important;
-    d: path("${TILE_BLOOM_CLIP_D}");
-  }
-}
-`
 }
 
 function setStyleMode(next: StyleMode) {
@@ -340,19 +312,11 @@ function getClockParts(date: Date) {
   }
 }
 
-function renderChannelTile(channel: Channel, index: number, bloomKey: string): string {
-  const bloomId = `flat-bloom-${bloomKey}`
-  const flatBloom = styleMode === 'flat' ? renderFlatBloomClip(bloomId) : ''
-  const bezelClip =
-    styleMode === 'flat'
-      ? ` style="clip-path:url(#${bloomId});-webkit-clip-path:url(#${bloomId})"`
-      : ''
-
+function renderChannelTile(channel: Channel, index: number): string {
   if (channel.kind === 'empty') {
     return `
       <div class="channel is-empty" aria-hidden="true" style="--i:${index}">
-        ${flatBloom}
-        <div class="channel-bezel"${bezelClip}>
+        <div class="channel-bezel">
           <div class="channel-screen">
             <span class="empty-watermark">Wii</span>
           </div>
@@ -373,8 +337,7 @@ function renderChannelTile(channel: Channel, index: number, bloomKey: string): s
       style="--accent:${channel.accent}; ${flatSwatchVars(channel)} --i:${index}"
       ${webcamSlot ? 'data-webcam-slot' : ''}
     >
-      ${flatBloom}
-      <span class="channel-bezel"${bezelClip}>
+      <span class="channel-bezel">
         <span class="channel-screen">
           ${channel.photo ? renderPhotoTile(channel) : renderChannelBanner(channel.id)}
           <span class="channel-gloss" aria-hidden="true"></span>
@@ -732,14 +695,12 @@ function buildMenuColumns(colsPerPage: number, rowsPerPage: number): Channel[][]
 }
 
 function renderChannelColumn(col: Channel[], colIndex: number): string {
-  // Page-local stagger index so page-2+ tiles don't wait on a huge --i delay.
+  // Diagonal wave stagger index (top-left → bottom-right) per page.
   const localCol = colIndex % Math.max(1, menuColsPerPage)
   return `
     <div class="channel-col" data-col-index="${colIndex}">
       ${col
-        .map((channel, row) =>
-          renderChannelTile(channel, localCol * menuRowsPerPage + row, `${colIndex}-${row}`),
-        )
+        .map((channel, row) => renderChannelTile(channel, localCol + row))
         .join('')}
     </div>
   `
@@ -903,7 +864,6 @@ function rebuildMenuRail() {
 
   const focusedId = document.activeElement?.closest<HTMLElement>('[data-channel-id]')?.dataset.channelId
 
-  if (styleMode === 'flat') ensureFlatBloomKeyframes()
   const nextGrid = estimateMenuGrid(board.clientWidth, stage.clientHeight)
   menuColsPerPage = nextGrid.cols
   menuRowsPerPage = nextGrid.rows
