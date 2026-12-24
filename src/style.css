@@ -3569,6 +3569,11 @@ html.has-custom-mouse-cursor.is-grabbing * {
   filter: none;
 }
 
+:root[data-style='flat'] .lcd-digit .seg,
+:root[data-style='flat'][data-theme='dark'] .lcd-digit .seg {
+  fill: color-mix(in srgb, var(--flat-ink) 9%, transparent);
+}
+
 :root[data-style='flat'] .lcd-digit .seg.is-on,
 :root[data-style='flat'][data-theme='dark'] .lcd-digit .seg.is-on {
   fill: var(--flat-ink);
