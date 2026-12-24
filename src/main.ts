@@ -916,8 +916,10 @@ function setMenuPage(next: number, animate = true) {
       const cols = Array.from(incomingPage.querySelectorAll<HTMLElement>('.channel-col'))
       if (delta < 0) cols.reverse()
       cols.forEach((col, colOrder) => {
+        // The entering edge column was already peeking at full scale; start stagger on newly revealed columns.
+        const revealCol = Math.max(0, colOrder - 1)
         col.querySelectorAll<HTMLElement>('.channel').forEach((tile, row) => {
-          tile.style.setProperty('--enter-order', String(colOrder + row * 0.6))
+          tile.style.setProperty('--enter-order', String(revealCol + row * 0.6))
         })
       })
     }
