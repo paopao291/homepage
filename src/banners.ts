@@ -53,6 +53,12 @@ export function renderWiiArrow(dir: 'prev' | 'next'): string {
   return `<img class="wii-arrow-img" src="${src}" alt="" draggable="false" />`
 }
 
+/** Flat chevron. The rear stroke is a paper-colored rim for photos. */
+export function renderFlatPageArrow(dir: 'prev' | 'next'): string {
+  const d = dir === 'prev' ? 'M14.5 5.2 7.8 12l6.7 6.8' : 'M9.5 5.2 16.2 12 9.5 18.8'
+  return `<svg class="wii-arrow-svg wii-arrow-flat" viewBox="0 0 24 24" aria-hidden="true"><path class="wii-arrow-rim" d="${d}"/><path class="wii-arrow-mark" d="${d}"/></svg>`
+}
+
 /**
  * Glossy Wii SD Card button — high-res remaster of real Wii Menu bottom-left SD icon,
  * paired with a borderless flat SVG counterpart for Flat design mode.
@@ -164,6 +170,26 @@ function clipShape(startY: number, segments: typeof TILE_CURVE_SEGMENTS, width =
 // In a fixed-size frame the tile occupies only the centre of the scaled viewport.
 export function tileClipShape(width = 1, height = 1) {
   return clipShape(0.008, TILE_CURVE_SEGMENTS, width, height)
+}
+
+// Photo zoom keeps the stage at full size, so the tile curve is mapped into
+// the top-left rectangle that the two overflow clips leave visible.
+function clipInCorner(startY: number, segments: typeof TILE_CURVE_SEGMENTS, width: number, height: number) {
+  const pct = (n: number) => `${Number((n * 100).toFixed(4))}%`
+  const point = (x: number, y: number) => `${pct(x * width)} ${pct(y * height)}`
+  const curves = segments
+    .map(
+      ([x1, y1, x2, y2, x, y]) =>
+        `curve to ${point(x, y)} with ${point(x1, y1)} / ${point(x2, y2)}`,
+    )
+    .join(', ')
+  return `shape(from ${point(0.5, startY)}, ${curves}, close)`
+}
+
+export function photoZoomClipShape(width = 1, height = 1, square = false) {
+  return square
+    ? clipInCorner(0, squareEdges, width, height)
+    : clipInCorner(0.008, TILE_CURVE_SEGMENTS, width, height)
 }
 
 type CubicSeg = [number, number, number, number, number, number]

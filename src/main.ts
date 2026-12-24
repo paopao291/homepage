@@ -15,6 +15,7 @@ import {
   renderChannelBanner,
   renderChannelHeroVisual,
   renderSevenSegClock,
+  renderFlatPageArrow,
   renderWiiArrow,
   sdCardSvg,
   tileClipShape,
@@ -478,6 +479,7 @@ function renderChannelPreview(channel: Channel): string {
             canSwitch
               ? `<button class="stage-arrow is-prev" type="button" data-action="prev-channel" aria-label="Previous Channel">
                    ${renderWiiArrow('prev')}
+                   ${renderFlatPageArrow('prev')}
                  </button>`
               : ''
           }
@@ -490,6 +492,7 @@ function renderChannelPreview(channel: Channel): string {
             canSwitch
               ? `<button class="stage-arrow is-next" type="button" data-action="next-channel" aria-label="Next Channel">
                    ${renderWiiArrow('next')}
+                   ${renderFlatPageArrow('next')}
                  </button>`
               : ''
           }
@@ -993,6 +996,7 @@ function renderMenu(): string {
             ${canPrev ? '' : 'disabled'}
           >
             ${renderWiiArrow('prev')}
+            ${renderFlatPageArrow('prev')}
           </button>
           <div class="channel-board" data-channel-board>
             <div class="channel-rail" data-channel-rail></div>
@@ -1006,6 +1010,7 @@ function renderMenu(): string {
             ${canNext ? '' : 'disabled'}
           >
             ${renderWiiArrow('next')}
+            ${renderFlatPageArrow('next')}
           </button>
         </main>
 

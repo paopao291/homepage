@@ -124,10 +124,18 @@
   background: transparent;
 }
 
-/* Two fixed-size overflow clips reveal the photo without resizing the grid,
-   interpolating a path or scaling the controls. */
+/* Two fixed-size overflow clips reveal the photo without resizing the grid
+   or scaling the controls. The clip follows that window and takes the tile
+   curve as the photo lands, so the square corners do not cover the tile. */
 .is-photo-zoom .photo-stage {
-  transition: transform var(--channel-zoom), opacity 34ms ease-out;
+  clip-path: inset(0 round 0);
+  transition: transform var(--channel-zoom), clip-path var(--channel-zoom), opacity 34ms ease-out;
+}
+
+@supports (clip-path: shape(from 0% 0%, line to 100% 100%, close)) {
+  .is-photo-zoom .photo-stage {
+    clip-path: var(--photo-clip-open, inset(0));
+  }
 }
 
 .is-photo-zoom .photo-window {
@@ -137,7 +145,20 @@
 .is-photo-zoom.is-at-tile .photo-stage {
   transform: translate(var(--photo-left), var(--photo-top));
   opacity: 0;
-  transition: transform var(--channel-zoom), opacity 50ms ease-in 250ms;
+  clip-path: inset(
+    0
+    calc(-1 * var(--photo-dx, 0px))
+    calc(-1 * var(--photo-dy, 0px))
+    0
+    round 9% / 12%
+  );
+  transition: transform var(--channel-zoom), clip-path var(--channel-zoom), opacity 50ms ease-in 250ms;
+}
+
+@supports (clip-path: shape(from 0% 0%, line to 100% 100%, close)) {
+  .is-photo-zoom.is-at-tile .photo-stage {
+    clip-path: var(--photo-clip-tile, inset(0));
+  }
 }
 
 .is-photo-zoom.is-at-tile .photo-window {
@@ -148,7 +169,7 @@
   --reveal-delay: 135ms;
 }
 
-.is-photo-zoom .stage-arrow .wii-arrow-img {
+.is-photo-zoom .stage-arrow :is(.wii-arrow-img, .wii-arrow-flat) {
   --reveal-delay: 160ms;
 }
 
@@ -156,7 +177,7 @@
   transition-delay: 0s, 0s, 0s, 160ms;
 }
 
-.is-photo-zoom.is-at-tile :is(.channel-dock, .stage-arrow .wii-arrow-img) {
+.is-photo-zoom.is-at-tile :is(.channel-dock, .stage-arrow .wii-arrow-img, .stage-arrow .wii-arrow-flat) {
   transform: none;
   transition: opacity 65ms ease-out, visibility 0s 65ms;
 }

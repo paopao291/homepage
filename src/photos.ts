@@ -1,3 +1,4 @@
+import { photoZoomClipShape } from './banners'
 import type { Channel } from './data'
 import './photos.css'
 
@@ -92,6 +93,11 @@ export function syncPhotoOrigin(frame: HTMLElement, tile: {
   frame.style.setProperty('--photo-dx', `${width - w}px`)
   frame.style.setProperty('--photo-dy', `${height - h}px`)
   frame.style.setProperty('--photo-scale', String(scale))
+  frame.style.setProperty('--photo-clip-open', photoZoomClipShape(1, 1, true))
+  frame.style.setProperty(
+    '--photo-clip-tile',
+    photoZoomClipShape(w > 0 ? width / w : 1, h > 0 ? height / h : 1),
+  )
 }
 
 function clamp(value: number, min = 0, max = 1) {
