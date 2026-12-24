@@ -910,39 +910,41 @@ function runPageMotion(el: HTMLElement, frames: Keyframe[], options: KeyframeAni
   pageMotions.set(el, anim)
 }
 
-function animatePageArrive(rail: HTMLElement, pageIndex: number, dir: 1 | -1) {
+function animatePageArrive(rail: HTMLElement, pageIndex: number, dir: 1 | -1, railDuration: number) {
   if (reducedMotionQuery.matches) return
   const page = rail.querySelector<HTMLElement>(`[data-menu-page="${pageIndex}"]`)
   if (!page) return
   const cols = Array.from(page.querySelectorAll<HTMLElement>('.channel-col'))
   if (dir < 0) cols.reverse()
+  const colDuration = Math.max(260, railDuration + 40)
+  const photoDuration = colDuration + 50
   cols.forEach((col, order) => {
-    const delay = order * 24
+    const delay = order * 14
     runPageMotion(
       col,
       [
-        { transform: `translate3d(${dir * 18}px, 0, 0) scale(0.985)` },
-        { transform: 'translate3d(0, 0, 0) scale(1)' },
+        { transform: 'translate3d(0, 0, 0)', offset: 0 },
+        { transform: `translate3d(${dir * 7}px, 0, 0)`, offset: 0.28 },
+        { transform: 'translate3d(0, 0, 0)', offset: 1 },
       ],
       {
-        duration: 280,
+        duration: colDuration,
         delay,
         easing: 'cubic-bezier(0.22, 1, 0.36, 1)',
-        fill: 'backwards',
       },
     )
     col.querySelectorAll<HTMLElement>('.photo-tile').forEach((photo) => {
       runPageMotion(
         photo,
         [
-          { transform: `translate3d(${dir * 10}px, 0, 0) scale(1.035)` },
-          { transform: 'translate3d(0, 0, 0) scale(1)' },
+          { transform: 'translate3d(0, 0, 0) scale(1)', offset: 0 },
+          { transform: `translate3d(${dir * 5}px, 0, 0) scale(1.022)`, offset: 0.28 },
+          { transform: 'translate3d(0, 0, 0) scale(1)', offset: 1 },
         ],
         {
-          duration: 360,
+          duration: photoDuration,
           delay,
           easing: 'cubic-bezier(0.22, 1, 0.36, 1)',
-          fill: 'backwards',
         },
       )
     })
@@ -961,8 +963,8 @@ function setMenuPage(next: number, animate = true) {
   updateMenuOffpageClasses(rail)
   updateMenuPageArrows()
   if (animate) {
-    settleTrack(rail, offset + delta * menuPageStride)
-    animatePageArrive(rail, menuPage, delta > 0 ? 1 : -1)
+    const railDuration = settleTrack(rail, offset + delta * menuPageStride)
+    animatePageArrive(rail, menuPage, delta > 0 ? 1 : -1, railDuration)
     playSwipe()
   }
 }
@@ -1413,14 +1415,22 @@ function takeOffset(track: HTMLElement) {
   return offset
 }
 
-function settleTrack(track: HTMLElement, from: number) {
+function settleTrack(track: HTMLElement, from: number): number {
   track.style.removeProperty('translate')
-  if (Math.abs(from) < 1) return
+  if (Math.abs(from) < 1) return 0
+  const isMenuRail = track.matches('[data-channel-rail]')
+  const duration = isMenuRail
+    ? Math.min(380, Math.max(220, 170 + Math.abs(from) * 0.22))
+    : Math.min(165, 85 + Math.abs(from) * 0.22)
+  const easing = isMenuRail
+    ? 'cubic-bezier(0.22, 1, 0.36, 1)'
+    : 'cubic-bezier(0.18, 0.75, 0.25, 1)'
   const motion = track.animate([{ translate: `${from}px` }, { translate: '0px' }], {
-    duration: Math.min(165, 85 + Math.abs(from) * 0.22),
-    easing: 'cubic-bezier(0.18, 0.75, 0.25, 1)',
+    duration,
+    easing,
   })
   snaps.set(track, motion)
+  return duration
 }
 
 function endSwipe(event: PointerEvent) {
