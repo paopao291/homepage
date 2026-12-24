@@ -1,5 +1,13 @@
 import './style.css'
-import { renderPhotoStage, renderPhotoTile, syncPhotoOrigin, syncPhotoStrip } from './photos'
+import {
+  developPagedPhotos,
+  renderPhotoStage,
+  renderPhotoTile,
+  syncPhotoHeats,
+  syncPhotoOrigin,
+  syncPhotoStrip,
+  wakePhotoTiles,
+} from './photos'
 import { pages, type Channel } from './data'
 import {
   channelClipStyles,
@@ -106,6 +114,11 @@ function syncStyle() {
   document.documentElement.dataset.style = styleMode
 }
 
+function refreshPhotoHeats() {
+  if (view !== 'menu') return
+  void syncPhotoHeats(app)
+}
+
 function setThemeMode(next: ThemeMode) {
   themeMode = next
   syncTheme()
@@ -115,6 +128,7 @@ function setThemeMode(next: ThemeMode) {
   } catch {
     /* ignore storage errors */
   }
+  refreshPhotoHeats()
 }
 
 function setStyleMode(next: StyleMode) {
@@ -139,6 +153,7 @@ syncStyle()
 darkMediaQuery.addEventListener('change', () => {
   if (themeMode !== 'system') return
   syncTheme()
+  refreshPhotoHeats()
   if (openDialog === 'options') renderOverlays()
 })
 
@@ -899,6 +914,8 @@ function rebuildMenuRail() {
   syncMenuCarousel()
   if (focusedId) app.querySelector<HTMLElement>(`[data-channel-id="${focusedId}"]`)?.focus({ preventScroll: true })
   syncWebcamSlot()
+  wakePhotoTiles(rail)
+  void syncPhotoHeats(rail)
 }
 
 function bindMenuGrid() {
@@ -916,6 +933,10 @@ function setMenuPage(next: number, animate = true) {
   const clamped = Math.max(0, Math.min(getMenuPageCount() - 1, next))
   const delta = clamped - menuPage
   if (!delta) return
+  const previouslyOffpage = new Set(
+    [...rail.querySelectorAll<HTMLElement>('.channel-col.is-offpage')]
+      .map((col) => col.dataset.colIndex ?? ''),
+  )
   const offset = takeOffset(rail)
   menuPage = clamped
   if (!animate) rail.classList.add('is-instant-page')
@@ -937,6 +958,7 @@ function setMenuPage(next: number, animate = true) {
   updateMenuOffpageClasses(rail)
   updateMenuPageArrows()
   if (animate) {
+    developPagedPhotos(rail, previouslyOffpage)
     settleTrack(rail, offset + delta * menuPageStride)
     playSwipe()
   } else {

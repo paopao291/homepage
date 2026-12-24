@@ -1,54 +1,96 @@
-/* Grayscale multiplication keeps the original swatch in the highlights. */
+/* Heat sits under the print: false-color bands around the tile swatch, then softened. */
 .photo-tile {
   isolation: isolate;
   pointer-events: none;
+  overflow: hidden;
 }
 
-.photo-color,
-.photo-ink {
+.photo-heat,
+.photo-color {
   position: absolute;
   inset: 0;
-  background: var(--photo) center / cover no-repeat;
 }
 
-.photo-ink {
-  mix-blend-mode: multiply;
-  filter: grayscale(1) brightness(1.13) contrast(1.32);
-  opacity: 0.84;
+.photo-heat {
+  display: block;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  filter: blur(2.3px);
+  transform: scale(1.09);
+  transform-origin: center;
 }
 
-/* Dense shadows in the night train and panning shot need light ink. */
-.photo-ink.is-light {
-  mix-blend-mode: screen;
-  filter: grayscale(1) contrast(1.15) brightness(1.32);
+.photo-tile.is-heat-ready .photo-heat {
+  opacity: 1;
 }
 
-/* Fade the original print to reveal the same crop in the tile's two tones. */
+.photo-tile[data-dense] .photo-heat {
+  filter: blur(1.55px);
+  transform: scale(1.06);
+}
+
 .photo-color {
+  background: var(--photo) center / cover no-repeat;
   transition: opacity 240ms ease-out;
 }
 
-.channel:is(:focus-visible, .is-hand-hover) .photo-color {
+/* Hold the print until the heatmap is painted, then let the colour resolve. */
+.channel.is-photo-wake .photo-color,
+.channel.is-photo-page .photo-color {
   opacity: 0;
-  transition-duration: 180ms;
+  transition: none;
 }
 
-@media (hover: hover) {
-  :root:not(.photo-keyboard) .channel:hover .photo-color {
-    opacity: 0;
-    transition-duration: 180ms;
-  }
+.channel.is-photo-wake .photo-tile.is-heat-ready .photo-color {
+  animation: photoReveal 280ms ease-out both;
+  animation-delay: calc(var(--i, 0) * 0.022s);
+}
 
-  /* A pointer moving to another photo takes priority over retained focus. */
-  :root:not(.photo-keyboard) .channel-board:has(.channel:hover .photo-tile)
-    .channel:focus-visible:not(:hover) .photo-color {
-    opacity: 1;
-  }
+.channel.is-photo-page .photo-tile.is-heat-ready .photo-color {
+  animation: photoDevelop 460ms ease-out both;
+  animation-delay: calc(0.08s + var(--enter-order, 0) * 0.055s);
+}
+
+@keyframes photoDevelop {
+  from,
+  28% { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes photoReveal {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+/* Classic keeps the photograph. The heat treatment belongs to Flat. */
+:root[data-style="classic"] .photo-heat {
+  opacity: 0;
+}
+
+:root[data-style="classic"] .photo-color,
+:root[data-style="classic"] .channel.is-photo-wake .photo-color,
+:root[data-style="classic"] .channel.is-photo-page .photo-color {
+  opacity: 1;
+  animation: none;
+  transition: none;
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .channel.is-photo-wake .photo-color,
+  .channel.is-photo-page .photo-color {
+    opacity: 1;
+    animation: none !important;
+    transition: none !important;
+  }
+
   .photo-tile .photo-color {
     transition: none !important;
+  }
+
+  .photo-heat {
+    filter: none;
+    transform: none;
   }
 }
 
@@ -121,12 +163,6 @@
 
 .is-photo-zoom > :is(.channel-gloss, .tile-frame-img) {
   display: none;
-}
-
-@media (hover: none) {
-  .channel:not(:focus-visible, .is-hand-hover) .photo-ink {
-    display: none;
-  }
 }
 
 /* The panel reaches through the invisible ribbon and stops at the dock. */
