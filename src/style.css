@@ -569,14 +569,14 @@ html.has-custom-mouse-cursor.is-grabbing * {
   filter: drop-shadow(0 2px 3px rgba(55, 68, 78, 0.12));
   transition:
     filter 0.16s ease,
-    transform 0.56s cubic-bezier(0.22, 1, 0.36, 1) calc(var(--enter-order, 0) * 0.036s),
-    opacity 0.44s cubic-bezier(0.22, 1, 0.36, 1) calc(var(--enter-order, 0) * 0.036s);
+    transform 0.62s cubic-bezier(0.22, 1, 0.36, 1) calc(0.06s + var(--enter-order, 0) * 0.055s),
+    opacity 0.5s cubic-bezier(0.22, 1, 0.36, 1) calc(0.06s + var(--enter-order, 0) * 0.055s);
 }
 
 /* Truly off-page tiles (beyond the visible peek column) rest scaled down around their own centers. */
 .channel-col.is-offpage .channel-bezel {
-  transform: scale(0.86);
-  opacity: 0.45;
+  transform: scale(0.72);
+  opacity: 0.15;
   transition-delay: 0s;
 }
 
