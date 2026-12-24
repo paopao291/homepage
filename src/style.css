@@ -463,9 +463,9 @@ html.has-custom-mouse-cursor.is-grabbing * {
   animation-play-state: paused !important;
 }
 
-/* Only the initial page has an entrance. Neighbouring tiles and captions
-   must be fully painted before the first drag brings them into view. */
-.channel-page:not(.is-initial-page) :is(.channel, .photo-tile) {
+/* Only the initial page and its peeking edge column have an entrance.
+   Further off-page tiles stay painted in their scaled resting state. */
+.channel-page:not(.is-initial-page) .channel-col:not(.is-initial-peek) :is(.channel, .photo-tile) {
   animation: none !important;
 }
 

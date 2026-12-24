@@ -695,12 +695,21 @@ function buildMenuColumns(colsPerPage: number, rowsPerPage: number): Channel[][]
 }
 
 function renderChannelColumn(col: Channel[], colIndex: number): string {
-  // Diagonal wave stagger index (top-left → bottom-right) per page.
-  const localCol = colIndex % Math.max(1, menuColsPerPage)
+  const colsPerPage = Math.max(1, menuColsPerPage)
+  const firstVisible = menuPage * colsPerPage
+  const lastVisible = firstVisible + colsPerPage - 1
+  const isInitialPeek = colIndex === firstVisible - 1 || colIndex === lastVisible + 1
+  // Diagonal wave stagger index (top-left → bottom-right), continuing seamlessly into the peeking edge column.
+  const staggerCol =
+    colIndex === lastVisible + 1
+      ? colsPerPage
+      : colIndex === firstVisible - 1
+        ? 0
+        : colIndex - firstVisible
   return `
-    <div class="channel-col" data-col-index="${colIndex}">
+    <div class="channel-col${isInitialPeek ? ' is-initial-peek' : ''}" data-col-index="${colIndex}">
       ${col
-        .map((channel, row) => renderChannelTile(channel, localCol + row))
+        .map((channel, row) => renderChannelTile(channel, Math.max(0, staggerCol) + row))
         .join('')}
     </div>
   `
