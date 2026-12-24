@@ -901,56 +901,6 @@ function bindMenuGrid() {
   rebuildMenuRail()
 }
 
-const pageMotions = new WeakMap<HTMLElement, Animation>()
-const reducedMotionQuery = window.matchMedia('(prefers-reduced-motion: reduce)')
-
-function runPageMotion(el: HTMLElement, frames: Keyframe[], options: KeyframeAnimationOptions) {
-  pageMotions.get(el)?.cancel()
-  const anim = el.animate(frames, options)
-  pageMotions.set(el, anim)
-}
-
-function animatePageArrive(rail: HTMLElement, pageIndex: number, dir: 1 | -1, railDuration: number) {
-  if (reducedMotionQuery.matches) return
-  const page = rail.querySelector<HTMLElement>(`[data-menu-page="${pageIndex}"]`)
-  if (!page) return
-  const cols = Array.from(page.querySelectorAll<HTMLElement>('.channel-col'))
-  if (dir < 0) cols.reverse()
-  const colDuration = Math.max(260, railDuration + 40)
-  const photoDuration = colDuration + 50
-  cols.forEach((col, order) => {
-    const delay = order * 14
-    runPageMotion(
-      col,
-      [
-        { transform: 'translate3d(0, 0, 0)', offset: 0 },
-        { transform: `translate3d(${dir * 7}px, 0, 0)`, offset: 0.28 },
-        { transform: 'translate3d(0, 0, 0)', offset: 1 },
-      ],
-      {
-        duration: colDuration,
-        delay,
-        easing: 'cubic-bezier(0.22, 1, 0.36, 1)',
-      },
-    )
-    col.querySelectorAll<HTMLElement>('.photo-tile').forEach((photo) => {
-      runPageMotion(
-        photo,
-        [
-          { transform: 'translate3d(0, 0, 0) scale(1)', offset: 0 },
-          { transform: `translate3d(${dir * 5}px, 0, 0) scale(1.022)`, offset: 0.28 },
-          { transform: 'translate3d(0, 0, 0) scale(1)', offset: 1 },
-        ],
-        {
-          duration: photoDuration,
-          delay,
-          easing: 'cubic-bezier(0.22, 1, 0.36, 1)',
-        },
-      )
-    })
-  })
-}
-
 function setMenuPage(next: number, animate = true) {
   const rail = app.querySelector<HTMLElement>('[data-channel-rail]')
   if (!rail) return
@@ -963,8 +913,7 @@ function setMenuPage(next: number, animate = true) {
   updateMenuOffpageClasses(rail)
   updateMenuPageArrows()
   if (animate) {
-    const railDuration = settleTrack(rail, offset + delta * menuPageStride)
-    animatePageArrive(rail, menuPage, delta > 0 ? 1 : -1, railDuration)
+    settleTrack(rail, offset + delta * menuPageStride)
     playSwipe()
   }
 }
@@ -1415,22 +1364,19 @@ function takeOffset(track: HTMLElement) {
   return offset
 }
 
-function settleTrack(track: HTMLElement, from: number): number {
+function settleTrack(track: HTMLElement, from: number) {
   track.style.removeProperty('translate')
-  if (Math.abs(from) < 1) return 0
+  if (Math.abs(from) < 1) return
   const isMenuRail = track.matches('[data-channel-rail]')
+  // EaseOutQuint completes ~90% of travel within ~0.35s while leaving a smooth tail.
   const duration = isMenuRail
-    ? Math.min(380, Math.max(220, 170 + Math.abs(from) * 0.22))
-    : Math.min(165, 85 + Math.abs(from) * 0.22)
-  const easing = isMenuRail
-    ? 'cubic-bezier(0.22, 1, 0.36, 1)'
-    : 'cubic-bezier(0.18, 0.75, 0.25, 1)'
+    ? Math.min(640, Math.max(380, 320 + Math.abs(from) * 0.32))
+    : Math.min(460, Math.max(260, 220 + Math.abs(from) * 0.25))
   const motion = track.animate([{ translate: `${from}px` }, { translate: '0px' }], {
     duration,
-    easing,
+    easing: 'cubic-bezier(0.22, 1, 0.36, 1)',
   })
   snaps.set(track, motion)
-  return duration
 }
 
 function endSwipe(event: PointerEvent) {
