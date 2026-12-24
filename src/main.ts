@@ -901,6 +901,54 @@ function bindMenuGrid() {
   rebuildMenuRail()
 }
 
+const pageMotions = new WeakMap<HTMLElement, Animation>()
+const reducedMotionQuery = window.matchMedia('(prefers-reduced-motion: reduce)')
+
+function runPageMotion(el: HTMLElement, frames: Keyframe[], options: KeyframeAnimationOptions) {
+  pageMotions.get(el)?.cancel()
+  const anim = el.animate(frames, options)
+  pageMotions.set(el, anim)
+}
+
+function animatePageArrive(rail: HTMLElement, pageIndex: number, dir: 1 | -1) {
+  if (reducedMotionQuery.matches) return
+  const page = rail.querySelector<HTMLElement>(`[data-menu-page="${pageIndex}"]`)
+  if (!page) return
+  const cols = Array.from(page.querySelectorAll<HTMLElement>('.channel-col'))
+  if (dir < 0) cols.reverse()
+  cols.forEach((col, order) => {
+    const delay = order * 24
+    runPageMotion(
+      col,
+      [
+        { transform: `translate3d(${dir * 18}px, 0, 0) scale(0.985)` },
+        { transform: 'translate3d(0, 0, 0) scale(1)' },
+      ],
+      {
+        duration: 280,
+        delay,
+        easing: 'cubic-bezier(0.22, 1, 0.36, 1)',
+        fill: 'backwards',
+      },
+    )
+    col.querySelectorAll<HTMLElement>('.photo-tile').forEach((photo) => {
+      runPageMotion(
+        photo,
+        [
+          { transform: `translate3d(${dir * 10}px, 0, 0) scale(1.035)` },
+          { transform: 'translate3d(0, 0, 0) scale(1)' },
+        ],
+        {
+          duration: 360,
+          delay,
+          easing: 'cubic-bezier(0.22, 1, 0.36, 1)',
+          fill: 'backwards',
+        },
+      )
+    })
+  })
+}
+
 function setMenuPage(next: number, animate = true) {
   const rail = app.querySelector<HTMLElement>('[data-channel-rail]')
   if (!rail) return
@@ -914,6 +962,7 @@ function setMenuPage(next: number, animate = true) {
   updateMenuPageArrows()
   if (animate) {
     settleTrack(rail, offset + delta * menuPageStride)
+    animatePageArrive(rail, menuPage, delta > 0 ? 1 : -1)
     playSwipe()
   }
 }
