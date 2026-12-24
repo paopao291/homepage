@@ -198,6 +198,7 @@ const menuGridObserver = new ResizeObserver(() => {
   } else {
     syncMenuCarousel()
   }
+  syncStageArrowAnchor()
 
   // Split-view resizing can replace the tile while the frame is moving.
   // Rebase the endpoints on the new grid without restarting the transition.
@@ -1083,6 +1084,22 @@ function renderMenu(): string {
   `
 }
 
+function syncStageArrowAnchor() {
+  const menuStage = app.querySelector<HTMLElement>('.stage')
+  const frame = app.querySelector<HTMLElement>('.channel-crt-frame')
+  const channelStage = frame?.querySelector<HTMLElement>('.channel-stage')
+  if (!menuStage || !frame || !channelStage) return
+  // Page arrows sit on the menu stage midpoint. Place detail arrows on that
+  // same viewport line, measured from the channel stage.
+  let stageTop = 0
+  let node: HTMLElement | null = channelStage
+  while (node && node !== frame) {
+    stageTop += node.offsetTop
+    node = node.offsetParent instanceof HTMLElement ? node.offsetParent : null
+  }
+  frame.style.setProperty('--stage-arrow-top', `${menuStage.offsetHeight / 2 - stageTop}px`)
+}
+
 function renderFull() {
   app.innerHTML = view === 'warning' ? renderWarning() : renderMenu()
   if (view === 'menu') bindMenuGrid()
@@ -1091,6 +1108,7 @@ function renderFull() {
     ribbonEdgeObserver?.disconnect()
     ribbonEdgeObserver = null
   }
+  syncStageArrowAnchor()
 }
 
 function renderOverlays() {
@@ -1120,6 +1138,7 @@ function renderOverlays() {
     ribbonEdgeObserver?.disconnect()
     ribbonEdgeObserver = null
   }
+  syncStageArrowAnchor()
 }
 
 function closeDialog() {

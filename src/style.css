@@ -271,6 +271,8 @@ html.has-custom-mouse-cursor.is-grabbing * {
   --wii-footer-chrome-h: calc(
     var(--orb-size) * 1.6 + clamp(0.35rem, 0.65vw, 0.56rem) * 2 + 3px
   );
+  /* Shared by the menu page arrows and the detail channel arrows. */
+  --arrow-edge: clamp(0.75rem, 1.8vw, 1.35rem);
   background: #000;
   overflow: hidden;
   animation: fadeIn 0.5s ease both;
@@ -488,15 +490,23 @@ html.has-custom-mouse-cursor.is-grabbing * {
   transition: transform 0.16s ease, filter 0.16s ease, opacity 0.22s ease;
 }
 
-.page-arrow.is-prev {
-  left: clamp(0.75rem, 1.8vw, 1.35rem);
+.page-arrow.is-prev,
+.stage-arrow.is-prev {
+  left: var(--arrow-edge);
   right: auto;
+}
+
+.page-arrow.is-next,
+.stage-arrow.is-next {
+  right: var(--arrow-edge);
+  left: auto;
+}
+
+.page-arrow.is-prev {
   animation: arrowNudgeLeft 2.4s ease-in-out infinite;
 }
 
 .page-arrow.is-next {
-  right: clamp(0.75rem, 1.8vw, 1.35rem);
-  left: auto;
   animation: arrowNudgeRight 2.4s ease-in-out infinite;
 }
 
@@ -558,7 +568,9 @@ html.has-custom-mouse-cursor.is-grabbing * {
   transition:
     transform 0.16s cubic-bezier(0.2, 0.9, 0.3, 1.2),
     z-index 0.16s linear;
-  animation: channelWake 0.58s cubic-bezier(0.22, 1, 0.36, 1) both;
+  /* backwards, not both: a filled transform would make the tile a backdrop root
+     and the tooltip could not blur the tile underneath. */
+  animation: channelWake 0.58s cubic-bezier(0.22, 1, 0.36, 1) backwards;
   animation-delay: calc(var(--i, 0) * 0.036s);
 }
 
@@ -573,6 +585,14 @@ html.has-custom-mouse-cursor.is-grabbing * {
   width: 100%;
   height: 100%;
   filter: drop-shadow(0 2px 3px rgba(55, 68, 78, 0.12));
+  transition:
+    filter 0.16s ease,
+    transform 0.16s cubic-bezier(0.2, 0.9, 0.3, 1.2),
+    opacity 0.5s cubic-bezier(0.22, 1, 0.36, 1) calc(0.06s + var(--enter-order, 0) * 0.055s);
+}
+
+/* Page-turn reveal keeps the slower staggered scale. Hover overrides it below. */
+.channel-rail:not(.is-instant-page) .channel-bezel {
   transition:
     filter 0.16s ease,
     transform 0.62s cubic-bezier(0.22, 1, 0.36, 1) calc(0.06s + var(--enter-order, 0) * 0.055s),
@@ -605,23 +625,28 @@ html.has-custom-mouse-cursor.is-grabbing * {
 .channel.is-hand-hover,
 .channel:focus-visible {
   z-index: 30;
-  transform: scale(1.035);
   outline: none;
-  transition:
-    transform 0.16s cubic-bezier(0.2, 0.9, 0.3, 1.2),
-    z-index 0s linear 0s;
+  transition: z-index 0s linear 0s;
 }
 
 .channel:hover .channel-bezel,
 .channel.is-hand-hover .channel-bezel,
 .channel:focus-visible .channel-bezel {
+  transform: scale(1.035);
+  transition:
+    filter 0.16s ease,
+    transform 0.16s cubic-bezier(0.2, 0.9, 0.3, 1.2),
+    opacity 0.16s ease;
   filter:
     drop-shadow(0 0 5px rgba(48, 184, 246, 0.75))
     drop-shadow(0 2px 4px rgba(35, 65, 88, 0.14));
 }
 
-.channel:active {
+.channel:active .channel-bezel {
   transform: scale(0.985);
+  transition:
+    filter 0.16s ease,
+    transform 0.16s cubic-bezier(0.2, 0.9, 0.3, 1.2);
 }
 
 .channel-screen {
@@ -1165,7 +1190,7 @@ html.has-custom-mouse-cursor.is-grabbing * {
 
 /* An early Escape returns to the original hover size. Let normal hover
    transitions resume from that exact size when the tile becomes visible. */
-.menu-scene:not(.is-channel-open) .channel.is-zoom-source {
+.menu-scene:not(.is-channel-open) .channel.is-zoom-source .channel-bezel {
   transform: scale(var(--source-scale, 1));
 }
 
@@ -1180,6 +1205,33 @@ html.has-custom-mouse-cursor.is-grabbing * {
 
 .channel-crt-frame.is-disc-view {
   --showcase: clamp(0, (var(--channel-open) - 0.3) / 0.5, 1);
+}
+
+/* Desktop: the pair stays with the shrinking frame. The tile disc takes
+   over only as the frame lands, so the plate never goes empty. */
+@media (hover: hover) {
+  .channel-crt-frame.is-disc-view {
+    --tile-art: clamp(0, (0.16 - var(--channel-open)) / 0.12, 1);
+    --showcase: 1;
+    --showcase-fade: clamp(0, (var(--channel-open) - 0.06) / 0.12, 1);
+  }
+
+  .channel-crt-frame.is-disc-view .stage-visual-stack,
+  .channel-crt-frame.is-disc-view .stage-caption.is-disc-msg {
+    opacity: var(--showcase-fade);
+  }
+
+  /* Close Disc, Camera, and Classic on the same clock as a photo.
+     Open keeps the longer zoom; only the return to the tile shortens. */
+  .channel-crt-frame.is-at-tile:is(.is-disc-view, .is-game-view):not(.is-photo-zoom) {
+    --channel-zoom: 300ms cubic-bezier(0.28, 0.08, 0.2, 1);
+  }
+
+  .menu-scene:not(.is-channel-open):has(+ [data-overlay-root] .channel-crt-frame.is-at-tile:not(.is-photo-zoom)) {
+    transition:
+      transform 300ms cubic-bezier(0.28, 0.08, 0.2, 1),
+      filter 300ms cubic-bezier(0.28, 0.08, 0.2, 1);
+  }
 }
 
 .tile-art {
@@ -1682,10 +1734,9 @@ html.has-custom-mouse-cursor.is-grabbing * {
  */
 .stage-arrow {
   position: absolute;
-  top: calc(
-    50% - (var(--channel-ribbon-h, 0px) / 2) +
-      (var(--channel-dock-h, 0px) - var(--wii-footer-chrome-h, 0px)) / 2
-  );
+  /* Center on the same viewport line as .page-arrow. JS sets the offset from
+     the menu stage so footer and dock estimates cannot drift. */
+  top: var(--stage-arrow-top, 50%);
   left: auto;
   right: auto;
   transform: translateY(-50%);
@@ -1706,9 +1757,6 @@ html.has-custom-mouse-cursor.is-grabbing * {
   visibility: hidden;
   transition: visibility 0s 140ms;
 }
-
-.stage-arrow.is-prev { left: clamp(1.8rem, 3.8vw, 3rem); right: auto; }
-.stage-arrow.is-next { right: clamp(1.8rem, 3.8vw, 3rem); left: auto; }
 
 .stage-arrow:hover,
 .stage-arrow.is-hand-hover,
@@ -2448,12 +2496,8 @@ html.has-custom-mouse-cursor.is-grabbing * {
     height: clamp(2.35rem, 9.6vw, 3rem);
   }
 
-  .page-arrow.is-prev {
-    left: 0.3rem;
-  }
-
-  .page-arrow.is-next {
-    right: 0.3rem;
+  .menu {
+    --arrow-edge: 0.3rem;
   }
 
   .channel-tooltip {
@@ -2525,14 +2569,6 @@ html.has-custom-mouse-cursor.is-grabbing * {
   .stage-arrow {
     width: clamp(1.45rem, 6vw, 1.85rem);
     height: clamp(2.35rem, 9.6vw, 3rem);
-  }
-
-  .stage-arrow.is-prev {
-    left: clamp(0.45rem, 2.2vw, 0.85rem);
-  }
-
-  .stage-arrow.is-next {
-    right: clamp(0.45rem, 2.2vw, 0.85rem);
   }
 
   .channel-app-sheet {
@@ -3325,8 +3361,9 @@ html.has-custom-mouse-cursor.is-grabbing * {
   animation: none;
 }
 
-:root[data-style='flat'] .page-arrow.is-prev { left: clamp(0px, 4vw - 1.5rem, 1.25rem); }
-:root[data-style='flat'] .page-arrow.is-next { right: clamp(0px, 4vw - 1.5rem, 1.25rem); }
+:root[data-style='flat'] .menu {
+  --arrow-edge: clamp(0px, 4vw - 1.5rem, 1.25rem);
+}
 
 :root[data-style='flat'] .page-arrow:is(:hover, .is-hand-hover):not(:disabled),
 :root[data-style='flat'] .stage-arrow:is(:hover, .is-hand-hover, :focus-visible, :active) {
@@ -3363,7 +3400,7 @@ html.has-custom-mouse-cursor.is-grabbing * {
   display: block;
   width: 100%;
   height: 100%;
-  padding: 0.9rem;
+  padding: 0.4rem;
   box-sizing: border-box;
 }
 
@@ -3443,15 +3480,22 @@ html.has-custom-mouse-cursor.is-grabbing * {
   --banner-fill: color-mix(in oklab, var(--flat-main, var(--accent)) 78%, #0e0e10);
 }
 
-/* Tooltip pill — crisp 1px hairline outline, no shadow */
+/* Tooltip pill — frosted. The tile must stay untransformed or this blur cannot sample it. */
 :root[data-style='flat'] .channel-tooltip,
 :root[data-style='flat'][data-theme='dark'] .channel-tooltip {
-  border: 1px solid var(--flat-border-strong);
-  background: var(--flat-tooltip-bg);
+  border: 1px solid rgb(255 255 255 / 46%);
+  background: color-mix(in srgb, var(--flat-tooltip-bg) 62%, transparent);
   color: var(--flat-tooltip-ink);
   box-shadow: none;
   font-weight: 600;
   letter-spacing: 0.03em;
+  -webkit-backdrop-filter: blur(28px) saturate(1.4);
+  backdrop-filter: blur(28px) saturate(1.4);
+}
+
+:root[data-style='flat'][data-theme='dark'] .channel-tooltip {
+  border-color: rgb(255 255 255 / 16%);
+  background: color-mix(in srgb, var(--flat-tooltip-bg) 56%, transparent);
 }
 
 :root[data-style='flat'] .menu-page-dots,
@@ -3900,6 +3944,16 @@ html.has-custom-mouse-cursor.is-grabbing * {
     --channel-zoom: 360ms cubic-bezier(0.3, 0, 0.2, 1);
   }
 
+  .channel-crt-frame.is-at-tile:is(.is-disc-view, .is-game-view):not(.is-photo-zoom) {
+    --channel-zoom: 300ms cubic-bezier(0.28, 0.08, 0.2, 1);
+  }
+
+  .menu-scene:not(.is-channel-open):has(+ [data-overlay-root] .channel-crt-frame.is-at-tile.is-game-view:not(.is-photo-zoom)) {
+    transition:
+      transform 300ms cubic-bezier(0.28, 0.08, 0.2, 1),
+      filter 300ms cubic-bezier(0.28, 0.08, 0.2, 1);
+  }
+
   /* Zoom the entire viewport as one layer. The clip uncovers the excess
      around the tile without resizing the grid or its contents per frame. */
   .channel-crt-frame {
@@ -3993,6 +4047,11 @@ html.has-custom-mouse-cursor.is-grabbing * {
 
   .channel:focus-visible,
   .channel:hover {
+    transform: none;
+  }
+
+  .channel-col:not(.is-offpage) > .channel:focus-visible .channel-bezel,
+  .channel-col:not(.is-offpage) > .channel:hover .channel-bezel {
     transform: none;
   }
 

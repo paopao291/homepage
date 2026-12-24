@@ -110,9 +110,36 @@
   --remaining-y: 0px;
   --frame-bg: transparent;
   --channel-zoom: 300ms cubic-bezier(0.28, 0.08, 0.2, 1);
-  clip-path: none;
-  border-radius: 0;
   transition: none;
+}
+
+/* The photo returns to its tile on its own. Keep the open channel silhouette
+   so the detail frame matches Disc and the other channels. */
+.channel-crt-frame.is-photo-zoom.is-at-tile {
+  clip-path: url(#wiiChannelClip);
+}
+
+@supports (clip-path: shape(from 0% 0%, line to 100% 100%, close)) {
+  .channel-crt-frame.is-photo-zoom,
+  .channel-crt-frame.is-photo-zoom.is-at-tile {
+    clip-path: var(--wide-clip);
+  }
+}
+
+@media (max-aspect-ratio: 4/5) {
+  .channel-crt-frame.is-photo-zoom,
+  .channel-crt-frame.is-photo-zoom.is-at-tile {
+    clip-path: none;
+    border-radius: calc(9% * var(--closed)) / calc(12% * var(--closed));
+  }
+
+  @supports (clip-path: shape(from 0% 0%, line to 100% 100%, close)) {
+    .channel-crt-frame.is-photo-zoom,
+    .channel-crt-frame.is-photo-zoom.is-at-tile {
+      clip-path: var(--portrait-clip);
+      border-radius: 0;
+    }
+  }
 }
 
 .is-photo-zoom > .channel-layout,
@@ -186,7 +213,7 @@
   display: none;
 }
 
-/* The panel reaches through the invisible ribbon and stops at the dock. */
+/* The panel reaches through the invisible ribbon. Flat photo preview continues under the dock. */
 .photo-stage,
 .photo-window,
 .photo-original,
@@ -261,6 +288,33 @@
 
 .is-photo-zoom:not(.is-at-tile) .stage-arrow .wii-arrow-img {
   opacity: 0.85;
+}
+
+/* Flat photo preview: the print continues under a frosted dock. */
+:root[data-style='flat'] .channel-crt-frame.is-photo-zoom:has(.photo-stage) .channel-layout {
+  position: relative;
+  grid-template-rows: auto 1fr;
+  width: 100%;
+  height: 100%;
+}
+
+:root[data-style='flat'] .channel-crt-frame.is-photo-zoom:has(.photo-stage) .channel-dock {
+  position: absolute;
+  z-index: 7;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  width: 100%;
+  background: color-mix(in srgb, var(--flat-dock) 64%, transparent);
+  border-top: 1px solid rgb(255 255 255 / 42%);
+  box-shadow: none;
+  -webkit-backdrop-filter: blur(24px) saturate(1.2);
+  backdrop-filter: blur(24px) saturate(1.2);
+}
+
+:root[data-style='flat'][data-theme='dark'] .channel-crt-frame.is-photo-zoom:has(.photo-stage) .channel-dock {
+  background: color-mix(in srgb, #0e0e10 58%, transparent);
+  border-top-color: rgb(255 255 255 / 14%);
 }
 
 @media (prefers-reduced-motion: reduce) {
