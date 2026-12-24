@@ -2282,7 +2282,7 @@ html.has-custom-mouse-cursor.is-grabbing * {
 
 @keyframes colonBlink {
   0%, 100% { opacity: 1; }
-  50% { opacity: 0.2; }
+  50% { opacity: var(--colon-off-opacity, 0.2); }
 }
 
 @keyframes arrowNudgeLeft {
@@ -3566,17 +3566,21 @@ html.has-custom-mouse-cursor.is-grabbing * {
 
 :root[data-style='flat'] .lcd-clock,
 :root[data-style='flat'][data-theme='dark'] .lcd-clock {
+  --flat-lcd-off: 0.05;
+  --colon-off-opacity: var(--flat-lcd-off);
   filter: none;
 }
 
 :root[data-style='flat'] .lcd-digit .seg,
 :root[data-style='flat'][data-theme='dark'] .lcd-digit .seg {
-  fill: color-mix(in srgb, var(--flat-ink) 9%, transparent);
+  fill: var(--flat-ink);
+  opacity: var(--flat-lcd-off);
 }
 
 :root[data-style='flat'] .lcd-digit .seg.is-on,
 :root[data-style='flat'][data-theme='dark'] .lcd-digit .seg.is-on {
   fill: var(--flat-ink);
+  opacity: 1;
 }
 
 :root[data-style='flat'] .lcd-colon i,

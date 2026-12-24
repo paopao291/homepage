@@ -1,4 +1,4 @@
-export type ChannelKind = 'disc' | 'game' | 'camera' | 'empty'
+export type ChannelKind = 'disc' | 'game' | 'camera' | 'style' | 'empty'
 
 export type Channel = {
   id: string
@@ -96,7 +96,14 @@ export const pages: Channel[][] = [
       ],
       tags: ['Camera', 'Pointer', 'System'],
     },
-    { id: 'e2', title: '', kind: 'empty', accent: '' },
+    {
+      id: 'classic',
+      title: 'Wii Classic',
+      kind: 'style',
+      accent: '#39b5ec',
+      genre: 'System',
+      description: 'Switch between Flat and Wii Classic styles.',
+    },
     { id: 'e3', title: '', kind: 'empty', accent: '' },
     { id: 'e4', title: '', kind: 'empty', accent: '' },
   ],

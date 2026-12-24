@@ -53,8 +53,25 @@ type StyleMode = 'classic' | 'flat'
 
 const THEME_STORAGE_KEY = 'wii-menu-theme-mode'
 const STYLE_STORAGE_KEY = 'wii-menu-style-mode'
+const WARNING_SEEN_KEY = 'wii-warning-seen'
 const darkMediaQuery = window.matchMedia('(prefers-color-scheme: dark)')
 const touchMenu = window.matchMedia('(hover: none)')
+
+function hasSeenWarning(): boolean {
+  try {
+    return window.sessionStorage.getItem(WARNING_SEEN_KEY) === '1'
+  } catch {
+    return false
+  }
+}
+
+function markWarningSeen() {
+  try {
+    window.sessionStorage.setItem(WARNING_SEEN_KEY, '1')
+  } catch {
+    /* ignore storage errors */
+  }
+}
 
 function loadThemeMode(): ThemeMode {
   try {
@@ -137,9 +154,6 @@ function setStyleMode(next: StyleMode) {
     /* ignore storage errors */
   }
   if (view === 'menu') rebuildMenuRail()
-  app.querySelectorAll('[data-style-choice]').forEach((button) => {
-    button.setAttribute('aria-pressed', String(button.getAttribute('data-style-choice') === next))
-  })
 }
 
 function getThemeLabel(mode: ThemeMode): string {
@@ -160,7 +174,7 @@ const appEl = document.querySelector<HTMLDivElement>('#app')
 if (!appEl) throw new Error('#app not found')
 const app = appEl
 
-let view: View = 'warning'
+let view: View = hasSeenWarning() ? 'menu' : 'warning'
 let activeChannel: Channel | null = null
 let channelStarted = false
 let openDialog: DialogKind = null
@@ -436,6 +450,7 @@ function renderStagePanel(channel: Channel): string {
 function renderChannelPreview(channel: Channel): string {
   const isDisc = channel.kind === 'disc'
   const isCamera = channel.kind === 'camera'
+  const isStyle = channel.kind === 'style'
   const handStatus = getHandPointerStatus()
   const handOn = isHandPointerEnabled() && handStatus === 'active'
   const handLoading = handStatus === 'loading'
@@ -443,12 +458,17 @@ function renderChannelPreview(channel: Channel): string {
   // Start stays in the dock (disabled when not applicable) so Wii Menu keeps its real-Wii balance.
   const canStart =
     (channel.kind === 'game' && !channelStarted) ||
-    (isCamera && fingerOk && !handLoading)
-  const canSwitch = allActiveChannels.length > 1 && (isCamera || !channelStarted)
-  const stageFullbleed = !!channel.photo || isCamera || (!isDisc && !channelStarted)
-  const backAction = isCamera || !channelStarted ? 'close-detail' : 'back-to-banner'
-  const backLabel = isCamera || !channelStarted ? 'Wii Menu' : 'Back'
-  const startLabel = isCamera ? (handOn ? 'Stop' : handLoading ? '…' : 'Start') : 'Start'
+    (isCamera && fingerOk && !handLoading) ||
+    isStyle
+  const canSwitch = allActiveChannels.length > 1 && (isCamera || isStyle || !channelStarted)
+  const stageFullbleed = !!channel.photo || isCamera || isStyle || (!isDisc && !channelStarted)
+  const backAction = isCamera || isStyle || !channelStarted ? 'close-detail' : 'back-to-banner'
+  const backLabel = isCamera || isStyle || !channelStarted ? 'Wii Menu' : 'Back'
+  const startLabel = isCamera
+    ? (handOn ? 'Stop' : handLoading ? '…' : 'Start')
+    : isStyle
+      ? (styleMode === 'classic' ? 'Stop' : 'Start')
+      : 'Start'
   return `
     <div class="channel-view is-open" data-channel-view style="${channelClipStyles}">
       <div class="channel-crt-frame ${isDisc ? 'is-disc-view' : 'is-game-view'}${isCamera ? ' is-camera-view' : ''}${channel.photo ? ' is-photo-zoom' : ''}" role="dialog" tabindex="-1" aria-modal="true" aria-label="${channel.title}" style="--accent:${channel.accent};${flatSwatchVars(channel)}">
@@ -576,15 +596,6 @@ function renderDialog(): string {
       <div class="wii-dialog" role="dialog" aria-modal="true" aria-label="Wii Options">
         <header class="wii-dialog-head">Wii Options</header>
         <div class="wii-dialog-body">
-          <p class="opt-name" id="style-label"><strong>Style</strong></p>
-          <div class="opt-toggles opt-style" role="group" aria-labelledby="style-label">
-            <button class="wii-pill-btn is-sm" type="button" data-action="set-style" data-style-choice="flat" aria-pressed="${styleMode === 'flat'}">
-              <span>Flat</span>
-            </button>
-            <button class="wii-pill-btn is-sm" type="button" data-action="set-style" data-style-choice="classic" aria-pressed="${styleMode === 'classic'}">
-              <span>Wii Classic</span>
-            </button>
-          </div>
           <div class="opt-toggles">
             <button class="wii-pill-btn is-sm" type="button" data-action="toggle-theme">
               <span>Theme: ${getThemeLabel(themeMode)}</span>
@@ -1299,6 +1310,7 @@ function clearStageDrag(panel = app.querySelector<HTMLElement>('[data-stage-pane
 function applyChannelChrome(channel: Channel) {
   const isDisc = channel.kind === 'disc'
   const isCamera = channel.kind === 'camera'
+  const isStyle = channel.kind === 'style'
   const handStatus = getHandPointerStatus()
   const handOn = isHandPointerEnabled() && handStatus === 'active'
   const handLoading = handStatus === 'loading'
@@ -1331,8 +1343,8 @@ function applyChannelChrome(channel: Channel) {
     if (isDisc) requestAnimationFrame(() => syncRibbonEdge())
   }
   if (stage) {
-    stage.classList.toggle('is-fullbleed', isCamera || (!isDisc && !channelStarted))
-    stage.classList.toggle('is-started', channelStarted && !isCamera)
+    stage.classList.toggle('is-fullbleed', isCamera || isStyle || (!isDisc && !channelStarted))
+    stage.classList.toggle('is-started', channelStarted && !isCamera && !isStyle)
   }
   if (title) title.textContent = channel.title
   if (panel) {
@@ -1347,7 +1359,8 @@ function applyChannelChrome(channel: Channel) {
     const fingerOk = isHandPointerSupported()
     const canStart =
       (channel.kind === 'game' && !channelStarted) ||
-      (isCamera && fingerOk && !handLoading)
+      (isCamera && fingerOk && !handLoading) ||
+      isStyle
     if (!canStart && document.activeElement === startBtn) backBtn?.focus({ preventScroll: true })
     startBtn.disabled = !canStart
     const label = startBtn.querySelector('span')
@@ -1358,14 +1371,18 @@ function applyChannelChrome(channel: Channel) {
           : handLoading
             ? '…'
             : 'Start'
-        : 'Start'
+        : isStyle
+          ? styleMode === 'classic'
+            ? 'Stop'
+            : 'Start'
+          : 'Start'
     }
   }
   if (backBtn) {
-    const backAction = isCamera || !channelStarted ? 'close-detail' : 'back-to-banner'
+    const backAction = isCamera || isStyle || !channelStarted ? 'close-detail' : 'back-to-banner'
     backBtn.dataset.action = backAction
     const label = backBtn.querySelector('span')
-    if (label) label.textContent = isCamera || !channelStarted ? 'Wii Menu' : 'Back'
+    if (label) label.textContent = isCamera || isStyle || !channelStarted ? 'Wii Menu' : 'Back'
   }
 
   syncWebcamSlot()
@@ -1570,6 +1587,7 @@ function ensureMenuFonts() {
 }
 
 function enterMenu() {
+  markWarningSeen()
   playBoot()
   view = 'menu'
   ensureMenuFonts()
@@ -1651,14 +1669,6 @@ app.addEventListener('click', (event) => {
     renderOverlays()
     return
   }
-  if (action === 'set-style') {
-    const next = target.dataset.styleChoice
-    if ((next === 'flat' || next === 'classic') && next !== styleMode) {
-      setStyleMode(next)
-      playSelectUnlessRecent()
-    }
-    return
-  }
   if (action === 'toggle-mute') {
     setMuted(!isMuted())
     if (!isMuted()) playSelectUnlessRecent()
@@ -1691,6 +1701,16 @@ app.addEventListener('click', (event) => {
         patchCameraDockUi()
         syncWebcamSlot()
       })
+      return
+    }
+    if (activeChannel.kind === 'style') {
+      const next: StyleMode = styleMode === 'classic' ? 'flat' : 'classic'
+      setStyleMode(next)
+      playSelectUnlessRecent()
+      renderOverlays()
+      lastChannelOrigin = measureChannelOrigin(activeChannel.id)
+      lastChannelOrigin.tile?.classList.add('is-zoom-source')
+      app.querySelector<HTMLElement>('[data-dock-start]')?.focus({ preventScroll: true })
       return
     }
     if (activeChannel.kind === 'game') {
@@ -1913,7 +1933,18 @@ onHandPointerChange(() => {
 })
 
 initMouseCursor()
-preloadEntrance()
+if (view === 'menu') {
+  ensureMenuFonts()
+  const resumeBgmOnce = () => {
+    window.removeEventListener('pointerdown', resumeBgmOnce)
+    window.removeEventListener('keydown', resumeBgmOnce)
+    startBgm()
+  }
+  window.addEventListener('pointerdown', resumeBgmOnce, { passive: true })
+  window.addEventListener('keydown', resumeBgmOnce)
+} else {
+  preloadEntrance()
+}
 preloadSamples()
 renderFull()
 window.setInterval(tickClock, 1000)
