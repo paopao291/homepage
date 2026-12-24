@@ -456,6 +456,20 @@ html.has-custom-mouse-cursor.is-grabbing * {
   flex-direction: column;
   gap: var(--channel-gap);
   min-width: 0;
+  transition:
+    transform 0.58s cubic-bezier(0.22, 1, 0.36, 1) calc(var(--col-order, 0) * 0.042s),
+    opacity 0.48s cubic-bezier(0.22, 1, 0.36, 1) calc(var(--col-order, 0) * 0.042s);
+}
+
+/* Adjacent/off-page columns rest slightly scaled down and expand smoothly into view. */
+.channel-col[inert] {
+  transform: scale(0.9);
+  opacity: 0.45;
+  transition-delay: 0s;
+}
+
+.channel-rail.is-instant-page .channel-col {
+  transition: none !important;
 }
 
 /* Fully off-page columns (beyond peek) — freeze infinite banner/static loops. */
@@ -2285,6 +2299,10 @@ html.has-custom-mouse-cursor.is-grabbing * {
   .channel,
   .channel .photo-tile {
     animation: none !important;
+  }
+
+  .channel-col {
+    transition: none !important;
   }
 }
 

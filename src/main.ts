@@ -909,12 +909,24 @@ function setMenuPage(next: number, animate = true) {
   if (!delta) return
   const offset = takeOffset(rail)
   menuPage = clamped
+  if (!animate) rail.classList.add('is-instant-page')
+  else {
+    const incomingPage = rail.querySelector<HTMLElement>(`[data-menu-page="${menuPage}"]`)
+    if (incomingPage) {
+      const cols = Array.from(incomingPage.querySelectorAll<HTMLElement>('.channel-col'))
+      if (delta < 0) cols.reverse()
+      cols.forEach((col, order) => col.style.setProperty('--col-order', String(order)))
+    }
+  }
   positionMenuRail(rail)
   updateMenuOffpageClasses(rail)
   updateMenuPageArrows()
   if (animate) {
     settleTrack(rail, offset + delta * menuPageStride)
     playSwipe()
+  } else {
+    void rail.offsetWidth
+    rail.classList.remove('is-instant-page')
   }
 }
 
