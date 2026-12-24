@@ -349,10 +349,6 @@ function renderChannelTile(channel: Channel, index: number, bloomKey: string): s
   }
 
   const webcamSlot = channel.kind === 'camera'
-  const touchLabel =
-    channel.kind !== 'disc'
-      ? `<span class="channel-touch-label" aria-hidden="true">${channel.title}</span>`
-      : ''
 
   return `
     <button
@@ -367,7 +363,6 @@ function renderChannelTile(channel: Channel, index: number, bloomKey: string): s
       <span class="channel-bezel"${bezelClip}>
         <span class="channel-screen">
           ${channel.photo ? renderPhotoTile(channel) : renderChannelBanner(channel.id)}
-          ${touchLabel}
           <span class="channel-gloss" aria-hidden="true"></span>
         </span>
         ${wiiTileFrameSvg}
@@ -1257,12 +1252,12 @@ function setZoomOrigin(frame: HTMLElement, scene: HTMLElement, origin: ChannelTr
     tile?.classList.add('is-zoom-source')
   }
 
-  // Bring the original icon or touch caption to the tile endpoint.
+  // Bring the original disc icon to the tile endpoint.
   if (!tile) return
   const tileScale = String(width / parseFloat(getComputedStyle(tile).width))
   scene.style.setProperty('--source-scale', tileScale)
-  const art = tile.querySelector<HTMLElement>('.disc-spin-wrap, .channel-touch-label')
-  if (!art || tile.classList.contains('is-webcam-live')) return
+  const art = tile.querySelector<HTMLElement>('.disc-spin-wrap')
+  if (!art) return
   const copy = art.cloneNode(true) as HTMLElement
   copy.classList.add('tile-art')
   copy.setAttribute('aria-hidden', 'true')

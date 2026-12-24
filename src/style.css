@@ -733,42 +733,6 @@ html.has-custom-mouse-cursor.is-grabbing * {
   }
 }
 
-/* Touch-only subtle caption inside non-disc tiles (replaces hover tooltip on mobile/tablet) */
-.channel-touch-label {
-  display: none;
-  position: absolute;
-  left: 50%;
-  bottom: 9%;
-  transform: translateX(-50%);
-  max-width: 86%;
-  z-index: 3;
-  padding: 0.18rem 0.62rem;
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.88);
-  backdrop-filter: blur(6px);
-  color: #2f3942;
-  font-family: var(--font-en);
-  font-size: clamp(0.62rem, 2.3vw, 0.78rem);
-  font-weight: 700;
-  letter-spacing: 0.02em;
-  line-height: 1.25;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.16);
-  pointer-events: none;
-}
-
-@media (hover: none) {
-  .channel-touch-label {
-    display: block;
-  }
-
-  .channel.is-webcam-live:has(.hand-pointer-video) .channel-touch-label {
-    display: none;
-  }
-}
-
 /* ==========================================================================
    Full-Bleed Bespoke Wii Channel Banners
    ========================================================================== */
@@ -1208,12 +1172,6 @@ html.has-custom-mouse-cursor.is-grabbing * {
 
 .tile-art.disc-spin-wrap img {
   animation: none;
-}
-
-.tile-art.channel-touch-label {
-  transform: none;
-  translate: -50% 0;
-  transform-origin: bottom;
 }
 
 .is-disc-view .stage-visual-stack {
@@ -2838,12 +2796,6 @@ html.has-custom-mouse-cursor.is-grabbing * {
     0 0 10px rgba(56, 182, 255, 0.18);
 }
 
-:root[data-theme='dark'] .channel-touch-label {
-  background: rgba(18, 24, 32, 0.84);
-  color: #e8f1f8;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.45);
-}
-
 :root[data-theme='dark'] .menu-page-dots {
   background: rgba(20, 26, 34, 0.68);
   box-shadow: 0 2px 10px rgba(0, 0, 0, 0.45);
@@ -3452,16 +3404,6 @@ html.has-custom-mouse-cursor.is-grabbing * {
   letter-spacing: 0.03em;
 }
 
-:root[data-style='flat'] .channel-touch-label,
-:root[data-style='flat'][data-theme='dark'] .channel-touch-label {
-  border: 1px solid var(--flat-border);
-  background: var(--flat-tooltip-bg);
-  color: var(--flat-tooltip-ink);
-  backdrop-filter: none;
-  box-shadow: none;
-  font-weight: 600;
-}
-
 :root[data-style='flat'] .menu-page-dots,
 :root[data-style='flat'][data-theme='dark'] .menu-page-dots {
   background: var(--flat-surface);
@@ -3932,11 +3874,6 @@ html.has-custom-mouse-cursor.is-grabbing * {
 
   .channel-crt-frame.is-at-tile > .tile-art {
     transition-delay: 205ms;
-  }
-
-  .tile-art.channel-touch-label {
-    /* The label sits 9% above the bottom of the cropped thumbnail. */
-    bottom: calc(var(--crop-y) / 2 + (100% - var(--crop-y)) * 0.09);
   }
 
   /* Keep the menu at its native size behind the shrinking Disc Channel. */
