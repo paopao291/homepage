@@ -915,7 +915,11 @@ function setMenuPage(next: number, animate = true) {
     if (incomingPage) {
       const cols = Array.from(incomingPage.querySelectorAll<HTMLElement>('.channel-col'))
       if (delta < 0) cols.reverse()
-      cols.forEach((col, order) => col.style.setProperty('--col-order', String(order)))
+      cols.forEach((col, colOrder) => {
+        col.querySelectorAll<HTMLElement>('.channel').forEach((tile, row) => {
+          tile.style.setProperty('--enter-order', String(colOrder + row * 0.6))
+        })
+      })
     }
   }
   positionMenuRail(rail)

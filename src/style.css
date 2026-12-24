@@ -456,20 +456,6 @@ html.has-custom-mouse-cursor.is-grabbing * {
   flex-direction: column;
   gap: var(--channel-gap);
   min-width: 0;
-  transition:
-    transform 0.58s cubic-bezier(0.22, 1, 0.36, 1) calc(var(--col-order, 0) * 0.042s),
-    opacity 0.48s cubic-bezier(0.22, 1, 0.36, 1) calc(var(--col-order, 0) * 0.042s);
-}
-
-/* Adjacent/off-page columns rest slightly scaled down and expand smoothly into view. */
-.channel-col[inert] {
-  transform: scale(0.9);
-  opacity: 0.45;
-  transition-delay: 0s;
-}
-
-.channel-rail.is-instant-page .channel-col {
-  transition: none !important;
 }
 
 /* Fully off-page columns (beyond peek) — freeze infinite banner/static loops. */
@@ -581,7 +567,21 @@ html.has-custom-mouse-cursor.is-grabbing * {
   width: 100%;
   height: 100%;
   filter: drop-shadow(0 2px 3px rgba(55, 68, 78, 0.12));
-  transition: filter 0.16s ease;
+  transition:
+    filter 0.16s ease,
+    transform 0.56s cubic-bezier(0.22, 1, 0.36, 1) calc(var(--enter-order, 0) * 0.036s),
+    opacity 0.44s cubic-bezier(0.22, 1, 0.36, 1) calc(var(--enter-order, 0) * 0.036s);
+}
+
+/* Off-page tiles rest individually scaled down around their own centers. */
+.channel-col[inert] .channel-bezel {
+  transform: scale(0.86);
+  opacity: 0.45;
+  transition-delay: 0s;
+}
+
+.channel-rail.is-instant-page .channel-bezel {
+  transition: none !important;
 }
 
 .tile-frame-img {
@@ -2301,7 +2301,7 @@ html.has-custom-mouse-cursor.is-grabbing * {
     animation: none !important;
   }
 
-  .channel-col {
+  .channel-bezel {
     transition: none !important;
   }
 }
