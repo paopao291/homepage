@@ -88,6 +88,7 @@ export const pages: Channel[][] = [
       kind: 'camera',
       accent: '#ff5e00',
       genre: 'System',
+      photo: { focus: '50% 50%', alt: 'マットなグレーの台に置かれた、アンバーとシアンの光を映すシルバーのカメラレンズ。' },
       players: '1-3 Players',
       description: 'Use the webcam for Wii-style finger pointers. Start enables hand tracking on the menu.',
       notes: [
@@ -102,6 +103,7 @@ export const pages: Channel[][] = [
       kind: 'style',
       accent: '#39b5ec',
       genre: 'System',
+      photo: { focus: '56% 52%', alt: '白いスタジオに置かれた、淡い水色のスリット光を宿す光沢のある白いオブジェ。' },
       description: 'Switch between Flat and Wii Classic styles.',
     },
     { id: 'e3', title: '', kind: 'empty', accent: '' },

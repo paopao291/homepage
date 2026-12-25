@@ -1747,7 +1747,7 @@ app.addEventListener('click', (event) => {
       playSelectUnlessRecent()
       renderOverlays()
       lastChannelOrigin = measureChannelOrigin(activeChannel.id)
-      lastChannelOrigin.tile?.classList.add('is-zoom-source')
+      if (!activeChannel.photo) lastChannelOrigin.tile?.classList.add('is-zoom-source')
       app.querySelector<HTMLElement>('[data-dock-start]')?.focus({ preventScroll: true })
       return
     }

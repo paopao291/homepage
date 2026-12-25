@@ -23,6 +23,10 @@ export function renderPhotoTile(channel: Channel) {
 function photoSlide(channel: Channel, offset: number) {
   const photo = channel.photo!
   const [x, y] = (photo.focus ?? '50% 50%').split(' ').map(value => parseFloat(value) / 100)
+  const webcamOverlay =
+    channel.kind === 'camera'
+      ? `<div class="camera-stage-feed"${offset === 0 ? ' data-webcam-stage' : ''}></div>`
+      : ''
   return `
     <figure data-photo="${channel.id}" data-offset="${offset}"
             style="--fx:${x}; --fy:${y}; --preview:url('/photos/${channel.id}-sm.webp')"
@@ -31,6 +35,7 @@ function photoSlide(channel: Channel, offset: number) {
         <img src="/photos/${channel.id}.webp" fetchpriority="${offset === 0 ? 'high' : 'low'}"
              decoding="async" width="1536" height="1024" draggable="false" lang="ja" alt="${photo.alt}" />
       </div>
+      ${webcamOverlay}
     </figure>
   `
 }
@@ -69,6 +74,11 @@ export function syncPhotoStrip(strip: HTMLElement, channels: Channel[], current:
     remaining.delete(slide)
     slide.dataset.offset = String(offset)
     slide.setAttribute('aria-hidden', String(offset !== 0))
+    const webcamFeed = slide.querySelector<HTMLElement>('.camera-stage-feed')
+    if (webcamFeed) {
+      if (offset === 0) webcamFeed.setAttribute('data-webcam-stage', '')
+      else webcamFeed.removeAttribute('data-webcam-stage')
+    }
     if (!offset) slide.querySelector('img')!.fetchPriority = 'high'
   }
   for (const slide of remaining) slide.remove()
