@@ -736,13 +736,15 @@ html.has-custom-mouse-cursor.is-grabbing * {
 
 /* Authentic Wii Channel Tooltip Pill — clean soft white pill with drop shadow */
 .channel-tooltip {
+  --tooltip-overlap: 0.55rem;
   position: absolute;
   left: 50%;
-  top: calc(100% + 0.15rem);
+  top: calc(100% - var(--tooltip-overlap));
   max-width: calc(100% + 5rem);
   overflow: hidden;
   text-overflow: ellipsis;
-  transform: translateX(-50%) translateY(-4px) scale(0.96);
+  transform-origin: 50% 0%;
+  transform: translateX(-50%) translateY(-6px) scale(0.92);
   opacity: 0;
   pointer-events: none;
   z-index: 16;
@@ -760,25 +762,35 @@ html.has-custom-mouse-cursor.is-grabbing * {
   box-shadow:
     0 6px 16px rgba(0, 0, 0, 0.22),
     0 1px 3px rgba(0, 0, 0, 0.12);
-  transition: opacity 0.14s ease, transform 0.14s ease;
+  transition:
+    opacity 0.1s ease-in,
+    transform 0.12s ease-in;
 }
 
 /* The carousel clips its edges. Open the last row's labels into the grid. */
 .channel-col > .channel:last-child .channel-tooltip {
   top: auto;
-  bottom: calc(100% + 0.15rem);
+  bottom: calc(100% - var(--tooltip-overlap));
+  transform-origin: 50% 100%;
+  transform: translateX(-50%) translateY(6px) scale(0.92);
 }
 
 .channel.is-hand-hover .channel-tooltip,
 .channel:focus-visible .channel-tooltip {
   opacity: 1;
   transform: translateX(-50%) translateY(0) scale(1);
+  transition:
+    opacity 0.14s ease-out,
+    transform 0.22s cubic-bezier(0.22, 1.25, 0.36, 1);
 }
 
 @media (hover: hover) {
   .channel:hover .channel-tooltip {
     opacity: 1;
     transform: translateX(-50%) translateY(0) scale(1);
+    transition:
+      opacity 0.14s ease-out,
+      transform 0.22s cubic-bezier(0.22, 1.25, 0.36, 1);
   }
 }
 
@@ -2358,6 +2370,11 @@ html.has-custom-mouse-cursor.is-grabbing * {
   .channel-bezel {
     transition: none !important;
   }
+
+  .channel-tooltip {
+    transition: opacity 0.1s ease !important;
+    transform: translateX(-50%) !important;
+  }
 }
 
 @keyframes slowSpin {
@@ -2501,6 +2518,7 @@ html.has-custom-mouse-cursor.is-grabbing * {
   }
 
   .channel-tooltip {
+    --tooltip-overlap: 0.35rem;
     padding: 0.28rem 0.85rem;
     font-size: clamp(0.78rem, 3.2vw, 0.95rem);
   }
