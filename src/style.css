@@ -3384,59 +3384,75 @@ html.has-custom-mouse-cursor.is-grabbing * {
 }
 
 :root[data-style='flat'] .page-arrow:is(:hover, .is-hand-hover):not(:disabled),
-:root[data-style='flat'] .stage-arrow:is(:hover, .is-hand-hover, :focus-visible, :active) {
-  transform: translateY(-50%);
+:root[data-style='flat'] .stage-arrow:is(:hover, .is-hand-hover, :focus-visible) {
+  transform: translateY(-50%) scale(1.07);
 }
 
-/* Page & stage arrows — flat chevron */
+:root[data-style='flat'] .page-arrow:active:not(:disabled),
+:root[data-style='flat'] .stage-arrow:active {
+  transform: translateY(-50%) scale(0.94);
+}
+
+/* Page & stage arrows — white circular disc with cutout chevron (Instagram style) */
 :root[data-style='flat'] .page-arrow,
-:root[data-style='flat'][data-theme='dark'] .page-arrow,
 :root[data-style='flat'] .stage-arrow,
-:root[data-style='flat'][data-theme='dark'] .stage-arrow,
 :root[data-style='flat'] .page-arrow:hover:not(:disabled),
 :root[data-style='flat'] .page-arrow.is-hand-hover:not(:disabled),
-:root[data-style='flat'][data-theme='dark'] .page-arrow:hover:not(:disabled),
-:root[data-style='flat'][data-theme='dark'] .page-arrow.is-hand-hover:not(:disabled),
 :root[data-style='flat'] .stage-arrow:hover,
 :root[data-style='flat'] .stage-arrow.is-hand-hover,
 :root[data-style='flat'] .stage-arrow:focus-visible,
 :root[data-style='flat'] .stage-arrow:active {
-  filter: none;
+  filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.16));
+}
+
+:root[data-style='flat'][data-theme='dark'] .page-arrow,
+:root[data-style='flat'][data-theme='dark'] .stage-arrow,
+:root[data-style='flat'][data-theme='dark'] .page-arrow:hover:not(:disabled),
+:root[data-style='flat'][data-theme='dark'] .page-arrow.is-hand-hover:not(:disabled),
+:root[data-style='flat'][data-theme='dark'] .stage-arrow:hover,
+:root[data-style='flat'][data-theme='dark'] .stage-arrow.is-hand-hover,
+:root[data-style='flat'][data-theme='dark'] .stage-arrow:focus-visible,
+:root[data-style='flat'][data-theme='dark'] .stage-arrow:active {
+  filter: drop-shadow(0 2px 8px rgba(0, 0, 0, 0.36));
 }
 
 :root[data-style='flat'] .wii-arrow-img {
   filter: brightness(0) saturate(100%) opacity(0.88);
 }
 
-/* Flat arrows are a chevron. A paper-colored rim keeps the stroke
-   readable on photos and disappears against the page. */
 :root[data-style='flat'] :is(.page-arrow, .stage-arrow) .wii-arrow-img {
   display: none;
 }
 
 :root[data-style='flat'] :is(.page-arrow, .stage-arrow) .wii-arrow-flat {
   display: block;
-  width: 100%;
-  height: 100%;
-  padding: 0.4rem;
+  width: clamp(2.1rem, 4.2vw, 2.55rem);
+  height: clamp(2.1rem, 4.2vw, 2.55rem);
+  padding: 0;
   box-sizing: border-box;
 }
 
-:root[data-style='flat'] :is(.page-arrow, .stage-arrow) .wii-arrow-flat path {
-  fill: none;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-  vector-effect: non-scaling-stroke;
+:root[data-style='flat'] :is(.page-arrow, .stage-arrow) .wii-arrow-disc {
+  fill: rgba(255, 255, 255, 0.9);
+  transition: fill 0.16s ease;
 }
 
-:root[data-style='flat'] :is(.page-arrow, .stage-arrow) .wii-arrow-rim {
-  stroke: var(--flat-bg);
-  stroke-width: 4.6;
+:root[data-style='flat'] :is(.page-arrow, .stage-arrow):is(:hover, .is-hand-hover, :focus-visible):not(:disabled) .wii-arrow-disc {
+  fill: #ffffff;
 }
 
-:root[data-style='flat'] :is(.page-arrow, .stage-arrow) .wii-arrow-mark {
-  stroke: var(--flat-ink);
-  stroke-width: 2.15;
+/* Subtle tint inside the cutout keeps the chevron legible over #f4f4f4
+   while letting photos and dark canvases show cleanly through. */
+:root[data-style='flat'] :is(.page-arrow, .stage-arrow) .wii-arrow-tint {
+  fill: rgba(23, 23, 23, 0.28);
+}
+
+:root[data-style='flat'] .is-fullbleed .stage-arrow .wii-arrow-tint {
+  fill: rgba(0, 0, 0, 0.08);
+}
+
+:root[data-style='flat'][data-theme='dark'] :is(.page-arrow, .stage-arrow) .wii-arrow-tint {
+  fill: transparent;
 }
 
 :root[data-style='flat'][data-theme='dark'] .wii-arrow-img {

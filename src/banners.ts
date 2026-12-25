@@ -53,10 +53,19 @@ export function renderWiiArrow(dir: 'prev' | 'next'): string {
   return `<img class="wii-arrow-img" src="${src}" alt="" draggable="false" />`
 }
 
-/** Flat chevron. The rear stroke is a paper-colored rim for photos. */
+/**
+ * Flat circular cutout arrow (Instagram carousel style).
+ * A single evenodd path punches a rounded chevron out of a white disc;
+ * a matching tint path keeps the cutout legible on light flat backgrounds
+ * while letting photos and dark backgrounds show cleanly through.
+ */
 export function renderFlatPageArrow(dir: 'prev' | 'next'): string {
-  const d = dir === 'prev' ? 'M14.5 5.2 7.8 12l6.7 6.8' : 'M9.5 5.2 16.2 12 9.5 18.8'
-  return `<svg class="wii-arrow-svg wii-arrow-flat" viewBox="0 0 24 24" aria-hidden="true"><path class="wii-arrow-rim" d="${d}"/><path class="wii-arrow-mark" d="${d}"/></svg>`
+  const circle = 'M16 2 A14 14 0 1 0 16 30 A14 14 0 1 0 16 2 Z'
+  const chevron =
+    dir === 'prev'
+      ? 'M17.32 9.32 L11.52 15.12 A1.25 1.25 0 0 0 11.52 16.88 L17.32 22.68 A1.25 1.25 0 0 0 19.08 20.92 L14.17 16 L19.08 11.08 A1.25 1.25 0 0 0 17.32 9.32 Z'
+      : 'M14.68 9.32 L20.48 15.12 A1.25 1.25 0 0 1 20.48 16.88 L14.68 22.68 A1.25 1.25 0 0 1 12.92 20.92 L17.83 16 L12.92 11.08 A1.25 1.25 0 0 1 14.68 9.32 Z'
+  return `<svg class="wii-arrow-svg wii-arrow-flat" viewBox="0 0 32 32" aria-hidden="true"><path class="wii-arrow-disc" fill-rule="evenodd" d="${circle} ${chevron}"/><path class="wii-arrow-tint" d="${chevron}"/></svg>`
 }
 
 /**
