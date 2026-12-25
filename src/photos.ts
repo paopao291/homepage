@@ -269,7 +269,7 @@ function paintHeat(tile: HTMLElement, image: HTMLImageElement) {
     lum[p] = (0.2126 * pixels[i]! + 0.7152 * pixels[i + 1]! + 0.0722 * pixels[i + 2]!) / 255
   }
   const dense = tile.hasAttribute('data-dense')
-  const soft = blurField(lum, width, height, dense ? 2 : 4)
+  const soft = blurField(lum, width, height, dense ? 2 : 3)
   let min = 1
   let max = 0
   for (let i = 0; i < soft.length; i++) {
