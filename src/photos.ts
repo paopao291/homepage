@@ -341,18 +341,22 @@ function armDevelop(channel: HTMLElement, kind: 'wake' | 'page') {
     return
   }
   channel.classList.add(kind === 'wake' ? 'is-photo-wake' : 'is-photo-page')
-  const color = channel.querySelector('.photo-color')
-  color?.addEventListener('animationend', () => settleDevelop(channel), { once: true })
+  const target = channel.querySelector('.photo-color, .disc-spin-wrap')
+  if (!target) return
+  const onEnd = (event: Event) => {
+    if (event.target !== target) return
+    target.removeEventListener('animationend', onEnd)
+    settleDevelop(channel)
+  }
+  target.addEventListener('animationend', onEnd)
 }
 
 export async function syncPhotoHeats(scope: ParentNode) {
   const tiles = [...scope.querySelectorAll<HTMLElement>('.photo-tile')]
   if (!heatEnabled()) {
-    tiles.forEach(tile => {
-      tile.classList.remove('is-heat-ready')
-      const channel = tile.closest<HTMLElement>('.channel')
-      if (channel) settleDevelop(channel)
-    })
+    tiles.forEach(tile => tile.classList.remove('is-heat-ready'))
+    scope.querySelectorAll<HTMLElement>('.channel.is-photo-wake, .channel.is-photo-page')
+      .forEach(settleDevelop)
     return
   }
   await Promise.all(tiles.map(async tile => {
@@ -371,7 +375,7 @@ export async function syncPhotoHeats(scope: ParentNode) {
 export function wakePhotoTiles(scope: ParentNode) {
   if (reduceMotion.matches || !heatEnabled()) return
   scope.querySelectorAll<HTMLElement>(
-    '.channel-page.is-initial-page .channel:has(.photo-tile), .channel-col.is-initial-peek .channel:has(.photo-tile)',
+    '.channel-page.is-initial-page .channel:has(.photo-tile, .banner-disc), .channel-col.is-initial-peek .channel:has(.photo-tile, .banner-disc)',
   ).forEach(channel => armDevelop(channel, 'wake'))
 }
 
@@ -380,7 +384,7 @@ export function developPagedPhotos(rail: HTMLElement, previouslyOffpage: Set<str
   rail.querySelectorAll<HTMLElement>('.channel-col').forEach(col => {
     const index = col.dataset.colIndex
     if (!index || !previouslyOffpage.has(index) || col.classList.contains('is-offpage')) return
-    col.querySelectorAll<HTMLElement>('.channel:has(.photo-tile)').forEach(channel => {
+    col.querySelectorAll<HTMLElement>('.channel:has(.photo-tile, .banner-disc)').forEach(channel => {
       armDevelop(channel, 'page')
     })
   })
