@@ -857,14 +857,6 @@ html.has-custom-mouse-cursor.is-grabbing * {
   animation-delay: calc(0.08s + var(--enter-order, 0) * 0.055s);
 }
 
-@media (hover: hover) {
-  :root[data-style='flat']
-    .channel:not(.is-photo-wake):not(.is-photo-page):is(:hover, .is-hand-hover)
-    .disc-spin-wrap::after {
-    animation: discOpticalScan 420ms cubic-bezier(0.22, 1, 0.36, 1);
-  }
-}
-
 .mini-wii-disc {
   display: block;
   width: 100%;

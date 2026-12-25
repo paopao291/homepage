@@ -63,23 +63,6 @@
   to { opacity: 1; }
 }
 
-/* Brief thermo flash on hover (Flat only, hover-capable devices or hand pointer). */
-@media (hover: hover) {
-  :root[data-style='flat']
-    .channel:not(.is-photo-wake):not(.is-photo-page):not(.is-webcam-live):is(:hover, .is-hand-hover)
-    .photo-tile.is-heat-ready
-    .photo-color {
-    animation: photoHoverFlash 380ms ease-out;
-  }
-}
-
-@keyframes photoHoverFlash {
-  0% { opacity: 1; }
-  18% { opacity: 0.05; }
-  34% { opacity: 0.14; }
-  100% { opacity: 1; }
-}
-
 /* Classic keeps the photograph. The heat treatment belongs to Flat. */
 :root[data-style="classic"] .photo-heat {
   opacity: 0;
