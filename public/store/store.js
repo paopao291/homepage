@@ -16,9 +16,16 @@ function openBox(title,html){
  if(!modal.open)modal.showModal();modal.scrollTop=0
  updateCount()
 }
-function change(i,n){if(sold.has(+i))return;bag[i]=(bag[i]||0)+n;if(!bag[i])delete bag[i];cart()}
+function change(i,n){
+ if(sold.has(+i))return
+ const scroll=modal.open?modal.scrollTop:0
+ bag[i]=(bag[i]||0)+n
+ if(!bag[i])delete bag[i]
+ cart()
+ modal.scrollTop=scroll
+}
 function cart(review=false){
- const rows=Object.keys(bag).map(i=>`<div class="row"><canvas data-row="${i}"></canvas>${itemName(i)}<b>${yen(price[i]*bag[i])}</b>${review?' × '+bag[i]:`<button aria-label="${tr('減らす','Decrease')}" onclick="change(${i},-1)">−</button>${bag[i]}<button aria-label="${tr('増やす','Increase')}" onclick="change(${i},1)">＋</button>`}</div>`).join('')
+ const rows=Object.keys(bag).map(i=>`<div class="row"><canvas data-row="${i}"></canvas><span class="item-name">${itemName(i)}</span><b>${yen(price[i]*bag[i])}</b><span class="quantity">${review?' × '+bag[i]:`<button aria-label="${tr('減らす','Decrease')}" onclick="change(${i},-1)">−</button>${bag[i]}<button aria-label="${tr('増やす','Increase')}" onclick="change(${i},1)">＋</button>`}</span></div>`).join('')
  const more=tr('買い物を続ける','Continue shopping')
  const label=tr('カート','Cart')
  openBox(label+'　/　'+pad(count()),!rows?
@@ -214,13 +221,87 @@ function button(x,id,s){
  c.stroke()}
  c.restore();label(s,x+17,y+1,17,false,'left','#d4d2d7')
 }
+const choices=()=>[tr('プロダクト','Products'),tr('アバウト','About'),tr('テーマ設定','Themes')]
+const themeName=i=>tr(['ブルー','バイオレット','アンバー'][i],themes[i][0])
+function systemRows(){
+ const state=b=>b?tr('オン','On'):tr('オフ','Off')
+ return [
+  [tr('時刻','Clock'),clock(selectedCity())],
+  [tr('画面サイズ','Screen Size'),prefs.wide?'16:9':'4:3'],
+  [tr('言語','Language'),tr('日本語','English')],
+  [tr('BGM','Background Music'),state(prefs.music)],
+  [tr('操作音','Sound Effects'),state(prefs.effects)]
+ ]
+}
+
+// Keep the animated canvas, but give small screens real, independently sized controls.
+const compact=matchMedia('(max-width: 900px) and (orientation: portrait), (max-height: 530px), (max-width: 760px)')
+const touchMenu=$('#touchMenu'),intro=$('#intro')
+function syncTouchMenu(){
+ const visible=homeVisible&&compact.matches
+ const restoreFocus=touchMenu.contains(document.activeElement)
+ touchMenu.hidden=!visible
+ intro.inert=visible
+ if(!visible){delete intro.dataset.menu;return}
+
+ touchMenu.dataset.menu=intro.dataset.menu=mode
+ const active=mode==='home'?sel:sub
+ const [,color,glow]=themes[mode==='themes'?sub:theme]
+ touchMenu.style.setProperty('--accent',color)
+ touchMenu.style.setProperty('--glow',glow)
+ const row=(i,html)=>`<button data-key="${i}" aria-current="${i===active}">${html}</button>`
+ const action=(key,icon,text)=>`<button data-key="${key}"><span class="pad-icon ${icon}" aria-hidden="true"></span>${text}</button>`
+ const back=action('back','cross',tr('戻る','Back'))
+ let heading='',rows='',actions=back
+ if(mode==='home'){
+  rows=choices().map((text,i)=>row(i,text)).join('')
+  actions=action('ok','circle',tr('決定','Select'))+action('tri','triangle',tr('本体設定','System Configuration'))
+ }else if(mode==='themes'){
+  heading=choices()[2]
+  rows=themes.map(([,hue],i)=>row(i,`<span class="swatch" style="background:${hue}"></span>${themeName(i)}`)).join('')
+ }else if(mode==='about'){
+  rows=tr('準備中','Now Preparing')
+ }else if(mode==='system'){
+  heading=tr('本体設定','System Configuration')
+  rows=systemRows().map(([name,value],i)=>{
+   if(i===0)value=`<time data-city="${selectedCity()}">${value}</time> ›`
+   return row(i,`<span>${name}</span><span>${value}</span>`)
+  }).join('')
+ }else if(mode==='cities'){
+  const page=Math.floor(sub/6)
+  heading=tr('エリア選択','World Clock')
+  rows=cities.slice(page*6,page*6+6).map((_,j)=>{
+   const i=page*6+j
+   return row(i,`<span>${cityName(i)}${i===selectedCity()?' •':''}</span><time data-city="${i}">${clock(i)}</time>`)
+  }).join('')
+  actions=`<div class="city-pages"><button data-key="left" aria-label="${tr('前へ','Previous')}">‹</button>${page+1} / 4<button data-key="right" aria-label="${tr('次へ','Next')}">›</button></div>`+back
+ }
+ touchMenu.innerHTML=`<div class="menu-list">${heading?'<h2>'+heading+'</h2>':''}${rows}</div><div class="menu-actions">${actions}</div>`
+ if(restoreFocus){
+  const target=touchMenu.querySelector('[aria-current=true]')||touchMenu.querySelector('button')
+  target.focus({preventScroll:true})
+ }
+}
+compact.addEventListener('change',syncTouchMenu)
+setInterval(()=>{
+ if(touchMenu.hidden)return
+ const now=Date.now()
+ for(const time of touchMenu.querySelectorAll('time'))time.textContent=clock(+time.dataset.city,now)
+},1000)
+touchMenu.onclick=e=>{
+ const key=e.target.closest('button')?.dataset.key
+ if(!key)return
+ if(!Number.isInteger(+key))return act(key)
+ if(mode==='home')sel=+key
+ else sub=+key
+ act('ok')
+}
 function menu(t){
  const en=prefs.english,accent=themes[theme][1]
- const choices=[tr('プロダクト','Products'),tr('アバウト','About'),tr('テーマ設定','Themes')]
  c.save()
  if(mode==='home'){
   trace(t,195,219,1);c.globalAlpha=ease((t-.18)/.6)
-  choices.forEach((s,i)=>label(s,390,180+i*40,en?26:24,i===sel))
+  choices().forEach((s,i)=>label(s,390,180+i*40,en?26:24,i===sel))
   button(en?194:225,'o',tr('決定','Select'));button(en?308:352,'tri',tr('本体設定','System Configuration'))
  }else if(mode==='cities'){
   const now=Date.now(),page=Math.floor(sub/6)
@@ -236,17 +317,15 @@ function menu(t){
  }else if(mode==='system'){
   trace(t+1,136,79,.33)
   label(tr('本体設定','System Configuration'),340,78,en?23:22,false,'center','#f7da66')
-  const state=b=>b?tr('オン','On'):tr('オフ','Off')
-  const rows=[[tr('時刻','Clock'),clock(selectedCity())],[tr('画面サイズ','Screen Size'),prefs.wide?'16:9':'4:3'],[tr('言語','Language'),tr('日本語','English')],[tr('BGM','Background Music'),state(prefs.music)],[tr('操作音','Sound Effects'),state(prefs.effects)]]
-  rows.forEach(([a,b],i)=>{let y=152+44*i;label(a,308,y,en?21:19,i===sub,'right');label(b,349,y,20,i===sub,'left')})
+  systemRows().forEach(([a,b],i)=>{let y=152+44*i;label(a,308,y,en?21:19,i===sub,'right');label(b,349,y,20,i===sub,'left')})
   label(cityName(selectedCity())+'  ›',451,152,15,sub===0,'left')
   button(220,'o',tr('変更','Change'));button(373,'x',tr('戻る','Back'))
  }else{
   trace(t+1,155,215,.78)
   if(mode==='about')label(tr('準備中','Now Preparing'),390,218,23,true)
   else{
-   label(choices[2],380,119,21,false,'center','#f4f4fa')
-   themes.forEach(([s,hue],i)=>{let y=181+i*43;paint(306,y,10,hue);label(tr(['ブルー','バイオレット','アンバー'][i],s),331,y,en?21:17,i===sub,'left',i===sub?hue:'#96969f');if(i===theme)label('●',480,y,11,false,'center',hue)})
+   label(choices()[2],380,119,21,false,'center','#f4f4fa')
+   themes.forEach(([s,hue],i)=>{let y=181+i*43;paint(306,y,10,hue);label(themeName(i),331,y,en?21:17,i===sub,'left',i===sub?hue:'#96969f');if(i===theme)label('●',480,y,11,false,'center',hue)})
    button(230,'o',tr('決定','Select'))
   }
   button(mode==='themes'?368:300,'x',tr('戻る','Back'))
@@ -254,6 +333,10 @@ function menu(t){
  c.restore()
 }
 function act(k){
+ perform(k)
+ syncTouchMenu()
+}
+function perform(k){
  if(k==='r')return play()
  if(mode==='cities'){
   if(k==='ok') {prefs.zone=cities[sub][0];applyPrefs()}
@@ -296,7 +379,14 @@ function hit(e,move=false){
  else if(mode==='themes'&&y>=160&&y<289&&x>269&&x<510){sub=Math.floor((y-160)/43);if(!move)act('ok')}
  else if(mode==='system'&&y>=130&&y<350&&x>130&&x<530){sub=Math.floor((y-130)/44);if(!move)act(sub===0&&x<320?'left':'ok')}
 }
-return {act,hit,reset(){mode='home';sel=0;transition=0},draw(t){elapsed=t;c.fillStyle='black';c.fillRect(0,0,640,480);menu(reduced?5:t)}}
+return {act,hit,syncTouchMenu,reset(){
+ mode='home';sel=0;transition=0
+ syncTouchMenu()
+},draw(t){
+ elapsed=t;c.fillStyle='black';c.fillRect(0,0,640,480)
+ if(touchMenu.hidden)menu(reduced?5:t)
+ else if(mode!=='system'&&mode!=='cities')trace(reduced?5:t,320,240,1.55)
+}}
 })()
 function home(){
  homeVisible=true;bios.reset();homeTime=performance.now();$('#screen').inert=true;$('#intro').hidden=false;applyPrefs();bios.draw(0)
@@ -387,7 +477,7 @@ function back(){
  }
  requestAnimationFrame(step)
 }
-function play(){homeVisible=false;seed=452;$('#screen').inert=true;boot=true;began=performance.now();$('#intro').hidden=false;$('#intro').setAttribute('aria-label',tr('スキップ','Skip'));mix.start()}
+function play(){homeVisible=false;bios.syncTouchMenu();seed=452;$('#screen').inert=true;boot=true;began=performance.now();$('#intro').hidden=false;$('#intro').setAttribute('aria-label',tr('スキップ','Skip'));mix.start()}
 function skip(){boot=false;mix.bg();home()}
 const low=document.createElement('canvas');low.width=512;low.height=384;const lcd=low.getContext('2d');lcd.scale(.8,.8)
 function tick(ms){
@@ -401,11 +491,12 @@ onkeydown=e=>{
  if(returning||modal.open||e.metaKey||e.ctrlKey)return
  if(boot){e.preventDefault();return skip()}
  let k=e.key
+ if(homeVisible&&$('#touchMenu').contains(e.target)&&(k==='Enter'||k===' '))return
  if(homeVisible){const action={ArrowUp:'up',ArrowDown:'down',ArrowLeft:'left',ArrowRight:'right',Enter:'ok',' ':'ok',Escape:'back',x:'back',o:'ok',t:'tri',l:'l',r:'r'}[k];if(action){e.preventDefault();bios.act(action)}return}
  if(k==='Escape')back()
  if(k==='b')cart()
  if(k.toLowerCase()==='r'&&!focused)return play(true)
- if(!focused&&k.startsWith('Arrow')){e.preventDefault();let step=innerWidth<=760?3:5;all('.object')[(sel+10+({ArrowLeft:-1,ArrowRight:1,ArrowUp:-step,ArrowDown:step}[k]))%10].focus()}
+ if(!focused&&k.startsWith('Arrow')){e.preventDefault();let step=getComputedStyle($('#grid')).gridTemplateColumns.split(' ').length;all('.object')[(sel+10+({ArrowLeft:-1,ArrowRight:1,ArrowUp:-step,ArrowDown:step}[k]))%10].focus()}
  if(!focused&&k==='Enter'&&(!document.activeElement.matches('button,a')||document.activeElement.matches('.object'))){e.preventDefault();zoom(sel)}
 }
 c=$('#intro canvas').getContext('2d');c.scale(2,2);styleOf(1);point(1,false)
