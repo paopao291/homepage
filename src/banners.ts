@@ -250,6 +250,12 @@ export const wiiTileFrameSvg = `
   </svg>
 `
 
+export const optionsOrbSvg = `
+  <svg class="orb-options-svg" viewBox="0 0 24 24" aria-hidden="true" fill="var(--orb-icon-fill, #8c939a)">
+    <path fill-rule="evenodd" d="M10 1h4l.6 2.6 1.6.7 2.3-1.4 2.6 2.6-1.4 2.3.7 1.6L23 10v4l-2.6.6-.7 1.6 1.4 2.3-2.6 2.6-2.3-1.4-1.6.7L14 23h-4l-.6-2.6-1.6-.7-2.3 1.4-2.6-2.6 1.4-2.3-.7-1.6L1 14v-4l2.6-.6.7-1.6-1.4-2.3 2.6-2.6 2.3 1.4 1.6-.7L10 1ZM12 8a4 4 0 1 0 0 8 4 4 0 1 0 0-8Z"/>
+  </svg>
+`
+
 /**
  * Clean flat-grey envelope silhouette matching the real Wii Menu bottom-right Message Board orb.
  */

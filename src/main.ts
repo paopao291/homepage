@@ -12,6 +12,7 @@ import { pages, type Channel } from './data'
 import {
   channelClipStyles,
   mailOrbSvg,
+  optionsOrbSvg,
   renderChannelBanner,
   renderChannelHeroVisual,
   renderSevenSegClock,
@@ -1049,9 +1050,9 @@ function renderMenu(): string {
         <div class="footer-content">
           <div class="footer-left">
             <div class="orb-groove is-left">
-              <button class="wii-orb-btn" type="button" data-action="open-options" aria-label="Wii Options">
+              <a class="wii-orb-btn" href="/store/index.html" aria-label="Wii – pig:ment Store" title="pig:ment Store">
                 <span class="orb-label">Wii</span>
-              </button>
+              </a>
             </div>
             <button class="sd-card-btn" type="button" data-action="open-sd" aria-label="SD Card Menu">
               ${sdCardSvg}
@@ -1066,6 +1067,9 @@ function renderMenu(): string {
           </div>
 
           <div class="footer-right">
+            <button class="wii-orb-btn options-btn" type="button" data-action="open-options" aria-label="Wii Options" aria-haspopup="dialog" title="Wii Options">
+              ${optionsOrbSvg}
+            </button>
             <div class="orb-groove is-right">
               <button class="wii-orb-btn" type="button" data-action="open-board" aria-label="Wii Message Board">
                 ${mailOrbSvg}

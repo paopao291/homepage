@@ -947,6 +947,7 @@ html.has-custom-mouse-cursor.is-grabbing * {
   grid-column: 3;
   display: flex;
   justify-content: flex-end;
+  gap: clamp(0.85rem, 2.5vw, 2.4rem);
   align-items: center;
   min-width: 0;
   padding-top: var(--footer-pad-top);
@@ -980,6 +981,7 @@ html.has-custom-mouse-cursor.is-grabbing * {
 .wii-orb-btn {
   position: relative;
   appearance: none;
+  text-decoration: none;
   width: var(--orb-size);
   height: var(--orb-size);
   border-radius: 50%;
@@ -1056,7 +1058,16 @@ html.has-custom-mouse-cursor.is-grabbing * {
   text-shadow: 0 1px 0 rgba(255, 255, 255, 0.85);
 }
 
-.orb-mail-svg {
+.options-btn {
+  width: max(44px, calc(var(--orb-size) * 0.5));
+  height: auto;
+  aspect-ratio: 1;
+  padding: 0;
+  flex-shrink: 0;
+}
+
+.orb-mail-svg,
+.orb-options-svg {
   position: relative;
   z-index: 1;
   width: 50%;
@@ -1065,6 +1076,10 @@ html.has-custom-mouse-cursor.is-grabbing * {
   pointer-events: none;
   user-select: none;
   filter: drop-shadow(0 1px 0 rgba(255, 255, 255, 0.72));
+}
+
+.orb-options-svg {
+  width: 56%;
 }
 
 /* Glossy SD Card Button — high shelf beside Wii orb (reference Wii Menu) */
@@ -2598,8 +2613,12 @@ html.has-custom-mouse-cursor.is-grabbing * {
   }
 
   .footer-content {
-    grid-template-columns: 1fr minmax(7.4rem, 12.5rem) 1fr;
+    grid-template-columns: 1fr 1fr 1fr;
     padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+
+  .footer-right {
+    gap: clamp(2px, 4vw - 10px, 12px);
   }
 
   .orb-groove.is-left {
@@ -2623,6 +2642,7 @@ html.has-custom-mouse-cursor.is-grabbing * {
   }
 
   .lcd-clock {
+    max-height: 9vw;
     gap: 0.16rem;
   }
 
@@ -3031,7 +3051,7 @@ html.has-custom-mouse-cursor.is-grabbing * {
   text-shadow: 0 -1px 1px rgba(0, 0, 0, 0.65);
 }
 
-:root[data-theme='dark'] .orb-mail-svg {
+:root[data-theme='dark'] :is(.orb-mail-svg, .orb-options-svg) {
   filter: drop-shadow(0 -1px 1px rgba(0, 0, 0, 0.6));
 }
 
@@ -3696,8 +3716,8 @@ html.has-custom-mouse-cursor.is-grabbing * {
   color: var(--flat-ink);
 }
 
-:root[data-style='flat'] .orb-mail-svg,
-:root[data-style='flat'][data-theme='dark'] .orb-mail-svg,
+:root[data-style='flat'] :is(.orb-mail-svg, .orb-options-svg),
+:root[data-style='flat'][data-theme='dark'] :is(.orb-mail-svg, .orb-options-svg),
 :root[data-style='flat'] .sd-svg,
 :root[data-style='flat'][data-theme='dark'] .sd-svg,
 :root[data-style='flat'] .sd-card-btn:hover,
