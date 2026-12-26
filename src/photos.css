@@ -217,7 +217,6 @@
 /* The panel reaches through the invisible ribbon. Flat photo preview continues under the dock. */
 .photo-stage,
 .photo-window,
-.photo-original,
 .photo-strip,
 .photo-stage figure {
   position: absolute;
@@ -228,8 +227,7 @@
   overflow: clip;
 }
 
-.photo-window,
-.photo-original {
+.photo-window {
   overflow: hidden;
   background: #101010;
 }
@@ -270,17 +268,32 @@
 .photo-stage figure[data-offset="-1"] { left: -100%; }
 .photo-stage figure[data-offset="1"] { left: 100%; }
 
-.photo-stage img,
-.photo-original img {
+.photo-print img {
   display: block;
   width: 100%;
   height: 100%;
   pointer-events: none;
   object-fit: cover;
+  opacity: 0;
+  transition: opacity 140ms ease-out;
 }
 
-.photo-original img {
+.photo-print img.is-decoded {
+  opacity: 1;
+}
+
+.photo-stage.is-original .photo-print {
+  width: 100%;
+  height: 100%;
+  background-size: contain;
+}
+
+.photo-stage.is-original img {
   object-fit: contain;
+}
+
+.channel-stage:has(.photo-stage.is-original) .stage-arrow {
+  display: none;
 }
 
 :root .channel-stage:has(.photo-stage) .stage-arrow .wii-arrow-img {
@@ -292,14 +305,14 @@
 }
 
 /* Flat photo preview: the print continues under a frosted dock. */
-:root[data-style='flat'] .channel-crt-frame.is-photo-zoom:has(.photo-stage) .channel-layout {
+:root[data-style='flat'] .channel-crt-frame.is-photo-zoom:has(.photo-stage:not(.is-original)) .channel-layout {
   position: relative;
   grid-template-rows: auto 1fr;
   width: 100%;
   height: 100%;
 }
 
-:root[data-style='flat'] .channel-crt-frame.is-photo-zoom:has(.photo-stage) .channel-dock {
+:root[data-style='flat'] .channel-crt-frame.is-photo-zoom:has(.photo-stage:not(.is-original)) .channel-dock {
   position: absolute;
   z-index: 7;
   left: 0;
@@ -313,7 +326,7 @@
   backdrop-filter: blur(24px) saturate(1.2);
 }
 
-:root[data-style='flat'][data-theme='dark'] .channel-crt-frame.is-photo-zoom:has(.photo-stage) .channel-dock {
+:root[data-style='flat'][data-theme='dark'] .channel-crt-frame.is-photo-zoom:has(.photo-stage:not(.is-original)) .channel-dock {
   background: color-mix(in srgb, #0e0e10 58%, transparent);
   border-top-color: rgb(255 255 255 / 14%);
 }

@@ -1,5 +1,6 @@
 import './style.css'
 import {
+  bindPhotoLoading,
   developPagedPhotos,
   renderPhotoStage,
   renderPhotoTile,
@@ -162,6 +163,7 @@ darkMediaQuery.addEventListener('change', () => {
 const appEl = document.querySelector<HTMLDivElement>('#app')
 if (!appEl) throw new Error('#app not found')
 const app = appEl
+bindPhotoLoading(app)
 
 let view: View = hasSeenWarning() ? 'menu' : 'warning'
 let activeChannel: Channel | null = null
@@ -1156,7 +1158,19 @@ function closeDialog() {
 
 function setChannelStarted(started: boolean) {
   channelStarted = started
-  renderOverlays()
+  const photo = app.querySelector<HTMLElement>('.photo-stage')
+  if (activeChannel?.photo && photo) {
+    // Start and Back change the crop, not the image. Keep the decoded strip
+    // mounted and commit the new geometry without replaying the tile zoom.
+    const frame = photo.closest<HTMLElement>('.channel-crt-frame')!
+    frame.classList.add('is-preparing')
+    photo.classList.toggle('is-original', started)
+    applyChannelChrome(activeChannel)
+    void frame.offsetWidth
+    frame.classList.remove('is-preparing')
+  } else {
+    renderOverlays()
+  }
   app.querySelector<HTMLElement>(started ? '[data-dock-back]' : '[data-dock-start]')?.focus({ preventScroll: true })
 }
 
@@ -1380,8 +1394,11 @@ function applyChannelChrome(channel: Channel) {
     if (isDisc) requestAnimationFrame(() => syncRibbonEdge())
   }
   if (stage) {
-    stage.classList.toggle('is-fullbleed', isCamera || isStyle || (!isDisc && !channelStarted))
-    stage.classList.toggle('is-started', channelStarted && !isCamera && !isStyle)
+    const fullbleed = !!channel.photo || isCamera || isStyle || (!isDisc && !channelStarted)
+    stage.classList.toggle('is-fullbleed', fullbleed)
+    stage.classList.toggle('is-started', channelStarted && !fullbleed)
+    if (channelStarted) stage.tabIndex = 0
+    else stage.removeAttribute('tabindex')
   }
   if (title) title.textContent = channel.title
   if (panel) {

@@ -49,16 +49,26 @@ function nearbyPhotos(channels: Channel[], current: Channel) {
 }
 
 export function renderPhotoStage(channels: Channel[], current: Channel, started: boolean) {
-  if (started) {
-    return `<div class="photo-original">
-      <img src="/photos/${current.id}.webp" draggable="false" lang="ja" alt="${current.photo!.alt}" />
-    </div>`
-  }
   const slides = nearbyPhotos(channels, current)
     .map(({ channel, offset }) => photoSlide(channel, offset)).join('')
-  return `<div class="photo-stage">
+  return `<div class="photo-stage${started ? ' is-original' : ''}">
     <div class="photo-window"><div class="photo-strip">${slides}</div></div>
   </div>`
+}
+
+// Keep the thumbnail painted until the full-size image can actually be drawn.
+// Capture load on the menu so this also covers slides inserted during a swipe.
+export function bindPhotoLoading(root: HTMLElement) {
+  root.addEventListener('load', async event => {
+    const image = event.target
+    if (!(image instanceof HTMLImageElement) || !image.matches('.photo-print > img')) return
+    try {
+      await image.decode()
+    } catch {
+      if (!image.naturalWidth) return
+    }
+    if (image.isConnected) image.classList.add('is-decoded')
+  }, true)
 }
 
 // Keep the two photos visible during the swipe mounted and decoded. Only the
