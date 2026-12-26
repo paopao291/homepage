@@ -8,9 +8,19 @@
     "dev": "vite",
     "build": "tsc && vite build",
     "preview": "vite preview",
-    "deploy": "npm run build && wrangler deploy"
+    "deploy": "npm run build && wrangler deploy --config wrangler.jsonc",
+    "predev": "node dev-notes/init.mjs",
+    "check:worker": "wrangler types worker/worker-configuration.d.ts --config wrangler.notes.jsonc && tsc -p worker",
+    "notes": "node dev-notes/cli.mjs",
+    "test:notes": "node --test dev-notes/worker.test.mjs",
+    "build:staging": "tsc && vite build --mode staging",
+    "deploy:staging": "npm run build:staging && wrangler deploy --config wrangler.staging.jsonc",
+    "notes:staging": "node dev-notes/cli.mjs --staging",
+    "test:environments": "npm run build && npm run build:staging && node --test dev-notes/environments.test.mjs"
   },
   "devDependencies": {
+    "@cloudflare/vite-plugin": "^1.72.4",
+    "modern-screenshot": "^4.7.0",
     "typescript": "~7.0.2",
     "vite": "^8.4.0",
     "wrangler": "^4.170.0"

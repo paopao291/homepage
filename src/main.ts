@@ -53,6 +53,9 @@ import {
 } from './handPointerFacade'
 import { initMouseCursor } from './mouseCursor'
 
+declare const __DEV_NOTES__: boolean
+declare const __STORE_URL__: string
+
 type View = 'warning' | 'menu'
 type DialogKind = 'options' | 'sd' | 'board' | null
 type ThemeMode = 'system' | 'light' | 'dark'
@@ -174,6 +177,7 @@ let channelSwitching = false
 let channelSwitchTimer = 0
 let channelClosing = false
 let menuPage = 0
+let writeNote: (() => void) | undefined
 let menuColsPerPage = 4
 let menuRowsPerPage = 3
 let menuTotalCols = 0
@@ -1052,7 +1056,7 @@ function renderMenu(): string {
         <div class="footer-content">
           <div class="footer-left">
             <div class="orb-groove is-left">
-              <a class="wii-orb-btn" href="/store/index.html" aria-label="Wii – pig:ment Store" title="pig:ment Store">
+              <a class="wii-orb-btn" href="${__STORE_URL__}" aria-label="Wii – pig:ment Store" title="pig:ment Store">
                 <span class="orb-label">Wii</span>
               </a>
             </div>
@@ -1712,6 +1716,10 @@ app.addEventListener('click', (event) => {
   }
   if (action === 'open-board') {
     playSelectUnlessRecent()
+    if (__DEV_NOTES__ && writeNote) {
+      writeNote()
+      return
+    }
     openDialog = 'board'
     renderOverlays()
     return
@@ -2007,3 +2015,19 @@ if (view === 'menu') {
 preloadSamples()
 renderFull()
 window.setInterval(tickClock, 1000)
+
+if (__DEV_NOTES__) {
+  void import('../dev-notes/enable').then(({ enableNotes }) => {
+    enableNotes({
+      describe: () => ({
+        place: openDialog ?? activeChannel?.title ?? (view === 'warning' ? 'Warning' : 'Wii Menu'),
+        context: [
+          styleMode, resolveTheme(themeMode),
+          view === 'menu' && 'p.' + (menuPage + 1),
+          activeChannel && (channelStarted ? 'Start' : 'Banner'),
+        ].filter(Boolean).join(' · '),
+      }),
+      onReady: write => { writeNote = write },
+    })
+  })
+}

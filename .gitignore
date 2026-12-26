@@ -9,6 +9,7 @@ lerna-debug.log*
 
 node_modules
 dist
+dist-staging
 dist-ssr
 *.local
 
@@ -23,3 +24,7 @@ dist-ssr
 *.sln
 *.sw?
 tmp-refs/
+.wrangler/
+.dev.vars*
+.env*
+worker/worker-configuration.d.ts

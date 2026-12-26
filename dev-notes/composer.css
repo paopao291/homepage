@@ -1,0 +1,42 @@
+:host {
+  all: initial;
+  position: fixed;
+  z-index: 2147483646;
+  right: max(12px, env(safe-area-inset-right));
+  top: var(--notes-top, max(12px, env(safe-area-inset-top)));
+  font: 15px/1.5 system-ui, sans-serif;
+  color: #243d4e;
+}
+* { box-sizing: border-box }
+button, input, textarea { font: inherit; color: inherit }
+button { cursor: pointer; border: none; background: transparent; font-weight: 650; padding: 0 }
+button:focus-visible, a:focus-visible { outline: 3px solid #26b4ef; outline-offset: 3px }
+.write {
+  display: grid; place-items: center; width: 44px; height: 44px;
+  background: #fff; border: 2px solid #56bde9; color: #0577a8;
+  border-radius: 50%; box-shadow: 0 3px 15px #14324738;
+}
+dialog {
+  color-scheme: light; color: #233e50; cursor: auto; background: #f8fcfe; border: none;
+  border-radius: 24px; padding: 0; margin: auto; width: min(430px, 94vw); max-height: 92dvh;
+  box-shadow: 0 16px 80px #00152642; overscroll-behavior: contain;
+  user-select: text; -webkit-user-select: text;
+}
+dialog::backdrop { background: #0c223a88; backdrop-filter: blur(5px) }
+form { padding: 18px 24px 24px; display: grid; gap: 12px }
+header, footer, .capture { display: flex; align-items: center; justify-content: space-between; gap: 12px }
+h2 { margin: 0; font-size: 21px }
+.close { font-size: 25px; width: 40px; height: 40px; border-radius: 50%; background: #e9f2f7 }
+.location, .capture { font-size: 13px; color: #49667a; overflow-wrap: anywhere }
+img { width: 48%; max-height: 136px; object-fit: contain; border-radius: 8px; background: #e5edf2 }
+label { cursor: pointer; white-space: nowrap }
+input[type=checkbox] { accent-color: #047cad }
+input[type=text], textarea { font-size: 16px; padding: 11px; width: 100%; border: 1px solid #b7cbd8; border-radius: 10px; resize: vertical; background: white }
+input:focus, textarea:focus { outline: 2px solid #159fdb }
+a { color: #006da0; font-weight: 600; text-decoration: none }
+button[type=submit] { background: #0078ad; color: white; padding: 11px 23px; border-radius: 28px }
+button:disabled { opacity: .5 }
+[role=alert] { color: #ab3333 }
+[role=alert]:empty, span:empty { display: none }
+output { position: fixed; left: 50%; top: 8%; translate: -50%; width: max-content; padding: 12px 22px; background: #123e55; color: white; border-radius: 26px }
+@media(max-width: 420px) { form { padding: 14px; gap: 10px } }
